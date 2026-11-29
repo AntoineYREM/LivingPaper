@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using LivingPaper.Application;
@@ -5,17 +6,26 @@ using LivingPaper.Domain;
 
 namespace LivingPaper.Infrastructure;
 
-// Asks an OpenAI-compatible provider for its models: GET {baseUrl}/models, answer {"data":[{"id":"gpt-5"}, ...]}.
+// Asks an OpenAI-compatible provider for its models: GET {baseUrl}/models, answer {"data":[{"id":"gpt-5"}, ...]}. Some say
+// more of each model (name, context, price, what it gives out), under the names OpenRouter, Groq or Mistral use. A provider
+// that says what its models give out (OpenRouter) lists its embedding models apart: {baseUrl}/embeddings/models is read too.
 // The base URL is user input and this server calls it, as for the chat: http and https only, private addresses allowed on
 // purpose (local models), no redirect followed (the key would go with it), a time limit, and a limit on what is read.
 // A failure never carries the body of an HTTP error, the address or the key: only a kind and the HTTP status.
 public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
 {
-    // The most models kept: a provider with more (a gateway to hundreds of models) still gives a usable list.
-    public const int MaxModels = 500;
+    // The most models kept: a gateway to hundreds of models still gives its whole list.
+    public const int MaxModels = 2000;
 
-    // The list of a large provider is some tens of kilobytes; anything much bigger is not a list.
-    private const int MaxBytes = 2 * 1024 * 1024;
+    // OpenRouter's list is about 1 MB for some hundreds of models, with their descriptions; much bigger is not a list.
+    private const int MaxBytes = 8 * 1024 * 1024;
+
+    // A context or a price beyond these is not one.
+    private const int MaxContext = 100_000_000;
+
+    private const decimal MaxPrice = 1_000_000m;
+
+    private static readonly string[] ContextNames = ["context_length", "context_window", "max_context_length"];
 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
 
@@ -33,12 +43,38 @@ public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
 
     public async Task<ModelListResult> ListAsync(string baseUrl, string apiKey, CancellationToken cancellationToken)
     {
-        if (!TryBuildAddress(baseUrl, out var address) || (apiKey ?? string.Empty).Any(char.IsControl))
+        if (!TryBuildAddress(baseUrl, "models", out var address) || (apiKey ?? string.Empty).Any(char.IsControl))
         {
             // The client refuses the address or the key. The validator normally stops this earlier; no detail, it could repeat them.
             return ModelListResult.Failed(ConnectionFailure.Unreachable);
         }
 
+        var main = await ReadListAsync(address, apiKey, cancellationToken).ConfigureAwait(false);
+        if (main.Failure is { } failure)
+        {
+            return ModelListResult.Failed(failure, main.HttpStatus);
+        }
+
+        var models = main.Entries.Where(entry => !entry.GivesNothingUsable).Select(entry => entry.Model).ToList();
+        if (main.Entries.Any(entry => entry.SaysWhatItGives) && TryBuildAddress(baseUrl, "embeddings/models", out var second))
+        {
+            // A second list that cannot be read changes nothing: the first one proved the address and the key.
+            var embeddings = await ReadListAsync(second, apiKey, cancellationToken).ConfigureAwait(false);
+            var seen = models.Select(model => model.Id).ToHashSet(StringComparer.Ordinal);
+            models.AddRange(embeddings.Entries
+                .Where(entry => seen.Add(entry.Model.Id))
+                .Select(entry => entry.Model with { Kind = ModelKind.Embedding }));
+        }
+
+        return models.Count == 0
+            ? ModelListResult.Failed(ConnectionFailure.NoModelList)
+            : ModelListResult.Found([.. models.Take(MaxModels)]);
+    }
+
+    public void Dispose() => _handler.Dispose();
+
+    private async Task<Answer> ReadListAsync(Uri address, string? apiKey, CancellationToken cancellationToken)
+    {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(_timeout);
         using var client = new HttpClient(_handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
@@ -64,24 +100,22 @@ public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             // The time limit, not the user giving up.
-            return ModelListResult.Failed(ConnectionFailure.Unreachable);
+            return Answer.Failed(ConnectionFailure.Unreachable);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
-            return ModelListResult.Failed(ConnectionFailure.Unreachable);
+            return Answer.Failed(ConnectionFailure.Unreachable);
         }
     }
 
-    public void Dispose() => _handler.Dispose();
-
-    private static ModelListResult FailureOf(int status) => status switch
+    private static Answer FailureOf(int status) => status switch
     {
-        401 or 403 => ModelListResult.Failed(ConnectionFailure.KeyRefused, status),
-        404 or 405 or 501 => ModelListResult.Failed(ConnectionFailure.NoModelList, status),
-        _ => ModelListResult.Failed(ConnectionFailure.ProviderError, status),
+        401 or 403 => Answer.Failed(ConnectionFailure.KeyRefused, status),
+        404 or 405 or 501 => Answer.Failed(ConnectionFailure.NoModelList, status),
+        _ => Answer.Failed(ConnectionFailure.ProviderError, status),
     };
 
-    private static async Task<ModelListResult> ReadModelsAsync(Stream body, CancellationToken cancellationToken)
+    private static async Task<Answer> ReadModelsAsync(Stream body, CancellationToken cancellationToken)
     {
         var buffer = new MemoryStream();
         var chunk = new byte[16 * 1024];
@@ -90,19 +124,19 @@ public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
         {
             if (buffer.Length + read > MaxBytes)
             {
-                return ModelListResult.Failed(ConnectionFailure.NoModelList);
+                return Answer.Failed(ConnectionFailure.NoModelList);
             }
 
             buffer.Write(chunk, 0, read);
         }
 
-        var models = ParseIds(buffer.ToArray());
-        return models.Count == 0 ? ModelListResult.Failed(ConnectionFailure.NoModelList) : ModelListResult.Found(models);
+        var entries = Parse(buffer.ToArray());
+        return entries.Count == 0 ? Answer.Failed(ConnectionFailure.NoModelList) : new Answer(entries, null, null);
     }
 
-    private static List<string> ParseIds(byte[] json)
+    private static List<Entry> Parse(byte[] json)
     {
-        var ids = new List<string>();
+        var entries = new List<Entry>();
         try
         {
             using var document = JsonDocument.Parse(json);
@@ -110,22 +144,16 @@ public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
                 || !document.RootElement.TryGetProperty("data", out var data)
                 || data.ValueKind != JsonValueKind.Array)
             {
-                return ids;
+                return entries;
             }
 
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var entry in data.EnumerateArray())
+            foreach (var element in data.EnumerateArray())
             {
-                if (entry.ValueKind == JsonValueKind.Object
-                    && entry.TryGetProperty("id", out var id)
-                    && id.ValueKind == JsonValueKind.String
-                    && id.GetString() is { Length: > 0 } text
-                    && text.Length <= LlmProviderLimits.Model
-                    && !text.Any(char.IsControl)
-                    && seen.Add(text))
+                if (element.ValueKind == JsonValueKind.Object && ShortText(element, "id") is { } id && seen.Add(id))
                 {
-                    ids.Add(text);
-                    if (ids.Count == MaxModels)
+                    entries.Add(ToEntry(element, id));
+                    if (entries.Count == MaxModels)
                     {
                         break;
                     }
@@ -134,14 +162,77 @@ public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
         }
         catch (JsonException)
         {
-            ids.Clear();
+            entries.Clear();
         }
 
-        return ids;
+        return entries;
     }
 
-    // The same rule as the chat client: absolute http or https URL; "models" is added after the last segment.
-    private static bool TryBuildAddress(string? baseUrl, out Uri address)
+    private static Entry ToEntry(JsonElement element, string id)
+    {
+        var gives = Object(element, "architecture") is { } architecture
+            && architecture.TryGetProperty("output_modalities", out var list)
+            && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()).ToList()
+                : null;
+        var kind = gives is null ? ModelKind.Unknown
+            : gives.Contains("embeddings") ? ModelKind.Embedding
+            : gives.Contains("text") ? ModelKind.Chat
+            : ModelKind.Unknown;
+        var pricing = Object(element, "pricing");
+        var name = ShortText(element, "name");
+        var model = new CatalogModel(id)
+        {
+            Label = name == id ? null : name,
+            Kind = kind,
+            Context = ContextNames.Select(property => Context(element, property)).FirstOrDefault(context => context is not null),
+            InputPrice = pricing is { } input ? PerMillion(input, "prompt") : null,
+            OutputPrice = pricing is { } output ? PerMillion(output, "completion") : null,
+        };
+        // Images or sound only: nothing this application can use.
+        return new Entry(model, gives is not null, gives is { Count: > 0 } && kind == ModelKind.Unknown);
+    }
+
+    private static string? ShortText(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value)
+        && value.ValueKind == JsonValueKind.String
+        && value.GetString() is { Length: > 0 and <= LlmProviderLimits.Model } text
+        && !text.Any(char.IsControl)
+            ? text
+            : null;
+
+    private static JsonElement? Object(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Object ? value : null;
+
+    private static int? Context(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value)
+        && value.ValueKind == JsonValueKind.Number
+        && value.TryGetInt32(out var context)
+        && context is > 0 and <= MaxContext
+            ? context
+            : null;
+
+    // A price is given in dollars for one token, as text or as a number. A negative one means "it varies".
+    private static decimal? PerMillion(JsonElement pricing, string property)
+    {
+        if (!pricing.TryGetProperty(property, out var value))
+        {
+            return null;
+        }
+
+        var text = value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null,
+        };
+        return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var perToken) && perToken >= 0 && perToken <= MaxPrice / 1_000_000m
+            ? (perToken * 1_000_000m) / 1.000000000000m
+            : null;
+    }
+
+    // The same rule as the chat client: absolute http or https URL; the path is added after the last segment.
+    private static bool TryBuildAddress(string? baseUrl, string path, out Uri address)
     {
         address = null!;
         if (!Uri.TryCreate(baseUrl?.Trim(), UriKind.Absolute, out var uri)
@@ -157,7 +248,14 @@ public sealed class OpenAiCompatibleModelCatalog : IModelCatalog, IDisposable
             builder.Path += "/";
         }
 
-        address = new Uri(builder.Uri, "models");
+        address = new Uri(builder.Uri, path);
         return true;
+    }
+
+    private sealed record Entry(CatalogModel Model, bool SaysWhatItGives, bool GivesNothingUsable);
+
+    private sealed record Answer(IReadOnlyList<Entry> Entries, ConnectionFailure? Failure, int? HttpStatus)
+    {
+        public static Answer Failed(ConnectionFailure failure, int? httpStatus = null) => new([], failure, httpStatus);
     }
 }

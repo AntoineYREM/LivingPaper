@@ -76,7 +76,7 @@ public sealed class LlmSettingsService(
         var list = await catalog.ListAsync(normalized.BaseUrl!, normalized.ApiKey!, cancellationToken).ConfigureAwait(false);
         if (list.Success)
         {
-            var models = list.Models.Order(StringComparer.OrdinalIgnoreCase).ToList();
+            var models = list.Models.Select(model => model.Id).Order(StringComparer.OrdinalIgnoreCase).ToList();
             return new FetchModelsResult(pending.Add(normalized.Name!, normalized.BaseUrl!, normalized.ApiKey!, models), [], null, null);
         }
 
