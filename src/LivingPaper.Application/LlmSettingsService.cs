@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using LivingPaper.Domain;
 
 namespace LivingPaper.Application;
@@ -14,10 +15,16 @@ namespace LivingPaper.Application;
 // Changes are made one at a time (a lock around load, change, save) so two requests never overwrite each other. The
 // connection test and the list, which can take seconds, are made outside the lock.
 // A key is only ever returned by the Get...ProviderAsync methods, for the server to call the model.
+// The list of a provider is remembered in memory for a quarter of an hour, so that searching it asks the provider once.
 public sealed class LlmSettingsService(
-    ILlmSettingsRepository repository, ILlmConnectionTester tester, IModelCatalog catalog, PendingProviderStore pending) : IDisposable
+    ILlmSettingsRepository repository, ILlmConnectionTester tester, IModelCatalog catalog, PendingProviderStore pending, TimeProvider? clock = null)
+    : IDisposable
 {
+    public static readonly TimeSpan ListLifetime = TimeSpan.FromMinutes(15);
+
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly ConcurrentDictionary<string, RememberedList> _lists = new(StringComparer.Ordinal);
 
     public async Task<LlmSettingsView> GetAsync(CancellationToken cancellationToken)
     {
@@ -28,7 +35,217 @@ public sealed class LlmSettingsService(
             settings.ChatProviderId,
             settings.IsAnalysisEnabled,
             settings.IsChatEnabled,
-            settings.EmbeddingProviderId);
+            settings.EmbeddingProviderId)
+        {
+            Accounts = [.. settings.Accounts.Select(account => Summarize(account, settings))],
+        };
+    }
+
+    // Asks the provider for its models, which proves that the address and the key work, then saves it with no model. A
+    // provider with no list is saved too: the model the user types is tested when it is kept.
+    public async Task<ConnectResult> ConnectAsync(LlmProviderDraft draft, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        var normalized = draft.Normalized();
+        var errors = ValidateAccount(normalized, await repository.LoadAsync(cancellationToken).ConfigureAwait(false));
+        if (errors.Count > 0)
+        {
+            return new ConnectResult(null, errors, null, null);
+        }
+
+        var list = await catalog.ListAsync(normalized.BaseUrl!, normalized.ApiKey!, cancellationToken).ConfigureAwait(false);
+        if (list.Failure is { } failure && failure != ConnectionFailure.NoModelList)
+        {
+            return new ConnectResult(null, [], failure, list.HttpStatus);
+        }
+
+        var account = new ProviderAccount(Guid.NewGuid().ToString("N"), normalized.Name!, normalized.BaseUrl!, normalized.ApiKey!);
+        ProviderSummary? added = null;
+        await ChangeAsync(
+            settings =>
+            {
+                // Read again: the settings may have changed while the provider was asked.
+                errors = ValidateAccount(normalized, settings);
+                if (errors.Count > 0)
+                {
+                    return false;
+                }
+
+                settings.AddAccount(account);
+                added = Summarize(account, settings);
+                return true;
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (added is not null && list.Success)
+        {
+            Remember(account, list.Models);
+        }
+
+        return new ConnectResult(added, errors, null, null);
+    }
+
+    // refresh: ask the provider again. Null when there is no such provider.
+    public async Task<ProviderModels?> GetModelsAsync(string accountId, bool refresh, CancellationToken cancellationToken)
+    {
+        var settings = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (settings.Accounts.FirstOrDefault(candidate => candidate.Id == accountId) is not { } account)
+        {
+            return null;
+        }
+
+        var summary = Summarize(account, settings);
+        return summary.KeyUnreadable
+            ? new ProviderModels(summary, [], null, null)
+            : await ListOfAsync(account, summary, refresh, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Keeps a model of the list of a provider. Null when there is no such provider. It fills the uses that have no model: a
+    // model for vectorization is tried first, and one of unknown kind is tried to know whether it chats or only vectorizes.
+    public async Task<KeepResult?> KeepAsync(string accountId, string? model, CancellationToken cancellationToken)
+    {
+        var settings = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (settings.Accounts.FirstOrDefault(candidate => candidate.Id == accountId) is not { } account)
+        {
+            return null;
+        }
+
+        if (AlreadyKept(settings, accountId, model) is { } kept)
+        {
+            return new KeepResult(kept, [], null);
+        }
+
+        var list = await ListOfAsync(account, Summarize(account, settings), refresh: false, cancellationToken).ConfigureAwait(false);
+        if (list.Models.FirstOrDefault(candidate => candidate.Id == model) is not { } offered)
+        {
+            return list.Failure is { } failure && failure != ConnectionFailure.NoModelList
+                ? new KeepResult(null, [], ConnectionTestResult.Failed(failure, list.HttpStatus))
+                : Refused("model", LlmProviderErrors.NotInList);
+        }
+
+        var added = new KeptModel(Guid.NewGuid().ToString("N"), accountId, offered.Id)
+        {
+            Label = offered.Label,
+            Kind = offered.Kind,
+            Context = offered.Context,
+            InputPrice = offered.InputPrice,
+            OutputPrice = offered.OutputPrice,
+        };
+        var provider = new LlmProvider(added.Id, account.Name, account.BaseUrl, account.ApiKey, added.Model);
+        var fill = true;
+        ConnectionTestResult? refusal = null;
+        if (added.Kind == ModelKind.Unknown && settings.HasEmptyChoice
+            && await OnlyVectorizesAsync(provider, cancellationToken).ConfigureAwait(false))
+        {
+            added = added with { Kind = ModelKind.Embedding };
+        }
+        else if (added.Kind == ModelKind.Embedding && settings.EmbeddingProviderId is null && ModelRequirements.Fits(added, ModelUse.Embedding))
+        {
+            var test = await tester.TestEmbeddingAsync(provider, cancellationToken).ConfigureAwait(false);
+            if (!test.Success)
+            {
+                (fill, refusal) = (false, test);
+            }
+        }
+
+        return await SaveModelAsync(added, fill, refusal, cancellationToken).ConfigureAwait(false);
+    }
+
+    // For a provider with no list: the typed model is tried with a chat call, then an embedding call; one success is enough.
+    // Null when there is no such provider.
+    public async Task<KeepResult?> KeepTypedAsync(string accountId, string? model, CancellationToken cancellationToken)
+    {
+        var settings = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (settings.Accounts.FirstOrDefault(candidate => candidate.Id == accountId) is not { } account)
+        {
+            return null;
+        }
+
+        var draft = new LlmProviderDraft(account.Name, account.BaseUrl, string.Empty, model).Normalized();
+        var errors = LlmProviderValidator.Validate(draft, []).Where(error => error.Field == "model").ToList();
+        if (errors.Count > 0)
+        {
+            return new KeepResult(null, errors, null);
+        }
+
+        if (AlreadyKept(settings, accountId, draft.Model) is { } kept)
+        {
+            return new KeepResult(kept, [], null);
+        }
+
+        var list = await ListOfAsync(account, Summarize(account, settings), refresh: false, cancellationToken).ConfigureAwait(false);
+        if (list.Failure != ConnectionFailure.NoModelList)
+        {
+            return list.Failure is { } failure
+                ? new KeepResult(null, [], ConnectionTestResult.Failed(failure, list.HttpStatus))
+                : Refused("model", LlmProviderErrors.NotInList);
+        }
+
+        var added = new KeptModel(Guid.NewGuid().ToString("N"), accountId, draft.Model!);
+        var provider = new LlmProvider(added.Id, account.Name, account.BaseUrl, account.ApiKey, added.Model);
+        var chat = await tester.TestAsync(provider, cancellationToken).ConfigureAwait(false);
+        if (!chat.Success)
+        {
+            // An unusable prompts file would fail the second test too.
+            if (chat.Failure == ConnectionFailure.PromptFile
+                || !(await tester.TestEmbeddingAsync(provider, cancellationToken).ConfigureAwait(false)).Success)
+            {
+                return new KeepResult(null, [], chat);
+            }
+
+            if (chat.IsRefusal)
+            {
+                added = added with { Kind = ModelKind.Embedding };
+            }
+        }
+
+        return await SaveModelAsync(added, fill: true, null, cancellationToken).ConfigureAwait(false);
+    }
+
+    // False when there is no such model. Its provider stays.
+    public Task<bool> DropAsync(string modelId, CancellationToken cancellationToken) =>
+        ChangeAsync(settings => settings.RemoveModel(modelId), cancellationToken);
+
+    // The provider, its key and its models. False when there is no such provider.
+    public async Task<bool> DeleteProviderAsync(string accountId, CancellationToken cancellationToken)
+    {
+        var deleted = await ChangeAsync(settings => settings.RemoveAccount(accountId), cancellationToken).ConfigureAwait(false);
+        _lists.TryRemove(accountId, out _);
+        return deleted;
+    }
+
+    // The new key is saved once the provider accepted it. Null when there is no such provider.
+    public async Task<ReplaceKeyResult?> ReplaceKeyAsync(string accountId, string? apiKey, CancellationToken cancellationToken)
+    {
+        var settings = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (settings.Accounts.FirstOrDefault(candidate => candidate.Id == accountId) is not { } account)
+        {
+            return null;
+        }
+
+        var draft = new LlmProviderDraft(account.Name, account.BaseUrl, apiKey, null).Normalized();
+        var errors = LlmProviderValidator.Validate(draft, [], includeModel: false).Where(error => error.Field == "apiKey").ToList();
+        if (errors.Count > 0)
+        {
+            return new ReplaceKeyResult(errors, null, null);
+        }
+
+        var list = await catalog.ListAsync(account.BaseUrl, draft.ApiKey!, cancellationToken).ConfigureAwait(false);
+        if (list.Failure is { } failure && failure != ConnectionFailure.NoModelList)
+        {
+            return new ReplaceKeyResult([], failure, list.HttpStatus);
+        }
+
+        if (!await ChangeAsync(current => current.ReplaceKey(accountId, draft.ApiKey!), cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        if (list.Success)
+        {
+            Remember(account with { ApiKey = draft.ApiKey! }, list.Models);
+        }
+
+        return new ReplaceKeyResult([], null, null);
     }
 
     // The way for a provider with no list of models: the model is typed, tested with a real call, then saved.
@@ -160,12 +377,17 @@ public sealed class LlmSettingsService(
             },
             cancellationToken);
 
-    // id null: no model, which disables that use. False when there is no such model.
+    // id null: no model, which disables that use. False when there is no such model, or it cannot serve that use (a choice
+    // already made is always accepted).
     public Task<bool> SelectForAnalysisAsync(string? id, CancellationToken cancellationToken) =>
-        ChangeAsync(settings => TrySelect(() => settings.SelectForAnalysis(id)), cancellationToken);
+        ChangeAsync(
+            settings => MayChoose(settings, id, settings.AnalysisProviderId, ModelUse.Analysis) && TrySelect(() => settings.SelectForAnalysis(id)),
+            cancellationToken);
 
     public Task<bool> SelectForChatAsync(string? id, CancellationToken cancellationToken) =>
-        ChangeAsync(settings => TrySelect(() => settings.SelectForChat(id)), cancellationToken);
+        ChangeAsync(
+            settings => MayChoose(settings, id, settings.ChatProviderId, ModelUse.Chat) && TrySelect(() => settings.SelectForChat(id)),
+            cancellationToken);
 
     // Chooses the model for vectorization (null: none). A model that was not already chosen is tried first, and kept out
     // when it cannot vectorize: the previous choice then stays. Null when there is no such model.
@@ -175,7 +397,7 @@ public sealed class LlmSettingsService(
         {
             var current = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
             var provider = current.Providers.FirstOrDefault(candidate => candidate.Id == id);
-            if (provider is null)
+            if (provider is null || !MayChoose(current, id, current.EmbeddingProviderId, ModelUse.Embedding))
             {
                 return null;
             }
@@ -217,6 +439,86 @@ public sealed class LlmSettingsService(
     }
 
     public void Dispose() => _lock.Dispose();
+
+    private static bool MayChoose(LlmSettings settings, string? id, string? current, ModelUse use) =>
+        id is null || id == current || (settings.Models.FirstOrDefault(model => model.Id == id) is { } chosen && ModelRequirements.Fits(chosen, use));
+
+    private static KeepResult Refused(string field, string code) => new(null, [new FieldError(field, code)], null);
+
+    private static LlmProviderSummary? AlreadyKept(LlmSettings settings, string accountId, string? model) =>
+        settings.Models.FirstOrDefault(candidate => candidate.AccountId == accountId && candidate.Model == model) is { } kept
+            ? Summarize(settings.Providers.First(provider => provider.Id == kept.Id), settings)
+            : null;
+
+    private async Task<KeepResult> SaveModelAsync(KeptModel model, bool fill, ConnectionTestResult? refusal, CancellationToken cancellationToken)
+    {
+        var result = Refused("model", LlmProviderErrors.NotInList); // What stays when the provider was deleted meanwhile.
+        await ChangeAsync(
+            settings =>
+            {
+                if (settings.Accounts.All(account => account.Id != model.AccountId))
+                {
+                    return false;
+                }
+
+                if (AlreadyKept(settings, model.AccountId, model.Model) is { } kept)
+                {
+                    result = new KeepResult(kept, [], null);
+                    return false;
+                }
+
+                if (settings.Models.Count >= LlmProviderLimits.MaxModels)
+                {
+                    result = Refused(string.Empty, LlmProviderErrors.TooMany);
+                    return false;
+                }
+
+                settings.Keep(model, fill);
+                result = new KeepResult(Summarize(settings.Providers.First(provider => provider.Id == model.Id), settings), [], refusal);
+                return true;
+            },
+            cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    private async Task<ProviderModels> ListOfAsync(ProviderAccount account, ProviderSummary summary, bool refresh, CancellationToken cancellationToken)
+    {
+        if (!refresh
+            && _lists.TryGetValue(account.Id, out var remembered)
+            && remembered.ApiKey == account.ApiKey
+            && _clock.GetUtcNow() - remembered.At <= ListLifetime)
+        {
+            return new ProviderModels(summary, remembered.Models, null, null);
+        }
+
+        var list = await catalog.ListAsync(account.BaseUrl, account.ApiKey, cancellationToken).ConfigureAwait(false);
+        if (list.Success)
+        {
+            Remember(account, list.Models);
+        }
+        else
+        {
+            // What was remembered may no longer be true: the provider is asked again next time.
+            _lists.TryRemove(account.Id, out _);
+        }
+
+        return new ProviderModels(summary, list.Models, list.Failure, list.HttpStatus);
+    }
+
+    private void Remember(ProviderAccount account, IReadOnlyList<CatalogModel> models) =>
+        _lists[account.Id] = new RememberedList(account.ApiKey, models, _clock.GetUtcNow());
+
+    private static IReadOnlyList<FieldError> ValidateAccount(LlmProviderDraft normalized, LlmSettings settings) =>
+        settings.Accounts.Count >= LlmProviderLimits.MaxProviders
+            ? [new FieldError(string.Empty, LlmProviderErrors.TooMany)]
+            : LlmProviderValidator.Validate(normalized, settings.Accounts.Select(account => account.Name), includeModel: false);
+
+    private static ProviderSummary Summarize(ProviderAccount account, LlmSettings settings) => new(
+        account.Id,
+        account.Name,
+        account.BaseUrl,
+        HasKey: account.ApiKey.Length > 0,
+        KeyUnreadable: settings.UnreadableAccountIds.Contains(account.Id));
 
     // True only on proof: the chat is refused and the embedding call works.
     private async Task<bool> OnlyVectorizesAsync(LlmProvider provider, CancellationToken cancellationToken) =>
@@ -284,11 +586,33 @@ public sealed class LlmSettingsService(
             ? [new FieldError(string.Empty, LlmProviderErrors.TooMany)]
             : LlmProviderValidator.Validate(normalized, settings.Accounts.Select(account => account.Name), includeModel);
 
-    private static LlmProviderSummary Summarize(LlmProvider provider, LlmSettings settings) => new(
-        provider.Id,
-        provider.Name,
-        provider.BaseUrl,
-        provider.Model,
-        HasKey: provider.ApiKey.Length > 0,
-        KeyUnreadable: settings.UnreadableKeyProviderIds.Contains(provider.Id));
+    private static LlmProviderSummary Summarize(LlmProvider provider, LlmSettings settings)
+    {
+        var model = settings.Models.First(candidate => candidate.Id == provider.Id);
+        return new LlmProviderSummary(
+            provider.Id,
+            provider.Name,
+            provider.BaseUrl,
+            provider.Model,
+            HasKey: provider.ApiKey.Length > 0,
+            KeyUnreadable: settings.UnreadableKeyProviderIds.Contains(provider.Id))
+        {
+            AccountId = model.AccountId,
+            Label = model.Label,
+            Kind = model.Kind,
+            Context = model.Context,
+            InputPrice = model.InputPrice,
+            OutputPrice = model.OutputPrice,
+        };
+    }
+
+    // The key is kept to forget a list asked with another one. Not a record: nothing of it is ever printed.
+    private sealed class RememberedList(string apiKey, IReadOnlyList<CatalogModel> models, DateTimeOffset at)
+    {
+        public string ApiKey { get; } = apiKey;
+
+        public IReadOnlyList<CatalogModel> Models { get; } = models;
+
+        public DateTimeOffset At { get; } = at;
+    }
 }

@@ -1185,6 +1185,204 @@
   color: var(--color-ink);
 }
 
+/* ---- The models of a provider (PAPER-112) ---- */
+
+.model-search {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-ink);
+  background: var(--color-paper);
+}
+
+.model-search__field {
+  margin-block-end: var(--space-3);
+}
+
+.model-search__field .input {
+  width: 100%;
+}
+
+.model-search__field .input::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(0.35);
+}
+
+.model-search__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* With the script, the search answers as one types: the button is only for those without it. */
+.js .model-search__submit {
+  display: none;
+}
+
+/* The kinds of model: radio buttons set side by side, the chosen one underlined by a thick rule. */
+.segments {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segment {
+  position: relative;
+  display: flex;
+}
+
+.segment + .segment {
+  margin-inline-start: calc(-1 * var(--rule-width));
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segment span {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-3);
+  border: var(--rule-width) solid var(--color-rule-strong);
+  font-variant-caps: all-small-caps;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  cursor: pointer;
+}
+
+.segment span:hover {
+  background: var(--color-wash);
+}
+
+.segment input:checked + span {
+  position: relative;
+  border-color: var(--color-ink);
+  border-block-end-width: var(--rule-thick);
+}
+
+.segment input:focus-visible + span {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.models__count {
+  margin-block: var(--space-3);
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.models {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.model__name {
+  grid-column: 1;
+  font-weight: 600;
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+
+.model__facts {
+  grid-column: 1;
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+}
+
+.model__facts span + span::before {
+  content: "\00b7";
+  margin-inline: var(--space-2);
+}
+
+.model__facts .model__use {
+  color: var(--color-ink);
+}
+
+.model__action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.model__action .button {
+  min-width: 7.5rem;
+}
+
+.model__action .button[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-wash);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-ink);
+}
+
+mark {
+  background: var(--color-wash);
+  color: inherit;
+  border-block-end: var(--rule-width) solid var(--color-ink);
+}
+
+.models__more {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--space-5);
+}
+
+/* The way out stays at the foot of the screen while the list scrolls. */
+.done {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+  padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+  border-block-start: var(--rule-width) solid var(--color-ink);
+  background: var(--color-paper);
+}
+
+.done p {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .browse__lead {
+    display: none;
+  }
+
+  .model-search {
+    position: static;
+    padding-block-start: 0;
+  }
+
+  .model {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .model__action {
+    grid-column: 1;
+    grid-row: auto;
+    margin-block-start: var(--space-2);
+  }
+}
+
 /* ---- What only works with JavaScript (the chat) is hidden without it, buttons included ---- */
 
 .js-only {

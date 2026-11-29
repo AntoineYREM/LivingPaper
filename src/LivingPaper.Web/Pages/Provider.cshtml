@@ -1,0 +1,184 @@
+@page "/settings/providers/{id}"
+@model ProviderModel
+@* The models of a provider. The words come from the translation files; the key of a provider is never written into this
+   page. The names of the models come from the provider: they are only ever written as text. *@
+@{
+    ViewData["Title"] = Model.Provider.Name;
+}
+
+<p class="crumb"><a href="~/settings">@T["provider.back"]</a></p>
+
+<div class="browse">
+    <h1>@Model.Provider.Name</h1>
+    <p class="lead browse__lead">@T["provider.lead"]</p>
+
+    <div id="model-notices">
+        @if (Model.Summary is { } summary)
+        {
+            <partial name="_ErrorSummary" model="summary" />
+        }
+        @if (Model.Notice is not null)
+        {
+            <div class="alert alert--success" role="status">
+                <strong class="alert__title">@T["settings.alert.done"]</strong>
+                <p>@Model.Notice</p>
+            </div>
+        }
+        @if (Model.Warning is not null)
+        {
+            <div class="alert alert--warning" role="status">
+                <strong class="alert__title">@T["settings.alert.attention"]</strong>
+                <p>@Model.Warning</p>
+            </div>
+        }
+    </div>
+
+    @{
+        var unreadable = Model.Provider.KeyUnreadable;
+        var noList = !unreadable && Model.ListFailure == LivingPaper.Application.ConnectionFailure.NoModelList;
+        var failed = !unreadable && Model.ListFailure is not null && !noList;
+        var listed = !unreadable && Model.ListFailure is null;
+    }
+
+    @if (unreadable)
+    {
+        <div class="alert alert--warning" role="status">
+            <strong class="alert__title">@T["settings.alert.attention"]</strong>
+            <p>@T["provider.keyUnreadable"]</p>
+            <p><a href="~/settings">@T["provider.back"]</a></p>
+        </div>
+    }
+
+    @if (failed)
+    {
+        <div class="alert alert--error" role="alert">
+            <strong class="alert__title">@T["settings.alert.error"]</strong>
+            <p>@LivingPaper.Web.LlmPresenter.Failure(T, Model.ListFailure, Model.ListStatus)</p>
+        </div>
+        <form class="form" method="post" asp-page-handler="Refresh" asp-route-id="@Model.Provider.Id">
+            <div class="form__actions">
+                <button type="submit" class="button button--quiet">@T["provider.retry"]</button>
+            </div>
+        </form>
+    }
+
+    @if (noList)
+    {
+        <p>@T["provider.noList"]</p>
+        <form class="form" method="post" asp-page-handler="Type" asp-route-id="@Model.Provider.Id">
+            <div class="field">
+                <label class="field__label" for="typed-model">@T["settings.add.model"]</label>
+                <input class="input" id="typed-model" name="model" type="text" value="@Model.TypedModel" autocomplete="off" spellcheck="false" aria-invalid="@(Model.ModelError is null ? null : "true")" aria-describedby="@(Model.ModelError is null ? "typed-model-hint" : "typed-model-hint typed-model-error")" />
+                <p class="field__hint" id="typed-model-hint">@T["provider.typedHint"]</p>
+                @if (Model.ModelError is not null)
+                {
+                    <p class="field__error" id="typed-model-error">@Model.ModelError</p>
+                }
+            </div>
+            <div class="form__actions">
+                <button type="submit" class="button button--quiet">@T["provider.keepTyped"]</button>
+            </div>
+        </form>
+        <div id="model-results">
+            <ul class="models">
+                @foreach (var item in Model.Kept)
+                {
+                    <li class="model" data-model="@item.Model">
+                        <span class="model__name">@item.DisplayName</span>
+                        <form class="model__action" method="post" asp-page-handler="Drop" asp-route-id="@Model.Provider.Id" data-keep>
+                            <input type="hidden" name="kept" value="@item.Id" />
+                            <button type="submit" class="button button--small button--quiet" aria-pressed="true" aria-label="@T.Format("provider.removeLabel", new { name = item.DisplayName })">@T["provider.kept"]</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (listed)
+    {
+        <form class="model-search" method="get" action="@Url.Content($"~/settings/providers/{Model.Provider.Id}")" role="search" data-model-search>
+            <div class="model-search__field">
+                <label class="visually-hidden" for="model-search">@T.Format("provider.search.label", new { name = Model.Provider.Name })</label>
+                <input class="input" id="model-search" name="q" type="search" value="@Model.Query" maxlength="100" placeholder="@T["provider.search.placeholder"]" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="model-search__filters">
+                <fieldset class="segments">
+                    <legend class="visually-hidden">@T["provider.filter.label"]</legend>
+                    @foreach (var (value, key) in new[] { ("all", "provider.filter.all"), ("chat", "provider.filter.chat"), ("embedding", "provider.filter.embedding") })
+                    {
+                        <label class="segment"><input type="radio" name="kind" value="@value" checked="@(Model.FilterName == value)" /><span>@T[key]</span></label>
+                    }
+                </fieldset>
+                <label class="choice"><input type="checkbox" name="free" value="true" checked="@Model.Free" /> @T["provider.filter.free"]</label>
+                <button type="submit" class="button button--small button--quiet model-search__submit">@T["provider.search.submit"]</button>
+            </div>
+        </form>
+        <p class="visually-hidden" role="status" id="model-live"></p>
+
+        <div id="model-results">
+            @{
+                var found = Model.Found;
+                var keptByModel = Model.Kept.ToDictionary(candidate => candidate.Model, StringComparer.Ordinal);
+                var shown = found.Models.Take(Model.Show * ProviderModel.PageSize).ToList();
+                var hidden = found.Hidden > 0 ? T.Format("provider.hidden", new { count = found.Hidden }) : null;
+                var rest = Math.Min(ProviderModel.PageSize, found.Models.Count - shown.Count);
+            }
+            @if (shown.Count == 0)
+            {
+                <div class="empty">
+                    <p class="empty__title" data-count>@T["provider.empty.title"]</p>
+                    <p>@(hidden ?? T["provider.empty.body"])</p>
+                    <p><a class="button button--quiet" href="@Url.Content($"~/settings/providers/{Model.Provider.Id}")">@T["provider.empty.reset"]</a></p>
+                </div>
+            }
+            @if (shown.Count != 0)
+            {
+                <p class="models__count"><span data-count>@T.Plural("provider.count", found.Models.Count)</span> @hidden</p>
+                <ul class="models">
+                    @foreach (var item in shown)
+                    {
+                        var kept = keptByModel.GetValueOrDefault(item.Id);
+                        var name = item.Label ?? item.Id;
+                        <li class="model" data-model="@item.Id">
+                            <span class="model__name">@LivingPaper.Web.LlmPresenter.Highlight(name, Model.Query)</span>
+                            <span class="model__facts">
+                                <span class="model__use">@LivingPaper.Web.LlmPresenter.Abilities(T, item.Kind, item.Context)</span>
+                                <span>@LivingPaper.Web.LlmPresenter.Context(T, item.Context)</span>
+                                <span>@LivingPaper.Web.LlmPresenter.Price(T, item.Kind, item.InputPrice, item.OutputPrice)</span>
+                                @if (item.Label is not null)
+                                {
+                                    <span>@item.Id</span>
+                                }
+                            </span>
+                            <form class="model__action" method="post" asp-page-handler="@(kept is null ? "Keep" : "Drop")" asp-route-id="@Model.Provider.Id" data-keep>
+                                <input type="hidden" name="@(kept is null ? "model" : "kept")" value="@(kept?.Id ?? item.Id)" />
+                                <input type="hidden" name="q" value="@Model.Query" />
+                                <input type="hidden" name="kind" value="@Model.FilterName" />
+                                <input type="hidden" name="free" value="@(Model.Free ? "true" : "false")" />
+                                <input type="hidden" name="show" value="@Model.Show" />
+                                <button type="submit" class="button button--small button--quiet" aria-pressed="@(kept is null ? "false" : "true")" aria-label="@T.Format(kept is null ? "provider.keepLabel" : "provider.removeLabel", new { name })">@T[kept is null ? "provider.keep" : "provider.kept"]</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+                @if (rest != 0)
+                {
+                    <p class="models__more"><a class="button button--quiet" href="@Model.Address(Model.Show + 1)" data-more>@T.Format("provider.more", new { count = rest })</a></p>
+                }
+            }
+        </div>
+        <form method="post" asp-page-handler="Refresh" asp-route-id="@Model.Provider.Id">
+            <button type="submit" class="button button--small button--quiet">@T["provider.refresh"]</button>
+        </form>
+    }
+
+    <div class="done" id="model-done">
+        <p>@T.Plural("provider.keptCount", Model.Kept.Count)</p>
+        <a class="button" href="~/settings">@T["provider.done"]</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/provider.js" asp-append-version="true" defer></script>
+}
