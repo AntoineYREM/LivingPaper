@@ -8,6 +8,10 @@
 
 <p class="crumb"><a href="@Url.Content(Model.IsExample ? "~/examples" : "~/")">@(Model.IsExample ? T["nav.backToExamples"] : T["nav.backToLibrary"])</a></p>
 <h1>@Model.Book.Title</h1>
+@if (Model.IsDone)
+{
+    <partial name="_Spoilers" />
+}
 
 @if (Model.IsExample)
 {
@@ -45,11 +49,6 @@
             <p>@Model.Row.Warning</p>
         </div>
     }
-
-    <div class="alert" role="note">
-        <strong class="alert__title">@T["book.spoilers.title"]</strong>
-        <p>@T["book.spoilers.body"]</p>
-    </div>
 
     <section aria-labelledby="cast">
         <h2 id="cast">@T["book.cast.title"]</h2>

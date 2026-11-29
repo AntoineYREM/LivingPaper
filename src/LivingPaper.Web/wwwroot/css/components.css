@@ -617,21 +617,6 @@
   min-height: 0;
 }
 
-/* The warning of spoilers, in one line: the full note is on the page of the book. */
-.chat-note {
-  margin: 0;
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
-  hyphens: manual;
-}
-
-.chat-note__title {
-  font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-ink);
-}
-
 /* Shown only when the reader has gone up in the conversation: it brings them back to the latest message. */
 .chat__jump {
   align-self: center;
@@ -879,8 +864,39 @@
 /* ---- The way back: a line above the title of a page that belongs to another ---- */
 
 .crumb {
-  margin: var(--space-5) 0 var(--space-3);
+  margin: var(--space-4) 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-ui);
+}
+
+.crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* The way back belongs to the title under it: the large space above a title would part them. */
+.crumb + h1 {
+  margin-block-start: var(--space-2);
+}
+
+/* ---- Spoilers: one quiet line under a title (PAPER-48) ---- */
+
+.spoilers {
+  margin-block: 0 var(--space-4);
+  color: var(--color-ink-soft);
   font-size: var(--text-sm);
+  hyphens: manual;
+}
+
+.spoilers__title {
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-ink);
 }
 
 /* ---- What only works with JavaScript (the chat) is hidden without it, buttons included ---- */

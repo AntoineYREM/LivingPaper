@@ -172,7 +172,7 @@ public partial class ChatTests
         html.ShouldContain("<h1 class=\"chat-head__name\" id=\"chat-name\">Toinette</h1>");
         html.ShouldContain("<p class=\"chat-head__book\">Le Malade imaginaire</p>");
         html.ShouldNotContain("class=\"crumb\"");
-        html[..html.IndexOf("class=\"chat__window\"", StringComparison.Ordinal)].ShouldNotContain("class=\"chat-note\""); // The warning moved into the window.
+        html[..html.IndexOf("class=\"chat__window\"", StringComparison.Ordinal)].ShouldNotContain("class=\"spoilers\""); // The warning moved into the window.
     }
 
     // PAPER-43: what an empty conversation says, inside the window of the conversation.

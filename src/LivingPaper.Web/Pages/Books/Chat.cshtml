@@ -18,7 +18,7 @@
 {
     <p class="crumb"><a href="@sheet">@back</a></p>
     <h1>@T.Format("chat.title", new { name = Model.Character.Name })</h1>
-    <p class="chat-note"><strong class="chat-note__title">@T["book.spoilers.title"]</strong> @T["book.spoilers.body"]</p>
+    <partial name="_Spoilers" />
     <div class="alert alert--warning" role="status">
         <strong class="alert__title">@T["chat.off.title"]</strong>
         <p>@T["chat.off.body"]</p>
@@ -48,7 +48,7 @@
         <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
             @* What an empty conversation says. The script hides it at the first message; an opening only fills the field. *@
             <div class="chat__intro" id="chat-intro">
-                <p class="chat-note"><strong class="chat-note__title">@T["book.spoilers.title"]</strong> @T["book.spoilers.body"]</p>
+                <partial name="_Spoilers" />
                 <p class="chat__description">@Model.Character.ShortDescription</p>
                 <div class="chat__starters">
                     @foreach (var opening in new[] { "chat.starter.who", "chat.starter.want", "chat.starter.love" })

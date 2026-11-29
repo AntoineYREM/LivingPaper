@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   one line that grows with the text. The conversation went from 160 to about 450 px high at 360×640, and Send stays on the screen.
 - **An empty conversation says where to start** (PAPER-43): the spoiler warning, the description of the character, three openings
   that fill the field without sending anything, and the fact that nothing is saved.
+- **Page headers** (PAPER-48): the spoiler warning is one line under the title of a book and of a character, before any text
+  that could give the ending away; the way back is in small capitals, closer to the title and easier to touch.
 
 ### Added
 

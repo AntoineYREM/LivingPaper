@@ -110,6 +110,34 @@ public partial class BookPageTests
         html.ShouldContain("12,345 in (2,000 cached), 678 out");
     }
 
+    // PAPER-48: one quiet line right under the title, before any text that could give the ending away, and no boxed note.
+    [Theory]
+    [InlineData("", "Le Malade imaginaire", "France, 1673.")]
+    [InlineData("/characters/1", "Argan", "The imaginary invalid.")]
+    public async Task TheSpoilerWarning_IsOneLineUnderTheTitle_BeforeAnyTextThatCouldSpoil(string sheet, string title, string firstText)
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedDoneAsync(factory);
+
+        var html = Decoded((await GetAsync(client, "/books/" + book.Id + sheet)).Html);
+
+        Regex.IsMatch(html, $@"<h1>{title}</h1>\s*<p class=""spoilers""><strong class=""spoilers__title"">Spoilers</strong> Characters know the whole book, ending included\.</p>").ShouldBeTrue();
+        html.IndexOf("class=\"spoilers\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf(firstText, StringComparison.Ordinal));
+        Regex.Count(html, "Characters know the whole book").ShouldBe(1);
+        html.ShouldNotContain("<strong class=\"alert__title\">Spoilers</strong>");
+    }
+
+    [Fact]
+    public async Task ABookThatIsNotDone_HasNothingToSpoil()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, failed => { failed.Status = BookStatus.Failed; failed.ErrorCode = "NoModel"; });
+
+        Decoded((await GetAsync(client, "/books/" + book.Id)).Html).ShouldNotContain("Characters know the whole book");
+    }
+
     // The analysis writes in English whatever the language of the interface (PAPER-44): these texts say so, or a French
     // page would hyphenate them with French rules and a screen reader would read them with a French voice.
     [Fact]
