@@ -382,6 +382,42 @@ public sealed class StoryAnalysisTests : IDisposable
         book.StoryTries.ShouldBe(0);
     }
 
+    // PAPER-104: the page of the book shows the story as done while the profiles are still being written.
+    [Fact]
+    public async Task OnceTheStoryAndTheSummaryAreWritten_TheBookSaysSo_UntilTheAnalysisIsDone()
+    {
+        _options = _options with { MaxParallelCalls = 4 };
+        var whileTelling = new List<bool>();
+        var whileTheLastProfile = false;
+        _model.Handler = async (call, number) =>
+        {
+            if (call.Step is "analysis.storySummary" or "analysis.bookSummary")
+            {
+                whileTelling.Add(_books.Books.Values.Single().StoryWritten);
+            }
+
+            if (call.Step == "analysis.characterProfile" && call.System.Contains("characterName=Toinette", StringComparison.Ordinal))
+            {
+                var running = _books.Books.Values.Single();
+                for (var wait = 0; wait < 500 && !running.StoryWritten; wait++)
+                {
+                    await Task.Delay(10, Token);
+                }
+
+                whileTheLastProfile = running.StoryWritten;
+            }
+
+            return await ScriptedAnalysisModelFactory.DefaultReply(call, number);
+        };
+
+        var book = await RunAsync();
+
+        book.Status.ShouldBe(BookStatus.Done);
+        whileTelling.ShouldBe([false, false]);
+        whileTheLastProfile.ShouldBeTrue();
+        book.StoryWritten.ShouldBeFalse(); // Only said while the analysis runs.
+    }
+
     // ---- The profile no longer carries the story ----
 
     [Fact]

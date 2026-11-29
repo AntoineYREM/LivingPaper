@@ -15,7 +15,8 @@ if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development
 // Composition root: the only place where the layers are wired together.
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorPages();
+// The filter tells an expired form from any other refused request, for the error page (PAPER-37).
+builder.Services.AddRazorPages().AddMvcOptions(options => options.Filters.Add<ExpiredFormFilter>());
 // The addresses written by the pages are in lowercase (/settings, /books/{id}), see CanonicalAddressMiddleware (PAPER-59).
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 
@@ -137,12 +138,19 @@ foreach (var (from, to) in await BookAddressMigration.RunAsync(
     app.Logger.BookAddressChanged(from, to);
 }
 
+// An error nobody foresaw (a full disk, a bug) gets a page that shows nothing of the exception (PAPER-37). In
+// development the page of the framework, with its details, stays.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/error");
+}
+
 // Serves wwwroot: the style sheets, the fonts and the images of the application, all its own (nothing from a CDN).
 app.UseStaticFiles();
 // One address per page: capitals and the old singular addresses are redirected for good (before the status pages and the routing).
 app.UseMiddleware<CanonicalAddressMiddleware>();
-// A 404 is answered by the NotFound page, in the language of the visitor, with the status 404 kept.
-app.UseStatusCodePagesWithReExecute("/notfound");
+// An error status with no body is answered by the error page, in the language of the visitor, with the status kept.
+app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseTextLocalization();
 app.MapRazorPages();
 app.MapExport();

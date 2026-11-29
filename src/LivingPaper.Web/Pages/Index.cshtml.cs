@@ -23,6 +23,9 @@ public class IndexModel(BookService books, LlmSettingsService settings, BookPres
 
     public string? Notice { get; private set; }
 
+    // True when the library is empty and examples can be proposed instead (PAPER-100).
+    public bool HasExamples { get; private set; }
+
     // The sentence that names the stored book files that could not be read.
     public string UnreadableMessage => texts.Plural("books.unreadable", Unreadable.Count, new { names = string.Join(", ", Unreadable.Select(book => book.StorageName)) });
 
@@ -75,6 +78,7 @@ public class IndexModel(BookService books, LlmSettingsService settings, BookPres
         var listing = await books.ListAsync(cancellationToken);
         Rows = [.. listing.Books.Select(presenter.Describe)];
         Unreadable = listing.Unreadable;
+        HasExamples = Rows.Count == 0 && (await books.ListExamplesAsync(cancellationToken)).Books.Count > 0;
         var holding = new HashSet<BookId>();
         foreach (var book in listing.Books)
         {

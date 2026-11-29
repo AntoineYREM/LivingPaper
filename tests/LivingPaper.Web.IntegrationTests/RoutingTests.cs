@@ -133,9 +133,10 @@ public class RoutingTests
     [Fact]
     public async Task TheLinksOfThePages_AreAllLowercase_AndPlural()
     {
-        using var factory = new LivingPaperFactory();
+        using var factory = LivingPaperFactory.With(configureServices: services => services.AddSingleton<IChatModelFactory>(new PongChatModelFactory()));
         using var client = NewClient(factory);
         var book = await SeedAsync(factory);
+        await PongChatModelFactory.ChooseAChatModelAsync(factory);
 
         var library = (await GetAsync(client, "/")).Html;
         var bookPage = (await GetAsync(client, $"/books/{book.Id}")).Html;

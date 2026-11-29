@@ -63,7 +63,7 @@ Terminology: "book", "character", "profile", "analysis", "model" (a configured l
 - Visual direction, binding and chosen by the owner: the interface evokes **a printed novel**. Black text on white
   paper, refined serif typography for headings and body, generous margins and line spacing, small typographic details
   such as drop caps or ornaments. Sober, centered layout with a maximum width. Works on phone and desktop.
-- No decorative animation. Fonts are free (SIL OFL), served by the application itself (no CDN), so it works offline and
+- No decorative animation: the only motion says that an analysis is at work, and stops for who asks for less motion. Fonts are free (SIL OFL), served by the application itself (no CDN), so it works offline and
   leaks nothing.
 
 ## Evidence on Hand

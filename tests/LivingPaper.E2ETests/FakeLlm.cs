@@ -46,6 +46,9 @@ internal sealed class FakeLlm : IAsyncDisposable
     // The provider refuses the chat only (the connection test and the analysis still work).
     public bool RefuseTheChat { get; set; }
 
+    // The connection drops after the first piece of a reply of the chat.
+    public bool CutTheChat { get; set; }
+
     public int ChatRequests { get; private set; }
 
     public IReadOnlyList<string> Bodies
@@ -130,6 +133,12 @@ internal sealed class FakeLlm : IAsyncDisposable
         {
             await SendAsync(context, Chunk(FirstPiece));
             await _chatGate.Task.WaitAsync(context.RequestAborted);
+            if (CutTheChat)
+            {
+                context.Abort();
+                return;
+            }
+
             await SendAsync(context, Chunk(LastPiece));
         }
         else

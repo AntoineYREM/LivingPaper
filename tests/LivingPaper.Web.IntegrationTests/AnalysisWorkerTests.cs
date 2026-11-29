@@ -4,6 +4,9 @@ using LivingPaper.Application;
 using LivingPaper.Domain;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using LivingPaper.Persistence;
 using Shouldly;
 
 namespace LivingPaper.Web.IntegrationTests;
@@ -129,6 +132,44 @@ public class AnalysisWorkerTests
     private static string Books(LivingPaperFactory factory, params string[] path) => Path.Combine([factory.DataDirectory, "books", .. path]);
 
     // ---- From a book sent to its characters ----
+
+    // A library that cannot be listed the first time, which is when the application starts (a volume not readable yet).
+    private sealed class BrokenAtStartRepository(IBookRepository real) : IBookRepository
+    {
+        private int _lists;
+
+        public Task<BookListing> ListAsync(CancellationToken cancellationToken) =>
+            Interlocked.Increment(ref _lists) == 1 ? throw new UnauthorizedAccessException("SECRET-DETAIL-OF-THE-DISK") : real.ListAsync(cancellationToken);
+
+        public Task<Book?> GetAsync(BookId id, CancellationToken cancellationToken) => real.GetAsync(id, cancellationToken);
+
+        public Task SaveAsync(Book book, CancellationToken cancellationToken) => real.SaveAsync(book, cancellationToken);
+
+        public Task<bool> DeleteAsync(BookId id, CancellationToken cancellationToken) => real.DeleteAsync(id, cancellationToken);
+    }
+
+    // PAPER-37: the failure is logged by its kind only, the application stays up, and the queue is still served.
+    [Fact]
+    public async Task WhenTheRecoveryFailsAtStart_TheApplicationStaysUp_AndStillAnalyzesTheBooksSent()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "livingpaper-recovery-" + Guid.NewGuid().ToString("N"));
+        using var factory = LivingPaperFactory.With(directory, services =>
+        {
+            services.AddSingleton<IChatModelFactory>(new FakeAnalysisModelFactory());
+            services.AddSingleton<IBookRepository>(new BrokenAtStartRepository(new JsonBookRepository(Path.Combine(directory, "books"))));
+        });
+        var worker = factory.Services.GetRequiredService<BookAnalysisWorker>();
+        await worker.Recovered;
+        await AddModelAsync(factory);
+
+        var sent = await SendBookAsync(factory);
+
+        (await WaitForAsync(factory, sent.Id, book => book.Status == BookStatus.Done)).Characters.ShouldNotBeEmpty();
+        factory.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested.ShouldBeFalse();
+        factory.Logs.Entries.ShouldContain(entry => entry.Level == LogLevel.Error && entry.Message.Contains("UnauthorizedAccessException", StringComparison.Ordinal));
+        factory.Logs.Entries.ShouldAllBe(entry => !entry.Message.Contains("SECRET-DETAIL-OF-THE-DISK", StringComparison.Ordinal));
+        Directory.Delete(directory, recursive: true);
+    }
 
     [Fact]
     public async Task ABookSent_IsAnalyzedInTheBackground_UntilItsCharactersAreThere()

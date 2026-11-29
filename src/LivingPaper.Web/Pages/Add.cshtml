@@ -4,6 +4,8 @@
 @{
     ViewData["Title"] = T["books.add.title"];
     var fileError = Model.FileError;
+    // A sentence of the translation files with the name of a model set apart: the text before it and the text after it.
+    string[] Around(string key) => T[key].Split("{model}", 2);
 }
 
 <p class="crumb"><a href="~/">@T["nav.backToLibrary"]</a></p>
@@ -38,6 +40,20 @@
         <label class="choice" for="book-replace"><input id="book-replace" type="checkbox" name="replace" value="true" checked="@Model.Typed.Replace" aria-describedby="book-replace-hint" /> @T["books.add.replace"]</label>
         <p class="field__hint" id="book-replace-hint">@T["books.add.replaceHint"]</p>
     </div>
+    @* What sending a book does, said before it is sent (PAPER-102). When analysis is off, the warning above says it. *@
+    @if (Model.AnalysisModel is not null)
+    {
+        var analysis = Around("books.add.before.analysis");
+        <div class="alert" role="note">
+            <strong class="alert__title">@T["books.add.before.title"]</strong>
+            <p>@analysis[0]<em>@Model.AnalysisModel</em>@analysis[^1]</p>
+            @if (Model.VectorizationModel is not null)
+            {
+                var vectorization = Around("books.add.before.vectorization");
+                <p>@vectorization[0]<em>@Model.VectorizationModel</em>@vectorization[^1]</p>
+            }
+        </div>
+    }
     <div class="form__actions">
         <button type="submit" class="button" aria-describedby="book-wait">@T["books.add.submit"]</button>
     </div>

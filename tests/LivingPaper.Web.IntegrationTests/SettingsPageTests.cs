@@ -99,11 +99,19 @@ public partial class SettingsPageTests
         return await response.Content.ReadAsStringAsync(Token);
     }
 
+    // Everything the settings show, one tab after the other (PAPER-103). The tab the page opens on comes first: it is the
+    // one that holds the short message of what was just done.
+    private static async Task<string> WholeAsync(HttpClient client, string? acceptLanguage = null) => string.Concat(
+        await GetAsync(client, "/settings", acceptLanguage),
+        await GetAsync(client, "/settings?tab=choose", acceptLanguage),
+        await GetAsync(client, "/settings?tab=models", acceptLanguage),
+        await GetAsync(client, "/settings?tab=add", acceptLanguage));
+
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string handler, Dictionary<string, string> form, bool withToken = true, string? acceptLanguage = null)
     {
         if (withToken)
         {
-            form["__RequestVerificationToken"] = AntiforgeryToken().Match(await GetAsync(client)).Groups[1].Value;
+            form["__RequestVerificationToken"] = AntiforgeryToken().Match(await GetAsync(client, "/settings?tab=add")).Groups[1].Value;
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/settings?handler=" + handler) { Content = new FormUrlEncodedContent(form) };
@@ -119,18 +127,18 @@ public partial class SettingsPageTests
     private static Dictionary<string, string> NewProvider(string name = "OpenAI", string baseUrl = "https://api.openai.com/v1", string key = Key) =>
         new() { ["name"] = name, ["baseUrl"] = baseUrl, ["apiKey"] = key };
 
-    // The identifier of the draft, in the address the first step goes back to: /Settings?draft=...#add
+    // The identifier of the draft, in the address the first step goes back to: /settings?draft=...
     private static string DraftOf(HttpResponseMessage response) =>
         Regex.Match(response.Headers.Location!.OriginalString, "draft=([0-9a-f]+)").Groups[1].Value;
 
-    // Both steps: get the models, then save the chosen one. Returns the page that follows.
+    // Both steps: get the models, then save the chosen one. Returns what the settings show after that.
     private static async Task<string> AddAsync(HttpClient client, string name = "OpenAI", string model = "gpt-5-nano", string baseUrl = "https://api.openai.com/v1", string key = Key)
     {
         using var fetched = await PostAsync(client, "Models", NewProvider(name, baseUrl, key));
         fetched.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         using var saved = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = model });
         saved.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        return await GetAsync(client);
+        return await WholeAsync(client);
     }
 
     private static string Decoded(string html) => WebUtility.HtmlDecode(html);
@@ -158,7 +166,7 @@ public partial class SettingsPageTests
         using var factory = NewFactory(new ScriptedChatModelFactory());
         using var client = NewClient(factory);
 
-        var html = Decoded(await GetAsync(client));
+        var html = Decoded(await WholeAsync(client));
 
         html.ShouldContain("No language model is saved yet");
         html.ShouldContain("Analysis is off");
@@ -205,7 +213,7 @@ public partial class SettingsPageTests
         using var fetched = await PostAsync(client, "Models", NewProvider());
 
         fetched.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        fetched.Headers.Location!.OriginalString.ShouldEndWith("#add");
+        fetched.Headers.Location!.OriginalString.ShouldStartWith("/settings?draft=");
         var html = Decoded(await GetAsync(client, fetched.Headers.Location.OriginalString.Split('#')[0]));
 
         html.ShouldContain("The key works");
@@ -266,7 +274,7 @@ public partial class SettingsPageTests
 
         using var saved = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = "my-model" });
         saved.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        Decoded(await GetAsync(client)).ShouldContain("my-model");
+        Decoded(await WholeAsync(client)).ShouldContain("my-model");
     }
 
     [Theory]
@@ -323,7 +331,7 @@ public partial class SettingsPageTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         response.Headers.Location?.OriginalString.ShouldStartWith("/settings");
-        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString));
+        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString) + await GetAsync(client, "/settings?tab=models"));
         html.ShouldContain("OpenAI was added");
         html.ShouldContain("https://api.openai.com/v1");
         html.ShouldContain("gpt-5-nano");
@@ -407,7 +415,7 @@ public partial class SettingsPageTests
 
         var html = Decoded(await AddAsync(client, name: "BGE", model: "bge-m3"));
 
-        html.ShouldContain("For vectorization");
+        html.ShouldContain("<span class=\"tag\">For vectorization</span>");
         html.ShouldNotContain("For chat");
         html.ShouldNotContain("For analysis");
         html.ShouldContain("Analysis is off");
@@ -426,7 +434,7 @@ public partial class SettingsPageTests
         var html = Decoded(await AddAsync(client, name: "Local", model: "typed-embedder"));
 
         html.ShouldContain("typed-embedder");
-        html.ShouldContain("For vectorization");
+        html.ShouldContain("<span class=\"tag\">For vectorization</span>");
     }
 
     // ---- The model for vectorization ----
@@ -465,8 +473,8 @@ public partial class SettingsPageTests
         using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = chat, ["chat"] = chat, ["embedding"] = embedder });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString));
-        html.ShouldContain("For vectorization");
+        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString) + await GetAsync(client, "/settings?tab=models"));
+        html.ShouldContain("<span class=\"tag\">For vectorization</span>");
         embeddings.Tried.ShouldBe(["llama3.1"]);
         (await factory.Services.GetRequiredService<LlmSettingsService>().GetAsync(Token)).EmbeddingProviderId.ShouldBe(embedder);
     }
@@ -551,8 +559,8 @@ public partial class SettingsPageTests
         afterFailure.ShouldNotContain(Key);
         afterInvalid.ShouldNotContain(Key);
         secondStep.ShouldNotContain(Key);
-        (await GetAsync(catalogClient)).ShouldNotContain(Key);
-        (await GetAsync(client)).ShouldNotContain(Key);
+        (await WholeAsync(catalogClient)).ShouldNotContain(Key);
+        (await WholeAsync(client)).ShouldNotContain(Key);
     }
 
     [Fact]
@@ -608,7 +616,7 @@ public partial class SettingsPageTests
         html.ShouldContain("value=\"Typed name\"");
         html.ShouldNotContain(Key);
         File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
-        (await GetAsync(client)).ShouldNotContain("Typed name");
+        (await WholeAsync(client)).ShouldNotContain("Typed name");
     }
 
     [Fact]
@@ -690,7 +698,7 @@ public partial class SettingsPageTests
 
             using var second = LivingPaperFactory.With(dataDirectory, services => services.AddSingleton<IChatModelFactory>(models));
             using var secondClient = NewClient(second);
-            var html = Decoded(await GetAsync(secondClient));
+            var html = Decoded(await WholeAsync(secondClient));
 
             html.ShouldContain("The key can no longer be read");
             html.ShouldContain("add the model again");
@@ -752,8 +760,9 @@ public partial class SettingsPageTests
         using var factory = NewFactory(new ScriptedChatModelFactory());
         using var client = NewClient(factory);
         await AddAsync(client, "OpenAI");
+        await AddAsync(client, "Local", "llama3.1");
 
-        var html = Decoded(await AddAsync(client, "Local", "llama3.1"));
+        var html = Decoded(await GetAsync(client));
 
         html.ShouldContain("for=\"llm-analysis\"");
         html.ShouldContain("for=\"llm-chat\"");
@@ -899,7 +908,7 @@ public partial class SettingsPageTests
         using var factory = NewFactory(new ScriptedChatModelFactory(), catalog);
         using var client = NewClient(factory);
 
-        var empty = Decoded(await GetAsync(client, acceptLanguage: "fr"));
+        var empty = Decoded(await WholeAsync(client, "fr"));
         using var refused = await PostAsync(client, "Models", NewProvider(), acceptLanguage: "fr");
         var failure = Decoded(await refused.Content.ReadAsStringAsync(Token));
 

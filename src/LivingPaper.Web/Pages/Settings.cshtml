@@ -10,7 +10,10 @@
 }
 
 <h1>@T["settings.title"]</h1>
-<p class="lead">@T["settings.lead"]</p>
+@if (Model.Summary is { } summary)
+{
+    <partial name="_ErrorSummary" model="summary" />
+}
 
 @if (Model.FileProblem is not null)
 {
@@ -19,6 +22,20 @@
         <p>@Model.FileProblem</p>
     </div>
     return;
+}
+
+@* One tab per part (PAPER-103). They are links: each is a page of its own, and works without JavaScript. *@
+@if (Model.FileProblem is null)
+{
+    var tabs = new[] { (SettingsModel.ChooseTab, "settings.tabs.choose"), (SettingsModel.ModelsTab, "settings.tabs.models"), (SettingsModel.AddTab, "settings.tabs.add") };
+    <nav class="tabs" aria-label="@T["settings.tabs.label"]">
+        <ul>
+            @foreach (var (tab, label) in tabs)
+            {
+                <li><a href="@Url.Content("~/settings?tab=" + tab)" aria-current="@(Model.Tab == tab ? "page" : null)">@T[label]</a></li>
+            }
+        </ul>
+    </nav>
 }
 
 @if (Model.Notice is not null)
@@ -45,220 +62,222 @@
     </div>
 }
 
-<section aria-labelledby="models">
-    <h2 id="models">@T["settings.models.title"]</h2>
-    @if (Model.View.Providers.Count == 0)
-    {
-        <p>@T["settings.models.empty"]</p>
-    }
-    @if (Model.View.Providers.Count > 0)
-    {
-        <ul class="entries">
-            @foreach (var provider in Model.View.Providers)
+@if (Model.Tab == SettingsModel.ChooseTab)
+{
+    <section aria-labelledby="choose">
+        <h2 id="choose" class="visually-hidden">@T["settings.choose.title"]</h2>
+        @if (Model.View.Providers.Count == 0)
+        {
+            <p>@T["settings.models.empty"]</p>
+            <p><a class="button" href="~/settings?tab=add">@T["settings.tabs.add"]</a></p>
+        }
+        @if (Model.View.Providers.Count > 0)
+        {
+            <p>@T["settings.choose.lead"]</p>
+            @if (Model.PassageProblem is { } problem)
             {
-                <li class="entry">
-                    <h3 class="entry__title">@provider.Name</h3>
-                    @if (provider.Id == Model.View.AnalysisProviderId || provider.Id == Model.View.ChatProviderId || provider.Id == Model.View.EmbeddingProviderId)
-                    {
-                        <p>
-                            @if (provider.Id == Model.View.AnalysisProviderId)
-                            {
-                                <span class="tag">@T["settings.model.forAnalysis"]</span>
-                            }
-                            @if (provider.Id == Model.View.ChatProviderId)
-                            {
-                                <span class="tag">@T["settings.model.forChat"]</span>
-                            }
-                            @if (provider.Id == Model.View.EmbeddingProviderId)
-                            {
-                                <span class="tag">@T["settings.model.forEmbedding"]</span>
-                            }
-                        </p>
-                    }
-                    <dl class="entry__facts">
-                        <dt>@T["settings.model.address"]</dt><dd>@provider.BaseUrl</dd>
-                        <dt>@T["settings.model.model"]</dt><dd>@provider.Model</dd>
-                        <dt>@T["settings.model.key"]</dt><dd>@(provider.KeyUnreadable ? T["settings.model.keyUnreadable"] : provider.HasKey ? T["settings.model.keySaved"] : T["settings.model.keyNone"])</dd>
-                    </dl>
-                    <details class="confirm">
-                        <summary class="button button--small button--danger" aria-label="@T.Format("settings.delete.label", new { name = provider.Name })">@T["settings.delete.button"]</summary>
-                        <form class="form" method="post" asp-page-handler="Delete">
-                            <input type="hidden" name="id" value="@provider.Id" />
-                            <p>@T["settings.delete.warning"]</p>
-                            <div class="form__actions">
-                                <button type="submit" class="button button--small button--danger">@T["settings.delete.confirm"]</button>
-                            </div>
-                        </form>
-                    </details>
-                </li>
+                <div class="alert alert--warning" role="status">
+                    <strong class="alert__title">@T["settings.passages.title"]</strong>
+                    <p>@(problem == LivingPaper.Application.PassageIndexProblem.ExtensionMissing ? T["settings.passages.extensionMissing"] : T["settings.passages.fileUnusable"])</p>
+                </div>
             }
-        </ul>
-    }
-</section>
-
-<hr class="ornament" />
-
-<section aria-labelledby="add">
-    <h2 id="add">@T["settings.add.title"]</h2>
-
-    @if (Model.DraftExpired)
-    {
-        <div class="alert alert--warning" role="status">
-            <strong class="alert__title">@T["settings.alert.attention"]</strong>
-            <p>@T["settings.draft.expired"]</p>
-        </div>
-    }
-
-    @if (Model.FormError is not null)
-    {
-        <div class="alert alert--error" role="alert">
-            <strong class="alert__title">@T["settings.alert.error"]</strong>
-            <p>@Model.FormError</p>
-        </div>
-    }
-
-    @if (Model.Draft is { } draft)
-    {
-        @* Second step: the provider answered, so the key works. The key stays on the server; only the draft's identifier travels. *@
-        var modelError = ErrorOf("model");
-        <p>@T.Format(draft.CanChooseFromList ? "settings.pick.lead" : "settings.pick.noList", new { name = draft.Name })</p>
-        <dl class="entry__facts">
-            <dt>@T["settings.add.name"]</dt><dd>@draft.Name</dd>
-            <dt>@T["settings.model.address"]</dt><dd>@draft.BaseUrl</dd>
-        </dl>
-        <form class="form" method="post" asp-page-handler="Add">
-            <input type="hidden" name="draft" value="@draft.Id" />
-            <div class="field">
-                <label class="field__label" for="llm-model">@T["settings.add.model"]</label>
-                @if (draft.CanChooseFromList)
-                {
-                    <select class="select select--list" id="llm-model" name="model" size="@Math.Clamp(draft.Models.Count, 2, 8)" required aria-invalid="@(modelError is null ? null : "true")" aria-describedby="@Described("llm-model", modelError)">
-                        @foreach (var modelName in draft.Models)
+            <form class="form" method="post" asp-page-handler="Select">
+                <div class="field">
+                    <label class="field__label" for="llm-analysis">@T["settings.choose.analysis"]</label>
+                    <select class="select" id="llm-analysis" name="analysis">
+                        <option value="" selected="@(Model.View.AnalysisProviderId is null)">@T["settings.choose.none"]</option>
+                        @foreach (var provider in Model.View.Providers)
                         {
-                            <option value="@modelName">@modelName</option>
+                            <option value="@provider.Id" selected="@(provider.Id == Model.View.AnalysisProviderId)">@provider.Name</option>
                         }
                     </select>
-                    <p class="field__hint" id="llm-model-hint">@(Model.View.HasEmptyChoice ? T["settings.pick.hintTried"] : T["settings.pick.hint"])</p>
-                }
-                @if (!draft.CanChooseFromList)
-                {
-                    <input class="input" id="llm-model" name="model" type="text" autocomplete="off" spellcheck="false" aria-invalid="@(modelError is null ? null : "true")" aria-describedby="@Described("llm-model", modelError)" />
-                    <p class="field__hint" id="llm-model-hint">@T["settings.add.modelHint"]</p>
-                }
-                @if (modelError is not null)
-                {
-                    <p class="field__error" id="llm-model-error">@modelError</p>
-                }
-            </div>
-            <div class="form__actions">
-                <button type="submit" class="button" aria-describedby="@(draft.CanChooseFromList ? null : "llm-wait")">@(draft.CanChooseFromList ? T["settings.pick.submit"] : T["settings.add.submit"])</button>
-                <a class="button button--quiet" href="~/settings#add">@T["settings.pick.again"]</a>
-            </div>
-            @if (!draft.CanChooseFromList)
-            {
-                <p class="field__hint" id="llm-wait">@T["settings.add.wait"]</p>
-            }
-        </form>
-    }
+                </div>
+                <div class="field">
+                    <label class="field__label" for="llm-chat">@T["settings.choose.chat"]</label>
+                    <select class="select" id="llm-chat" name="chat">
+                        <option value="" selected="@(Model.View.ChatProviderId is null)">@T["settings.choose.none"]</option>
+                        @foreach (var provider in Model.View.Providers)
+                        {
+                            <option value="@provider.Id" selected="@(provider.Id == Model.View.ChatProviderId)">@provider.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    @{ var embeddingError = ErrorOf("embedding"); }
+                    <label class="field__label" for="llm-embedding">@T["settings.choose.embedding"]</label>
+                    <select class="select" id="llm-embedding" name="embedding" aria-invalid="@(embeddingError is null ? null : "true")" aria-describedby="@Described("llm-embedding", embeddingError)">
+                        <option value="" selected="@(Model.View.EmbeddingProviderId is null)">@T["settings.choose.none"]</option>
+                        @foreach (var provider in Model.View.Providers)
+                        {
+                            <option value="@provider.Id" selected="@(provider.Id == Model.View.EmbeddingProviderId)">@provider.Name</option>
+                        }
+                    </select>
+                    <p class="field__hint" id="llm-embedding-hint">@T["settings.choose.embeddingHint"]</p>
+                    @if (embeddingError is not null)
+                    {
+                        <p class="field__error" id="llm-embedding-error">@embeddingError</p>
+                    }
+                </div>
+                <div class="form__actions">
+                    <button type="submit" class="button">@T["settings.choose.submit"]</button>
+                </div>
+            </form>
+        }
+    </section>
+}
 
-    @if (Model.Draft is null)
-    {
-        <p>@T["settings.add.lead"]</p>
-        <form class="form" method="post" asp-page-handler="Models">
-            <div class="field">
-                @{ var nameError = ErrorOf("name"); }
-                <label class="field__label" for="llm-name">@T["settings.add.name"]</label>
-                <input class="input" id="llm-name" name="name" type="text" value="@Model.Typed.Name" autocomplete="off" aria-invalid="@(nameError is null ? null : "true")" aria-describedby="@Described("llm-name", nameError)" />
-                <p class="field__hint" id="llm-name-hint">@T["settings.add.nameHint"]</p>
-                @if (nameError is not null)
-                {
-                    <p class="field__error" id="llm-name-error">@nameError</p>
-                }
-            </div>
-            <div class="field">
-                @{ var urlError = ErrorOf("baseUrl"); }
-                <label class="field__label" for="llm-base-url">@T["settings.add.baseUrl"]</label>
-                <input class="input" id="llm-base-url" name="baseUrl" type="text" inputmode="url" value="@Model.Typed.BaseUrl" autocomplete="off" spellcheck="false" aria-invalid="@(urlError is null ? null : "true")" aria-describedby="@Described("llm-base-url", urlError)" />
-                <p class="field__hint" id="llm-base-url-hint">@T["settings.add.baseUrlHint"]</p>
-                @if (urlError is not null)
-                {
-                    <p class="field__error" id="llm-base-url-error">@urlError</p>
-                }
-            </div>
-            <div class="field">
-                @{ var keyError = ErrorOf("apiKey"); }
-                <label class="field__label" for="llm-api-key">@T["settings.add.apiKey"]</label>
-                <input class="input" id="llm-api-key" name="apiKey" type="password" autocomplete="new-password" spellcheck="false" aria-invalid="@(keyError is null ? null : "true")" aria-describedby="@Described("llm-api-key", keyError)" />
-                <p class="field__hint" id="llm-api-key-hint">@T["settings.add.apiKeyHint"]@(Model.FormRefused ? " " + T["settings.add.apiKeyAgain"] : null)</p>
-                @if (keyError is not null)
-                {
-                    <p class="field__error" id="llm-api-key-error">@keyError</p>
-                }
-            </div>
-            <div class="form__actions">
-                <button type="submit" class="button" aria-describedby="llm-wait">@T["settings.add.getModels"]</button>
-            </div>
-            <p class="field__hint" id="llm-wait">@T["settings.add.waitModels"]</p>
-        </form>
-    }
-</section>
-
-@if (Model.View.Providers.Count > 0)
+@if (Model.Tab == SettingsModel.ModelsTab)
 {
-    <hr class="ornament" />
+    <section aria-labelledby="models">
+        <h2 id="models" class="visually-hidden">@T["settings.models.title"]</h2>
+        @if (Model.View.Providers.Count == 0)
+        {
+            <p>@T["settings.models.empty"]</p>
+            <p><a class="button" href="~/settings?tab=add">@T["settings.tabs.add"]</a></p>
+        }
+        @if (Model.View.Providers.Count > 0)
+        {
+            <ul class="entries">
+                @foreach (var provider in Model.View.Providers)
+                {
+                    <li class="entry">
+                        <h3 class="entry__title">@provider.Name</h3>
+                        @if (provider.Id == Model.View.AnalysisProviderId || provider.Id == Model.View.ChatProviderId || provider.Id == Model.View.EmbeddingProviderId)
+                        {
+                            <p>
+                                @if (provider.Id == Model.View.AnalysisProviderId)
+                                {
+                                    <span class="tag">@T["settings.model.forAnalysis"]</span>
+                                }
+                                @if (provider.Id == Model.View.ChatProviderId)
+                                {
+                                    <span class="tag">@T["settings.model.forChat"]</span>
+                                }
+                                @if (provider.Id == Model.View.EmbeddingProviderId)
+                                {
+                                    <span class="tag">@T["settings.model.forEmbedding"]</span>
+                                }
+                            </p>
+                        }
+                        <dl class="entry__facts">
+                            <dt>@T["settings.model.address"]</dt><dd>@provider.BaseUrl</dd>
+                            <dt>@T["settings.model.model"]</dt><dd>@provider.Model</dd>
+                            <dt>@T["settings.model.key"]</dt><dd>@(provider.KeyUnreadable ? T["settings.model.keyUnreadable"] : provider.HasKey ? T["settings.model.keySaved"] : T["settings.model.keyNone"])</dd>
+                        </dl>
+                        <details class="confirm">
+                            <summary class="button button--small button--danger" aria-label="@T.Format("settings.delete.label", new { name = provider.Name })">@T["settings.delete.button"]</summary>
+                            <form class="form" method="post" asp-page-handler="Delete">
+                                <input type="hidden" name="id" value="@provider.Id" />
+                                <p>@T["settings.delete.warning"]</p>
+                                <div class="form__actions">
+                                    <button type="submit" class="button button--small button--danger">@T["settings.delete.confirm"]</button>
+                                </div>
+                            </form>
+                        </details>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
 
-    <section aria-labelledby="choose">
-        <h2 id="choose">@T["settings.choose.title"]</h2>
-        <p>@T["settings.choose.lead"]</p>
-        @if (Model.PassageProblem is { } problem)
+@if (Model.Tab == SettingsModel.AddTab)
+{
+    <section aria-labelledby="add">
+        <h2 id="add" class="visually-hidden">@T["settings.add.title"]</h2>
+
+        @if (Model.DraftExpired)
         {
             <div class="alert alert--warning" role="status">
-                <strong class="alert__title">@T["settings.passages.title"]</strong>
-                <p>@(problem == LivingPaper.Application.PassageIndexProblem.ExtensionMissing ? T["settings.passages.extensionMissing"] : T["settings.passages.fileUnusable"])</p>
+                <strong class="alert__title">@T["settings.alert.attention"]</strong>
+                <p>@T["settings.draft.expired"]</p>
             </div>
         }
-        @if (Model.ChoiceError is not null)
+
+        @if (Model.Draft is { } draft)
         {
-            <div class="alert alert--error" role="alert">
-                <strong class="alert__title">@T["settings.alert.error"]</strong>
-                <p>@Model.ChoiceError</p>
-            </div>
+            @* Second step: the provider answered, so the key works. The key stays on the server; only the draft's identifier travels. *@
+            var modelError = ErrorOf("model");
+            <p>@T.Format(draft.CanChooseFromList ? "settings.pick.lead" : "settings.pick.noList", new { name = draft.Name })</p>
+            <dl class="entry__facts">
+                <dt>@T["settings.add.name"]</dt><dd>@draft.Name</dd>
+                <dt>@T["settings.model.address"]</dt><dd>@draft.BaseUrl</dd>
+            </dl>
+            <form class="form" method="post" asp-page-handler="Add">
+                <input type="hidden" name="draft" value="@draft.Id" />
+                <div class="field">
+                    <label class="field__label" for="llm-model">@T["settings.add.model"]</label>
+                    @if (draft.CanChooseFromList)
+                    {
+                        <select class="select select--list" id="llm-model" name="model" size="@Math.Clamp(draft.Models.Count, 2, 8)" required aria-invalid="@(modelError is null ? null : "true")" aria-describedby="@Described("llm-model", modelError)">
+                            @foreach (var modelName in draft.Models)
+                            {
+                                <option value="@modelName">@modelName</option>
+                            }
+                        </select>
+                        <p class="field__hint" id="llm-model-hint">@(Model.View.HasEmptyChoice ? T["settings.pick.hintTried"] : T["settings.pick.hint"])</p>
+                    }
+                    @if (!draft.CanChooseFromList)
+                    {
+                        <input class="input" id="llm-model" name="model" type="text" autocomplete="off" spellcheck="false" aria-invalid="@(modelError is null ? null : "true")" aria-describedby="@Described("llm-model", modelError)" />
+                        <p class="field__hint" id="llm-model-hint">@T["settings.add.modelHint"]</p>
+                    }
+                    @if (modelError is not null)
+                    {
+                        <p class="field__error" id="llm-model-error">@modelError</p>
+                    }
+                </div>
+                <div class="form__actions">
+                    <button type="submit" class="button" aria-describedby="@(draft.CanChooseFromList ? null : "llm-wait")">@(draft.CanChooseFromList ? T["settings.pick.submit"] : T["settings.add.submit"])</button>
+                    <a class="button button--quiet" href="~/settings?tab=add">@T["settings.pick.again"]</a>
+                </div>
+                @if (!draft.CanChooseFromList)
+                {
+                    <p class="field__hint" id="llm-wait">@T["settings.add.wait"]</p>
+                }
+            </form>
         }
-        <form class="form" method="post" asp-page-handler="Select">
-            <div class="field">
-                <label class="field__label" for="llm-analysis">@T["settings.choose.analysis"]</label>
-                <select class="select" id="llm-analysis" name="analysis">
-                    <option value="" selected="@(Model.View.AnalysisProviderId is null)">@T["settings.choose.none"]</option>
-                    @foreach (var provider in Model.View.Providers)
+
+        @if (Model.Draft is null)
+        {
+            <p>@T["settings.lead"]</p>
+            <p>@T["settings.add.lead"]</p>
+            <form class="form" method="post" asp-page-handler="Models">
+                <div class="field">
+                    @{ var nameError = ErrorOf("name"); }
+                    <label class="field__label" for="llm-name">@T["settings.add.name"]</label>
+                    <input class="input" id="llm-name" name="name" type="text" value="@Model.Typed.Name" autocomplete="off" aria-invalid="@(nameError is null ? null : "true")" aria-describedby="@Described("llm-name", nameError)" />
+                    <p class="field__hint" id="llm-name-hint">@T["settings.add.nameHint"]</p>
+                    @if (nameError is not null)
                     {
-                        <option value="@provider.Id" selected="@(provider.Id == Model.View.AnalysisProviderId)">@provider.Name</option>
+                        <p class="field__error" id="llm-name-error">@nameError</p>
                     }
-                </select>
-            </div>
-            <div class="field">
-                <label class="field__label" for="llm-chat">@T["settings.choose.chat"]</label>
-                <select class="select" id="llm-chat" name="chat">
-                    <option value="" selected="@(Model.View.ChatProviderId is null)">@T["settings.choose.none"]</option>
-                    @foreach (var provider in Model.View.Providers)
+                </div>
+                <div class="field">
+                    @{ var urlError = ErrorOf("baseUrl"); }
+                    <label class="field__label" for="llm-base-url">@T["settings.add.baseUrl"]</label>
+                    <input class="input" id="llm-base-url" name="baseUrl" type="text" inputmode="url" value="@Model.Typed.BaseUrl" autocomplete="off" spellcheck="false" aria-invalid="@(urlError is null ? null : "true")" aria-describedby="@Described("llm-base-url", urlError)" />
+                    <p class="field__hint" id="llm-base-url-hint">@T["settings.add.baseUrlHint"]</p>
+                    @if (urlError is not null)
                     {
-                        <option value="@provider.Id" selected="@(provider.Id == Model.View.ChatProviderId)">@provider.Name</option>
+                        <p class="field__error" id="llm-base-url-error">@urlError</p>
                     }
-                </select>
-            </div>
-            <div class="field">
-                <label class="field__label" for="llm-embedding">@T["settings.choose.embedding"]</label>
-                <select class="select" id="llm-embedding" name="embedding" aria-describedby="llm-embedding-hint">
-                    <option value="" selected="@(Model.View.EmbeddingProviderId is null)">@T["settings.choose.none"]</option>
-                    @foreach (var provider in Model.View.Providers)
+                </div>
+                <div class="field">
+                    @{ var keyError = ErrorOf("apiKey"); }
+                    <label class="field__label" for="llm-api-key">@T["settings.add.apiKey"]</label>
+                    <input class="input" id="llm-api-key" name="apiKey" type="password" autocomplete="new-password" spellcheck="false" aria-invalid="@(keyError is null ? null : "true")" aria-describedby="@Described("llm-api-key", keyError)" />
+                    <p class="field__hint" id="llm-api-key-hint">@T["settings.add.apiKeyHint"]@(Model.FormRefused ? " " + T["settings.add.apiKeyAgain"] : null)</p>
+                    @if (keyError is not null)
                     {
-                        <option value="@provider.Id" selected="@(provider.Id == Model.View.EmbeddingProviderId)">@provider.Name</option>
+                        <p class="field__error" id="llm-api-key-error">@keyError</p>
                     }
-                </select>
-                <p class="field__hint" id="llm-embedding-hint">@T["settings.choose.embeddingHint"]</p>
-            </div>
-            <div class="form__actions">
-                <button type="submit" class="button">@T["settings.choose.submit"]</button>
-            </div>
-        </form>
+                </div>
+                <div class="form__actions">
+                    <button type="submit" class="button" aria-describedby="llm-wait">@T["settings.add.getModels"]</button>
+                </div>
+                <p class="field__hint" id="llm-wait">@T["settings.add.waitModels"]</p>
+            </form>
+        }
     </section>
 }

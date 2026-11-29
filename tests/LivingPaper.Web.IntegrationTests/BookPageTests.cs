@@ -24,6 +24,12 @@ public partial class BookPageTests
     private static HttpClient NewClient(LivingPaperFactory factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
 
+    private static LivingPaperFactory NewFactoryWithAChatModel() => LivingPaperFactory.With(configureServices: services =>
+    {
+        services.AddSingleton<IAnalysisScheduler>(new RecordingScheduler());
+        services.AddSingleton<IChatModelFactory>(new PongChatModelFactory());
+    });
+
     private static string Decoded(string html) => WebUtility.HtmlDecode(html);
 
     private static async Task<(HttpStatusCode Status, string Html)> GetAsync(HttpClient client, string path, string? acceptLanguage = null)
@@ -104,10 +110,38 @@ public partial class BookPageTests
         html.ShouldContain("The imaginary invalid.");
         html.ShouldContain($"href=\"/books/{book.Id}/characters/1\"");
         html.ShouldContain($"href=\"/books/{book.Id}/characters/2\"");
-        html.ShouldContain("aria-label=\"Read the sheet of Argan\"");
+        html.ShouldContain("aria-label=\"Profile of Argan\"");
         html.ShouldContain("gpt-5-nano (OpenAI)");
         html.ShouldContain("2 min 14 s");
         html.ShouldContain("12,345 in (2,000 cached), 678 out");
+    }
+
+    // PAPER-48: one quiet line right under the title, before any text that could give the ending away, and no boxed note.
+    [Theory]
+    [InlineData("", "Le Malade imaginaire", "France, 1673.")]
+    [InlineData("/characters/1", "Argan", "The imaginary invalid.")]
+    public async Task TheSpoilerWarning_IsOneLineUnderTheTitle_BeforeAnyTextThatCouldSpoil(string sheet, string title, string firstText)
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedDoneAsync(factory);
+
+        var html = Decoded((await GetAsync(client, "/books/" + book.Id + sheet)).Html);
+
+        Regex.IsMatch(html, $@"<h1>{title}</h1>\s*<p class=""spoilers""><strong class=""spoilers__title"">Spoilers</strong> Characters know the whole book, ending included\.</p>").ShouldBeTrue();
+        html.IndexOf("class=\"spoilers\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf(firstText, StringComparison.Ordinal));
+        Regex.Count(html, "Characters know the whole book").ShouldBe(1);
+        html.ShouldNotContain("<strong class=\"alert__title\">Spoilers</strong>");
+    }
+
+    [Fact]
+    public async Task ABookThatIsNotDone_HasNothingToSpoil()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, failed => { failed.Status = BookStatus.Failed; failed.ErrorCode = "NoModel"; });
+
+        Decoded((await GetAsync(client, "/books/" + book.Id)).Html).ShouldNotContain("Characters know the whole book");
     }
 
     // The analysis writes in English whatever the language of the interface (PAPER-44): these texts say so, or a French
@@ -132,14 +166,15 @@ public partial class BookPageTests
     [Fact]
     public async Task EveryCharacter_HasAChatButton_HiddenWithoutJavaScript()
     {
-        using var factory = NewFactory();
+        using var factory = NewFactoryWithAChatModel();
         using var client = NewClient(factory);
         var book = await SeedDoneAsync(factory);
+        await PongChatModelFactory.ChooseAChatModelAsync(factory);
 
         var cast = (await GetAsync(client, "/books/" + book.Id)).Html;
         var sheet = (await GetAsync(client, SheetPath(book))).Html;
 
-        Regex.IsMatch(cast, $@"<a[^>]*class=""button button--small js-only""[^>]*href=""/books/{book.Id}/characters/1/chat""").ShouldBeTrue();
+        Regex.IsMatch(cast, $@"<a[^>]*class=""button button--small button--quiet js-only""[^>]*href=""/books/{book.Id}/characters/1/chat""").ShouldBeTrue();
         Regex.IsMatch(cast, $@"href=""/books/{book.Id}/characters/2/chat""").ShouldBeTrue();
         Regex.IsMatch(sheet, $@"<a[^>]*class=""button js-only""[^>]*href=""/books/{book.Id}/characters/1/chat""[^>]*>Chat with Argan</a>").ShouldBeTrue();
         cast.ShouldContain("/js/js-flag.js");
@@ -167,14 +202,104 @@ public partial class BookPageTests
         var (_, fragment) = await GetAsync(client, $"/books/{book.Id}?handler=Progress");
 
         html.ShouldContain("Analysis in progress");
-        html.ShouldContain("3 of 8 parts read");
+        html.ShouldContain("<span class=\"toc__state\">3 of 8</span>");
         html.ShouldContain("You can leave this page");
         html.ShouldContain($"data-refresh-url=\"/books/{book.Id}?handler=Progress\"");
         html.ShouldContain("/js/book.js");
-        html.ShouldNotContain("The characters");
+        html.ShouldNotContain("id=\"cast\"");
         fragment.ShouldNotContain("<html");
         fragment.ShouldContain("data-state=\"active\"");
-        Regex.IsMatch(fragment, @"<progress[^>]*value=""3""[^>]*max=""8""").ShouldBeTrue();
+        fragment.ShouldContain("<li class=\"toc__item toc__item--now\" style=\"--share: 0.375\">");
+    }
+
+    // PAPER-104: the analysis as a table of contents, one chapter per step.
+    [Fact]
+    public async Task ARunningBook_ShowsItsStepsAsChapters_WithTheNoteOfThoseAtWork()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, running => { running.Status = BookStatus.Running; running.PartsTotal = 8; running.PartsDone = 8; running.ProfilesTotal = 10; running.ProfilesDone = 4; }, queued: true);
+
+        var html = Decoded((await GetAsync(client, "/books/" + book.Id)).Html);
+
+        html.ShouldContain("<h2 id=\"progress\">Analysis in progress</h2>");
+        Regex.Matches(html, @"<span class=""toc__title"">([^<]+)</span>").Select(match => match.Groups[1].Value)
+            .ShouldBe(["Reading the book", "Meeting the characters", "Writing their profiles", "Telling the story"]);
+        Regex.Matches(html, @"<span class=""toc__numeral"">([IV]+)</span>").Select(match => match.Groups[1].Value).ShouldBe(["I", "II", "III", "IV"]);
+        Regex.Matches(html, @"<span class=""toc__state"">([^<]+)</span>").Select(match => match.Groups[1].Value)
+            .ShouldBe(["done", "done", "4 of 10", "in progress"]);
+        Regex.Count(html, "class=\"toc__note\"").ShouldBe(2);
+        html.ShouldContain("Each character gets a personality of their own.");
+        html.ShouldNotContain("<progress");
+    }
+
+    [Fact]
+    public async Task ABookThatWaitsItsTurn_SaysSo()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, _ => { }, queued: true);
+
+        var html = Decoded((await GetAsync(client, "/books/" + book.Id)).Html);
+
+        html.ShouldContain("Books are analyzed one at a time. This one starts as soon as its turn comes.");
+        html.ShouldNotContain("toc__item--now");
+    }
+
+    [Fact]
+    public async Task AFailedBook_SaysWhatWentWrongAndOffersRetry_BeforeItsChapters_WhichSayWhereItStopped()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, failed => { failed.Status = BookStatus.Failed; failed.ErrorCode = "ModelUnreachable"; failed.PartsTotal = 8; failed.PartsDone = 8; failed.ProfilesTotal = 10; failed.ProfilesDone = 4; });
+
+        var html = Decoded((await GetAsync(client, "/books/" + book.Id)).Html);
+
+        var problem = html.IndexOf("class=\"entry__problem\"", StringComparison.Ordinal);
+        problem.ShouldBeGreaterThan(0);
+        problem.ShouldBeLessThan(html.IndexOf("class=\"toc\"", StringComparison.Ordinal));
+        html.IndexOf(">Retry</button>", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("class=\"toc\"", StringComparison.Ordinal));
+        html.ShouldContain("<span class=\"toc__state\">stopped at 4 of 10</span>");
+        html.ShouldContain("<span class=\"toc__state\">stopped</span>");
+        html.ShouldNotContain("toc__item--now");
+        html.ShouldNotContain("You can leave this page");
+    }
+
+    [Fact]
+    public async Task TheChapterOfThePassages_IsThere_OnlyWithAModelForVectorization()
+    {
+        using var factory = LivingPaperFactory.With(configureServices: services =>
+        {
+            services.AddSingleton<IAnalysisScheduler>(new RecordingScheduler());
+            services.AddSingleton<IChatModelFactory>(new PongChatModelFactory());
+            services.AddSingleton<IEmbeddingModelFactory>(new AddBookConsequencesTests.OneVectorFactory());
+        });
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, running => running.Status = BookStatus.Running, queued: true);
+        var without = Decoded((await GetAsync(client, "/books/" + book.Id)).Html);
+        await PongChatModelFactory.ChooseAChatModelAsync(factory);
+        var settings = factory.Services.GetRequiredService<LlmSettingsService>();
+        (await settings.AddAsync(new LlmProviderDraft("Vectors", "https://api.openai.com/v1", "k", "bge-m3"), Token)).Succeeded.ShouldBeTrue();
+        await settings.SelectForEmbeddingAsync((await settings.GetAsync(Token)).Providers.Single(provider => provider.Name == "Vectors").Id, Token);
+
+        var with = Decoded((await GetAsync(client, "/books/" + book.Id)).Html);
+
+        without.ShouldNotContain("Preparing the passages");
+        with.ShouldContain("Preparing the passages");
+    }
+
+    [Fact]
+    public async Task TheChapters_AreTranslated()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory, running => { running.Status = BookStatus.Running; running.PartsTotal = 8; running.PartsDone = 3; }, queued: true);
+
+        var html = Decoded((await GetAsync(client, "/books/" + book.Id, "fr")).Html);
+
+        html.ShouldContain("Lecture du livre");
+        html.ShouldContain("3 sur 8");
+        html.ShouldContain("--share: 0.375"); // A number of the style sheet, whatever the language.
     }
 
     [Fact]
@@ -310,7 +435,7 @@ public partial class BookPageTests
 
         html.ShouldContain("Divulgâcheurs");
         html.ShouldContain("Les personnages");
-        html.ShouldContain("Lire la fiche");
+        html.ShouldContain("Profil de ");
         raw.ShouldNotContain("<script>alert(1)</script>");
     }
 

@@ -4,7 +4,17 @@
    of the library and is also served alone (?handler=List), for the page to refresh it while an analysis runs.
    The attribute data-analysis-active tells the script that something is still moving (it is written by name only when it
    applies: Razor would write an empty data-* attribute even for nothing). *@
-@if (Model.Rows.Count == 0)
+@* An empty library leads to the examples, to meet a character at once (PAPER-100). *@
+@if (Model.Rows.Count == 0 && Model.HasExamples)
+{
+    <div class="empty">
+        <p class="empty__title">@T["library.try.title"]</p>
+        <p>@T["library.try.body"]</p>
+        <p class="form__actions"><a class="button" href="~/examples">@T["library.try.button"]</a></p>
+        <p class="form__actions empty__more"><a class="button button--quiet" href="~/add">@T["library.add"]</a> <a class="button button--quiet" href="~/import">@T["library.import"]</a></p>
+    </div>
+}
+@if (Model.Rows.Count == 0 && !Model.HasExamples)
 {
     <div class="empty">
         <p class="empty__title">@T["library.empty.title"]</p>

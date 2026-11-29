@@ -8,6 +8,12 @@
 <h1>@T["library.title"]</h1>
 <p class="lead">@T["home.tagline"]</p>
 
+@* What adds a book is at the top, in reach however long the list is. An empty library has its own invitation. *@
+@if (Model.Rows.Count > 0)
+{
+    <p class="form__actions"><a class="button" href="~/add">@T["library.add"]</a> <a class="button button--quiet" href="~/import">@T["library.import"]</a></p>
+}
+
 @if (Model.Notice is not null)
 {
     <div class="alert alert--success" role="status">
@@ -34,14 +40,11 @@
 }
 
 <section aria-labelledby="books">
-    <h2 id="books">@T["library.books"]</h2>
+    @* With nothing to list, the invitation speaks for itself: the heading is kept for screen readers only. *@
+    <h2 id="books" class="@(Model.HasExamples ? "visually-hidden" : null)">@T["library.books"]</h2>
     <div id="book-list" data-refresh-url="@Url.Page("/Index", "List")">
         <partial name="_BookList" model="Model" />
     </div>
-    @if (Model.Rows.Count > 0)
-    {
-        <p class="form__actions"><a class="button" href="~/add">@T["library.add"]</a> <a class="button button--quiet" href="~/import">@T["library.import"]</a></p>
-    }
 </section>
 
 @section Scripts {

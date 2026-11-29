@@ -131,7 +131,7 @@ Then open <http://localhost:8080>:
 
 1. Open **Settings** and add a language model: type a name, the base URL and the API key, press **Get the models**, choose a model in
    the list and save. The list the provider returns proves that the key works.
-   Choose it for the analysis and for the chat.
+   On the tab **Who does what**, choose it for the analysis and for the chat.
 2. On the home page, **Add a book**. The analysis starts by itself; the list shows where it is.
 3. Open the book, pick a character and press **Chat**.
 
@@ -153,7 +153,7 @@ your last message and with the ones before it: it can then give details that a s
 
 1. Choose a **multilingual** model, so that you can write in your language about a book in another. We use and recommend
    **`bge-m3`** (free on your computer: `ollama pull bge-m3`).
-2. In **Settings**, add it and choose it as **Model for vectorization**.
+2. In **Settings**, add it, then choose it as **Model for vectorization** on the tab **Who does what**.
 3. Analyze a book, or open an example and press **Index the passages**: with `bge-m3`, an example uses the vectors it comes
    with and computes nothing but one test.
 

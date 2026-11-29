@@ -54,6 +54,9 @@ internal sealed class BookFile
 
     public int? StoryTries { get; set; }
 
+    // Written only when true (null otherwise): only a book being analyzed carries it.
+    public bool? StoryWritten { get; set; }
+
     public string? ErrorCode { get; set; }
 
     public string? ErrorDetail { get; set; }
@@ -109,6 +112,7 @@ internal sealed class BookFile
         ProfilesTotal = book.ProfilesTotal,
         StoryTry = book.StoryTry > 0 ? book.StoryTry : null,
         StoryTries = book.StoryTries > 0 ? book.StoryTries : null,
+        StoryWritten = book.StoryWritten ? true : null,
         ErrorCode = book.ErrorCode,
         ErrorDetail = book.ErrorDetail,
         ProviderName = book.ProviderName,
@@ -183,6 +187,7 @@ internal sealed class BookFile
             ProfilesTotal = ProfilesTotal,
             StoryTry = StoryTry ?? 0,
             StoryTries = StoryTries ?? 0,
+            StoryWritten = StoryWritten ?? false,
             ErrorCode = ErrorCode,
             ErrorDetail = ErrorDetail,
             ProviderName = ProviderName,

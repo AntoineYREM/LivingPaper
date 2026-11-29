@@ -7,6 +7,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **A form sent too late says so** (PAPER-37): it showed "Page not found". An unexpected error now has a page of its own,
+  with no detail of the exception, instead of an empty answer.
+- **A refused form is seen** (PAPER-37): a summary at the top of the settings and of a character's sheet says what is wrong and
+  leads to the field; it was below the screen.
+- **A failure while the application starts no longer stops it** (PAPER-37): if the books left over by a restart cannot be
+  found again, the kind of error is logged and the application keeps running.
+
+### Changed
+
+- **The analysis of a book reads like a table of contents** (PAPER-104): one chapter per step, whose dotted line fills as it
+  advances and moves while it is at work, with where it stopped when it fails.
+- **"Add a book" says what happens** (PAPER-102): before the button, which model receives the text of the book (and which one
+  vectorizes it), that the analysis takes minutes and uses tokens; "Replace" says that edited profiles are deleted too, even
+  if the new analysis fails.
+- **The end of a conversation** (PAPER-101): a reply that stops halfway stays on the page, said to be interrupted, and the error
+  is shown in the conversation; leaving a conversation asks first, with the way back or when the page is closed or reloaded.
+- **A shorter way to the first conversation** (PAPER-100): an empty library proposes the examples; the page of a book opens on
+  its characters, with quiet "Chat" buttons and a "Profile" link; the sheet of a character offers the chat under its title.
+  With no model to chat, a note with a link to the settings replaces the chat buttons.
+- **The chat fits a small screen** (PAPER-43): one line of head instead of the menu, the large title and the warning; a field of
+  one line that grows with the text. The conversation went from 160 to about 450 px high at 360×640, and Send stays on the screen.
+- **An empty conversation says where to start** (PAPER-43): the spoiler warning, the description of the character, three openings
+  that are sent as soon as they are chosen, and the fact that nothing is saved.
+- **The settings in three tabs** (PAPER-103): "Who does what", "My models" and "Add a model", each a page of its own.
+- **Adding a book is at the top of the library**: "Add a book" and "Import a book" no longer sit under the list.
+- **Page headers** (PAPER-48): the spoiler warning is one line under the title of a book and of a character, before any text
+  that could give the ending away; the way back is in small capitals, closer to the title and easier to touch.
+
 ### Added
 
 - **A comparison of nine inexpensive models** (PAPER-97): 135 questions each on the three examples (staying in role, facts, traps), one try,

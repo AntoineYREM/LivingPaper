@@ -222,6 +222,47 @@
   margin-block-start: var(--space-6);
 }
 
+/* ---- Tabs: the parts of a page, each at its own address (PAPER-103) ---- */
+
+.tabs {
+  margin-block-end: var(--space-5);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs li + li {
+  margin-block-start: 0;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  border-block-end: var(--rule-thick) solid transparent;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  border-block-end-color: var(--color-rule-strong);
+}
+
+.tabs a[aria-current="page"] {
+  border-block-end-color: var(--color-ink);
+}
+
 /* ---- Alerts: a note in the margin, with its word ---- */
 
 .alert {
@@ -381,11 +422,15 @@
   max-width: none;
 }
 
+/* The name and what can be done on one line, the description under them on the whole width (PAPER-100). */
 .cast__entry {
   display: grid;
-  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name actions"
+    "note note";
   gap: var(--space-2) var(--space-5);
-  align-items: baseline;
+  align-items: center;
   margin: 0;
   padding-block: var(--space-4);
   border-block-end: var(--rule-width) solid var(--color-rule);
@@ -396,6 +441,8 @@
 }
 
 .cast__name {
+  grid-area: name;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
   font-variant-caps: all-small-caps;
@@ -404,10 +451,182 @@
 }
 
 .cast__note {
-  max-width: none;
+  grid-area: note;
+  max-width: var(--measure);
   margin: 0;
   color: var(--color-ink-soft);
   font-style: italic;
+}
+
+.cast__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+/* The characters come right after the title: the large space above a heading would push them off a phone. */
+.cast-title {
+  margin-block-start: var(--space-5);
+}
+
+/* The button that starts a chat, set a little apart from the description under it. */
+.start {
+  margin-block-end: var(--space-5);
+}
+
+.cast__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* ---- The analysis as a table of contents that fills itself (PAPER-104): one chapter per step, whose dotted leader is
+   its progress ---- */
+
+.toc {
+  max-width: var(--measure);
+  margin: var(--space-5) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc__item {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+  margin: 0;
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.toc__item:first-child {
+  border-block-start: var(--rule-width) solid var(--color-ink);
+}
+
+.toc__numeral {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  line-height: var(--leading-ui);
+}
+
+.toc__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  line-height: var(--leading-ui);
+}
+
+.toc__title {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.toc__leader {
+  position: relative;
+  flex: 1;
+  align-self: flex-end;
+  min-width: var(--space-6);
+  height: 0.5rem;
+  margin-block-end: 0.3em;
+}
+
+/* Two rows of dots, one on the other: the faint ones are the whole step, the inked ones what is done of it. */
+.toc__dots,
+.toc__ink {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background-repeat: repeat-x;
+  background-size: 10px 100%;
+}
+
+.toc__dots {
+  inset-inline-end: 0;
+  background-image: radial-gradient(circle, var(--color-rule-strong) 1.4px, transparent 1.8px);
+}
+
+.toc__ink {
+  width: calc(var(--share) * 100%);
+  background-image: radial-gradient(circle, var(--color-ink) 2.6px, transparent 3px);
+  transition: width 600ms var(--ease-out);
+}
+
+.toc__state {
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: var(--tracking-caps);
+}
+
+.toc__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-ui);
+}
+
+.toc__turn {
+  color: var(--color-ink-soft);
+  font-style: italic;
+}
+
+.toc__item--waiting .toc__numeral,
+.toc__item--waiting .toc__title,
+.toc__item--waiting .toc__state {
+  color: var(--color-ink-faint);
+}
+
+.toc__item--waiting .toc__state {
+  font-weight: 600;
+}
+
+.toc__item--now .toc__title {
+  font-weight: 700;
+}
+
+.toc__item--now .toc__dots {
+  background-image: radial-gradient(circle, var(--color-ink) 1.5px, transparent 1.9px);
+}
+
+.toc__item--done .toc__state {
+  color: var(--color-success);
+}
+
+.toc__item--stopped .toc__state {
+  color: var(--color-error);
+}
+
+.toc__item--stopped .toc__ink {
+  background-image: radial-gradient(circle, var(--color-error) 2.6px, transparent 3px);
+}
+
+/* The one motion of the application: the dots of a step at work walk towards its figure. It is not decoration: it says
+   that the analysis goes on. Only with JavaScript, which keeps the page up to date, never for who asks for less motion,
+   and not while the page cannot follow (book.js). */
+@media (prefers-reduced-motion: no-preference) {
+  .js .toc__item--now .toc__dots {
+    animation: toc-walk 900ms linear infinite;
+  }
+
+  .js .is-stale .toc__item--now .toc__dots {
+    animation: none;
+  }
+}
+
+@keyframes toc-walk {
+  from {
+    background-position-x: 0;
+  }
+
+  to {
+    background-position-x: 10px;
+  }
 }
 
 /* ---- Entry: one thing in a list of settings, with what is known about it ---- */
@@ -478,16 +697,8 @@
   max-width: var(--measure);
 }
 
-.chat__log {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  margin: 0;
-  padding: var(--space-5) 0;
-  list-style: none;
-  max-width: none;
-
-  /* The conversation scrolls inside its own window, so the page keeps its height however long the talk gets (PAPER-42). */
+/* The conversation scrolls inside its own window, so the page keeps its height however long the talk gets (PAPER-42). */
+.chat__window {
   flex: 1 1 auto;
   min-height: 10rem;
   padding-inline-end: var(--space-3);
@@ -497,8 +708,82 @@
   scrollbar-color: var(--color-rule-strong) transparent;
 }
 
+.chat__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-5) 0;
+  list-style: none;
+  max-width: none;
+}
+
 .chat__log:empty {
   padding: 0;
+}
+
+.chat__window .alert {
+  margin-block: 0 var(--space-4);
+}
+
+/* The question asked before a conversation is left (PAPER-101), under the head, where the way back was touched. */
+.chat-leave {
+  max-width: var(--measure);
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.chat-leave[hidden] {
+  display: none;
+}
+
+.chat-leave p {
+  margin-block-end: var(--space-2);
+}
+
+.chat-leave__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* An empty conversation (PAPER-43): the warning, the character, three ways to begin, and that nothing is saved. */
+.chat__intro {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+}
+
+.chat__intro[hidden] {
+  display: none;
+}
+
+.chat__intro p {
+  margin: 0;
+}
+
+.chat__description {
+  color: var(--color-ink-soft);
+  font-style: italic;
+  hyphens: manual;
+}
+
+.chat__starters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* An opening is a sentence one might write, not the label of an action: set in the case of a sentence. */
+.chat__starter {
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  font-variant-caps: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: var(--leading-ui);
+  text-align: start;
 }
 
 /* The page of a chat is as high as the screen: a compact head, the conversation that scrolls, and the field at the foot.
@@ -522,34 +807,58 @@
   min-height: 0;
 }
 
-.is-chat h1 {
-  margin-block: var(--space-3) var(--space-3);
-  font-size: var(--text-xl);
-  letter-spacing: 0;
+/* The running head of the application gives its room to the conversation (PAPER-43). Without JavaScript there is no chat,
+   and the menu stays. */
+.js .is-chat .masthead {
+  display: none;
+}
+
+/* One line of head: the way back, who is talking, from which book, over the heavy rule of a running head. */
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--measure);
+  padding-block: var(--space-2);
+  border-block-end: var(--rule-thick) solid var(--color-ink);
+}
+
+.chat-head__back {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+
+.chat-head__who {
+  min-width: 0;
+}
+
+.chat-head .chat-head__name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-ui);
+}
+
+.chat-head__book {
+  margin: 0;
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-ui);
 }
 
 /* ".js .js-only" (further down) sets display: revert; this selector is a little stronger so the chat stays a flex column. */
 .js .is-chat .chat {
   flex: 1;
-  margin-block-start: var(--space-3);
+  width: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
-}
-
-/* The warning of spoilers, in one line under the title: the full note is on the page of the book. */
-.chat-note {
-  margin: 0;
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
-  hyphens: manual;
-}
-
-.chat-note__title {
-  font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-ink);
 }
 
 /* Shown only when the reader has gone up in the conversation: it brings them back to the latest message. */
@@ -615,7 +924,12 @@
   font-style: italic;
 }
 
-/* Why a reply was written differently (the passages of the book could not be searched): a quiet line under it. */
+/* A reply that stopped halfway (PAPER-101): what was received keeps its dashed box, and a line under it says so. */
+.message--cut .message__text {
+  border-style: dashed;
+}
+
+/* Why a reply was written differently, or that it was interrupted: a quiet line under it. */
 .message__note {
   margin: 0;
   color: var(--color-ink-soft);
@@ -629,13 +943,33 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: end;
-  padding-block: var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   border-block-start: var(--rule-width) solid var(--color-rule);
   background: var(--color-paper);
 }
 
 .chat__composer .field {
   margin-block-end: 0;
+}
+
+/* One line high, then as high as its text up to about five lines, then it scrolls. chat.js does the same where the browser
+   does not know field-sizing. */
+.chat__composer .textarea {
+  min-height: var(--control-height);
+  height: var(--control-height);
+  max-height: 9rem;
+  resize: none;
+  field-sizing: content;
+}
+
+@supports (field-sizing: content) {
+  .chat__composer .textarea {
+    height: auto;
+  }
+}
+
+.chat__hint {
+  margin-block-end: var(--space-1);
 }
 
 /* ---- Short texts of the interface are never hyphenated: a word broken in a two-line note reads badly ---- */
@@ -668,6 +1002,15 @@
   color: var(--color-ink-soft);
 }
 
+.empty .form__actions {
+  justify-content: center;
+}
+
+/* The other ways in, under the one that is proposed. */
+.empty .empty__more {
+  margin-block-start: var(--space-3);
+}
+
 /* ---- Narrow screens ---- */
 
 @media (max-width: 40rem) {
@@ -683,14 +1026,17 @@
     flex-basis: 100%;
   }
 
+  /* On a phone: the name, the description, then what can be done. */
   .cast__entry {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    grid-template-areas:
+      "name"
+      "note"
+      "actions";
   }
 
-  .cast__entry .button {
-    justify-self: start;
-    margin-block-start: var(--space-2);
+  .cast__actions {
+    justify-content: flex-start;
   }
 
   .entry__facts {
@@ -713,6 +1059,46 @@
 
   .chat__composer .button {
     padding-inline: var(--space-4);
+  }
+
+  /* The leader of a chapter takes its own line, under its title and its figure. */
+  .toc__row {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .toc__title {
+    flex: 1;
+  }
+
+  .toc__leader {
+    order: 3;
+    flex-basis: 100%;
+    margin-block-end: 0;
+  }
+
+  /* The three tabs of the settings hold on one line of a phone. */
+  .tabs ul {
+    gap: 0 var(--space-3);
+  }
+
+  .tabs a {
+    font-size: 0.9375rem;
+  }
+
+  /* A phone: no hint about a keyboard, and a smaller introduction so more of it is seen at once (PAPER-43). */
+  .chat__hint {
+    display: none;
+  }
+
+  .chat__intro {
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+  }
+
+  .chat__description {
+    font-size: var(--text-sm);
+    line-height: var(--leading-ui);
   }
 }
 
@@ -764,8 +1150,39 @@
 /* ---- The way back: a line above the title of a page that belongs to another ---- */
 
 .crumb {
-  margin: var(--space-5) 0 var(--space-3);
+  margin: var(--space-4) 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-ui);
+}
+
+.crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* The way back belongs to the title under it: the large space above a title would part them. */
+.crumb + h1 {
+  margin-block-start: var(--space-2);
+}
+
+/* ---- Spoilers: one quiet line under a title (PAPER-48) ---- */
+
+.spoilers {
+  margin-block: 0 var(--space-4);
+  color: var(--color-ink-soft);
   font-size: var(--text-sm);
+  hyphens: manual;
+}
+
+.spoilers__title {
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-ink);
 }
 
 /* ---- What only works with JavaScript (the chat) is hidden without it, buttons included ---- */
@@ -782,9 +1199,3 @@
   display: inline-flex;
 }
 
-.cast__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: flex-end;
-}

@@ -173,12 +173,16 @@ public partial class DesignSystemTests
         File.Exists(RepositoryFiles.Find(Path.Combine("src", "LivingPaper.Web", "wwwroot", "fonts", "OFL.txt"))).ShouldBeTrue();
     }
 
+    // One motion only, and it is not decoration: the dots of a step of an analysis walk while it is at work (PAPER-104).
     [Fact]
-    public async Task NoDecorativeAnimation_AndTheReducedMotionPreferenceIsRespected()
+    public async Task TheOnlyAnimation_IsTheOneOfAnAnalysisAtWork_AndTheReducedMotionPreferenceIsRespected()
     {
-        var all = string.Concat(await Task.WhenAll(AllCss.Select(ReadCssAsync)));
+        var all = StripComments(string.Concat(await Task.WhenAll(AllCss.Select(ReadCssAsync))));
 
-        all.ShouldNotContain("@keyframes", Case.Insensitive);
+        Regex.Matches(all, @"@keyframes\s+([a-z-]+)", RegexOptions.IgnoreCase).Select(match => match.Groups[1].Value).ShouldBe(["toc-walk"]);
+        Regex.Matches(all, @"\banimation(-name)?\s*:(?!\s*none)[^;]+;").Select(match => match.Value).ShouldBe(["animation: toc-walk 900ms linear infinite;"]);
+        // Only with JavaScript, which keeps the page up to date, and only for who has not asked for less motion.
+        Regex.IsMatch(all, @"@media \(prefers-reduced-motion: no-preference\) \{\s*\.js \.toc__item--now \.toc__dots \{\s*animation: toc-walk").ShouldBeTrue();
         all.ShouldContain("prefers-reduced-motion: reduce");
     }
 

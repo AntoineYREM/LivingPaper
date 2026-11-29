@@ -94,9 +94,9 @@ development it is ignored (Docker Compose reads it on its own). The application 
 
 ## Add a language model
 
-Open **Settings**, type a name, a base URL and an API key, then press **Get the models**: the application asks the provider for its
-list of models, which also checks the key. Choose a model in the list and save. Then choose which model analyzes books and which one
-chats.
+Open **Settings**, tab **Add a model**, type a name, a base URL and an API key, then press **Get the models**: the application asks
+the provider for its list of models, which also checks the key. Choose a model in the list and save. Then, on the tab **Who does
+what**, choose which model analyzes books and which one chats. The tab **My models** lists them and deletes them.
 
 A third choice, **Model for vectorization**, is optional and set to None. It takes an embedding model, which turns text into
 vectors; the model is tried when you choose it. Prefer a **multilingual** one, so that a question in your language finds the

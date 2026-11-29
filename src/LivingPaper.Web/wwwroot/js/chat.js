@@ -1,6 +1,6 @@
 // The chat with a character. The conversation lives in this page only: leaving it ends the conversation, nothing is stored.
 // Each message is sent with the whole conversation (POST, JSON); the reply comes back as NDJSON, one JSON object per line,
-// and is written into its box as it arrives:
+// and is written into its box as it arrives (a reply that stops halfway stays there, said to be interrupted):
 //   {"type":"text","text":"..."}  a piece of the reply   {"type":"error","code":"..."}  it stopped   {"type":"done"}  complete
 // What is shown comes from the page (chat-texts); nothing is written as HTML: texts go in with textContent.
 (() => {
@@ -11,6 +11,8 @@
   }
 
   const texts = JSON.parse(textsNode.textContent);
+  const view = document.getElementById('chat-window');
+  const intro = document.getElementById('chat-intro');
   const log = document.getElementById('chat-log');
   const form = document.getElementById('chat-form');
   const field = document.getElementById('chat-message');
@@ -25,12 +27,6 @@
   let busy = false;
 
   const errorTitle = errorBox.querySelector('.alert__title');
-
-  const showError = (text, title) => {
-    errorTitle.textContent = title || texts.errorTitle;
-    errorText.textContent = text;
-    errorBox.hidden = false;
-  };
 
   const clearError = () => {
     errorBox.hidden = true;
@@ -48,25 +44,123 @@
   // The conversation scrolls inside its own window (PAPER-42). It follows the end of the talk while the reader is at the
   // end; a reader who went up to read is left alone, and a button takes them back to the latest message.
   let follow = true;
-  const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+  const empty = () => log.childElementCount === 0;
+  const atEnd = () => view.scrollHeight - view.scrollTop - view.clientHeight < 48;
+  const showJump = () => {
+    jump.hidden = follow || empty();
+  };
   const reveal = () => {
-    if (follow) {
-      log.scrollTop = log.scrollHeight;
+    // An empty conversation is read from its top, unless an error was added under the introduction.
+    if (follow && (!empty() || !errorBox.hidden)) {
+      view.scrollTop = view.scrollHeight;
     }
 
-    jump.hidden = follow;
+    showJump();
   };
 
-  log.addEventListener('scroll', () => {
+  // The error is the last thing of the conversation (PAPER-101): it never pushes the field out of the screen.
+  const showError = (text, title) => {
+    errorTitle.textContent = title || texts.errorTitle;
+    errorText.textContent = text;
+    errorBox.hidden = false;
+    reveal();
+  };
+
+  view.addEventListener('scroll', () => {
     follow = atEnd();
-    jump.hidden = follow;
+    showJump();
   });
+
+  // The introduction of an empty conversation (PAPER-43) is there as long as no message is.
+  const showIntro = () => {
+    intro.hidden = !empty();
+  };
+
+  // The field is one line high and grows with its text (PAPER-43). Where the style sheet cannot do it (field-sizing), the
+  // height is measured here; the style sheet still caps it, and the text then scrolls inside the field.
+  const sizesItself = CSS.supports('field-sizing', 'content');
+  const fit = () => {
+    if (!sizesItself) {
+      field.style.height = 'auto';
+      field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+    }
+  };
+
+  const write = (text) => {
+    field.value = text;
+    fit();
+  };
+
+  field.addEventListener('input', () => {
+    fit();
+    reveal(); // The window got shorter: keep its end in view.
+  });
+
+  for (const starter of intro.querySelectorAll('.chat__starter')) {
+    starter.addEventListener('click', () => {
+      // An opening is sent at once; what was being written in the field stays there.
+      if (!busy) {
+        send(starter.textContent);
+      }
+    });
+  }
 
   jump.textContent = texts.jump;
   jump.addEventListener('click', () => {
     follow = true;
     reveal();
     field.focus();
+  });
+
+  // A short line under the message it concerns.
+  const addNote = (item, text) => {
+    const note = document.createElement('p');
+    note.className = 'message__note';
+    note.textContent = text;
+    item.append(note);
+  };
+
+  // Leaving ends the conversation, and nothing brings it back (PAPER-101): once something is shown, the way back asks in
+  // the page, and closing or reloading the page makes the browser ask.
+  const back = document.querySelector('.chat-head__back');
+  const question = document.getElementById('chat-leave');
+  const stay = document.getElementById('chat-stay');
+  let leaving = false;
+
+  const closeQuestion = () => {
+    question.hidden = true;
+    back.focus();
+  };
+
+  back.addEventListener('click', (event) => {
+    // A click that opens the link elsewhere (new tab or window) leaves this page, and its conversation, as they are.
+    if (empty() || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    event.preventDefault();
+    question.hidden = false;
+    stay.focus();
+    reveal();
+  });
+
+  stay.addEventListener('click', closeQuestion);
+  question.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeQuestion();
+    }
+  });
+  document.getElementById('chat-go').addEventListener('click', () => {
+    leaving = true;
+  });
+  window.addEventListener('pageshow', () => {
+    leaving = false;
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (!leaving && !empty()) {
+      event.preventDefault();
+      event.returnValue = ''; // Older browsers ask only when this is set.
+    }
   });
 
   const addMessage = (who, text, kind, pending) => {
@@ -80,6 +174,7 @@
     setText(box, text);
     item.append(name, box);
     log.append(item);
+    showIntro();
     reveal();
     return { item, box };
   };
@@ -153,24 +248,30 @@
     }
 
     if (failure) {
-      // The message did not get an answer: it is taken back, to be sent again, so the conversation stays consistent.
-      theirs.item.remove();
-      mine.item.remove();
+      // The message did not get a whole answer: it leaves what is sent with the next one, so the conversation stays
+      // consistent, and goes back to the field to be sent again. A part of a reply that was received stays on the page,
+      // said to be interrupted (PAPER-101); with nothing received, there is nothing to keep.
       messages.pop();
+      if (reply.trim() === '') {
+        theirs.item.remove();
+        mine.item.remove();
+        showIntro();
+      } else {
+        theirs.item.classList.add('message--cut');
+        addNote(theirs.item, texts.interrupted);
+      }
+
       if (field.value.trim() === '') {
-        field.value = text;
+        write(text);
       }
 
       showError(texts.errors[failure] || texts.errors.unexpected);
     } else {
       messages.push({ role: 'assistant', content: reply.trim() });
-      // A short line under the reply it concerns: how it was written differently.
+      // How this reply was written differently.
       for (const code of notices) {
         if (texts.notices[code]) {
-          const note = document.createElement('p');
-          note.className = 'message__note';
-          note.textContent = texts.notices[code];
-          theirs.item.append(note);
+          addNote(theirs.item, texts.notices[code]);
         }
       }
 
@@ -184,7 +285,9 @@
       showError(texts.limit, texts.limitTitle);
     } else {
       sendButton.disabled = false;
-      field.focus();
+      if (question.hidden) {
+        field.focus(); // Not while the reader is being asked whether to leave.
+      }
     }
 
     busy = false;
@@ -197,7 +300,7 @@
       return;
     }
 
-    field.value = '';
+    write('');
     send(text);
   });
 

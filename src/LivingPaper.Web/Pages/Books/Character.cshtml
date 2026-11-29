@@ -12,7 +12,11 @@
 
 <p class="crumb"><a href="~/books/@Model.Book.Id">@T.Format("nav.backToBook", new { title = Model.Book.Title })</a></p>
 <h1>@Model.Character.Name</h1>
-<p class="lead" lang="en">@Model.Character.ShortDescription</p>
+<partial name="_Spoilers" />
+@if (Model.Summary is { } summary)
+{
+    <partial name="_ErrorSummary" model="summary" />
+}
 
 @if (Model.Notice is not null)
 {
@@ -22,10 +26,17 @@
     </div>
 }
 
-<div class="alert" role="note">
-    <strong class="alert__title">@T["book.spoilers.title"]</strong>
-    <p>@T["book.spoilers.body"]</p>
-</div>
+@* The chat is offered before the long texts, and again, quietly, once the profile is read (PAPER-100). *@
+@if (Model.ChatAvailable)
+{
+    <p class="start"><a class="button js-only" href="~/books/@Model.Book.Id/characters/@Model.Character.Position/chat">@T.Format("chat.start", new { name = Model.Character.Name })</a></p>
+}
+@if (!Model.ChatAvailable)
+{
+    <partial name="_ChatOff" />
+}
+
+<p class="lead" lang="en">@Model.Character.ShortDescription</p>
 
 <section aria-labelledby="profile">
     <h2 id="profile">@T["character.profile.title"]</h2>
@@ -37,7 +48,10 @@
     </div>
 </section>
 
-<p><a class="button js-only" href="~/books/@Model.Book.Id/characters/@Model.Character.Position/chat">@T.Format("chat.start", new { name = Model.Character.Name })</a></p>
+@if (Model.ChatAvailable)
+{
+    <p><a class="button button--quiet js-only" href="~/books/@Model.Book.Id/characters/@Model.Character.Position/chat">@T.Format("chat.start", new { name = Model.Character.Name })</a></p>
+}
 
 <hr class="ornament" />
 

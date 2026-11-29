@@ -224,6 +224,60 @@
         </li>
     </ul>
 
+    <p class="specimen-label">The analysis on the page of a book: the steps at work move</p>
+    <ol class="toc">
+        <li class="toc__item toc__item--done" style="--share: 1">
+            <span class="toc__numeral">I</span>
+            <div class="toc__row">
+                <span class="toc__title">Reading the book</span>
+                <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                <span class="toc__state">done</span>
+            </div>
+        </li>
+        <li class="toc__item toc__item--done" style="--share: 1">
+            <span class="toc__numeral">II</span>
+            <div class="toc__row">
+                <span class="toc__title">Meeting the characters</span>
+                <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                <span class="toc__state">done</span>
+            </div>
+        </li>
+        <li class="toc__item toc__item--now" style="--share: 0.4">
+            <span class="toc__numeral">III</span>
+            <div class="toc__row">
+                <span class="toc__title">Writing their profiles</span>
+                <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                <span class="toc__state">4 of 10</span>
+            </div>
+            <p class="toc__note">Each character gets a personality of their own.</p>
+        </li>
+        <li class="toc__item toc__item--now" style="--share: 0">
+            <span class="toc__numeral">IV</span>
+            <div class="toc__row">
+                <span class="toc__title">Telling the story</span>
+                <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                <span class="toc__state">in progress</span>
+            </div>
+            <p class="toc__note">The story is told again, scene by scene, so the characters remember it.</p>
+        </li>
+        <li class="toc__item toc__item--waiting" style="--share: 0">
+            <span class="toc__numeral">V</span>
+            <div class="toc__row">
+                <span class="toc__title">Preparing the passages</span>
+                <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                <span class="toc__state">waiting</span>
+            </div>
+        </li>
+    </ol>
+
+    <p class="specimen-label">An empty library, with examples to try</p>
+    <div class="empty">
+        <p class="empty__title">Meet a character first.</p>
+        <p>Public-domain books are ready to try. Or add your own, an EPUB or a PDF.</p>
+        <p class="form__actions"><a class="button" href="#cast">Try an example</a></p>
+        <p class="form__actions empty__more"><a class="button button--quiet" href="#controls">Add a book</a> <a class="button button--quiet" href="#controls">Import a book</a></p>
+    </div>
+
     <p class="specimen-label">Nothing here yet</p>
     <div class="empty">
         <p class="empty__title">Your library is empty.</p>
@@ -235,54 +289,77 @@
 <hr class="ornament" />
 
 <section aria-labelledby="cast">
+    <p class="specimen-label">The way back, above a title</p>
+    <p class="crumb"><a href="#library">Back to the library</a></p>
     <h2 id="cast">Le Malade imaginaire</h2>
+    <p class="spoilers"><strong class="spoilers__title">Spoilers</strong> Characters know the whole book, ending included.</p>
     <p class="lead">Molière &middot; a comedy of a man who is afraid to die and of those who profit from it.</p>
-    <div class="alert" role="note">
-        <strong class="alert__title">Spoilers</strong>
-        <p>Characters know the whole book, ending included.</p>
-    </div>
 
     <h3>The characters</h3>
     <ul class="cast">
         <li class="cast__entry">
-            <span class="cast__name">Argan</span>
+            <h4 class="cast__name">Argan</h4>
             <p class="cast__note">A wealthy man convinced that he is gravely ill, who bends the whole household around his remedies.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Toinette</span>
+            <h4 class="cast__name">Toinette</h4>
             <p class="cast__note">Argan’s quick-witted maid, who refuses to indulge his illness and takes his daughter’s side.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Béline</span>
+            <h4 class="cast__name">Béline</h4>
             <p class="cast__note">Argan’s second wife, affectionate to his face and eager for his fortune.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Angélique</span>
+            <h4 class="cast__name">Angélique</h4>
             <p class="cast__note">Argan’s elder daughter, in love with Cléante and promised by her father to a doctor.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Cléante</span>
+            <h4 class="cast__name">Cléante</h4>
             <p class="cast__note">A young man in love with Angélique, who enters the house disguised as her music teacher.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Béralde</span>
+            <h4 class="cast__name">Béralde</h4>
             <p class="cast__note">Argan’s brother, who speaks plainly against doctors and for common sense.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Thomas Diafoirus</span>
+            <h4 class="cast__name">Thomas Diafoirus</h4>
             <p class="cast__note">A doctor’s son, solemn and awkward, chosen by Argan to marry Angélique.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
         <li class="cast__entry">
-            <span class="cast__name">Monsieur Purgon</span>
+            <h4 class="cast__name">Monsieur Purgon</h4>
             <p class="cast__note">Argan’s physician, who curses his patient the day his remedies are refused.</p>
-            <a class="button button--small button--quiet" href="#chat">Chat</a>
+            <div class="cast__actions">
+                <a class="button button--small button--quiet" href="#chat">Chat</a>
+                <a class="cast__link" href="#character">Profile</a>
+            </div>
         </li>
     </ul>
 </section>
@@ -291,6 +368,8 @@
 
 <section aria-labelledby="character">
     <h2 id="character">Toinette</h2>
+    <p class="spoilers"><strong class="spoilers__title">Spoilers</strong> Characters know the whole book, ending included.</p>
+    <p><a class="button" href="#chat">Chat with Toinette</a></p>
     <p class="lead">Argan’s quick-witted maid, who refuses to indulge his illness and takes his daughter’s side.</p>
     <hr class="ornament" />
     <h3>Personality profile</h3>
@@ -298,7 +377,7 @@
         <p class="dropcap">Toinette is the only person in the household who tells Argan the truth, and she does it with such comedy that he forgives her every time. Sharp, loyal to Angélique and quite without fear of her master, she answers pomp with mockery and solemn nonsense with a straight face.</p>
         <p>She speaks quickly and plainly, in short sentences with a bite, and she never misses the chance to turn a doctor’s Latin against him. She knows every secret of the house and keeps the ones that matter. In the end she disguises herself as a physician to cure her master of his doctors.</p>
     </div>
-    <p><a class="button" href="#chat">Chat with Toinette</a></p>
+    <p><a class="button button--quiet" href="#chat">Chat with Toinette</a></p>
 </section>
 
 <hr class="ornament" />
@@ -306,6 +385,36 @@
 <section aria-labelledby="chat">
     <h2 id="chat">Chat</h2>
     <div class="chat">
+        <p class="specimen-label">The head of a chat, in place of the running head</p>
+        <div class="chat-head">
+            <a class="chat-head__back" href="#character" aria-label="Back to the sheet of Toinette">Back</a>
+            <div class="chat-head__who">
+                <p class="chat-head__name">Toinette</p>
+                <p class="chat-head__book">Le Malade imaginaire</p>
+            </div>
+        </div>
+
+        <p class="specimen-label">Asked before a conversation is left</p>
+        <div class="chat-leave">
+            <p><strong>Leave this conversation?</strong> It is not saved and will be lost.</p>
+            <div class="chat-leave__actions">
+                <button type="button" class="button button--small button--quiet">Stay</button>
+                <a class="button button--small button--danger" href="#character">Leave and lose it</a>
+            </div>
+        </div>
+
+        <p class="specimen-label">An empty conversation</p>
+        <div class="chat__intro">
+            <p class="spoilers"><strong class="spoilers__title">Spoilers</strong> Characters know the whole book, ending included.</p>
+            <p class="chat__description">Argan’s quick-witted maid, who refuses to indulge his illness and takes his daughter’s side.</p>
+            <div class="chat__starters">
+                <button type="button" class="button button--quiet chat__starter">Who are you, in your own words?</button>
+                <button type="button" class="button button--quiet chat__starter">What do you want most?</button>
+                <button type="button" class="button button--quiet chat__starter">Tell me about someone you love.</button>
+            </div>
+            <p class="field__hint">This conversation is not saved: it disappears when you leave this page.</p>
+        </div>
+
         <p class="specimen-label">Sample conversation, in French, with Toinette</p>
         <ol class="chat__log" role="log" aria-live="polite" aria-label="Conversation with Toinette" lang="fr">
             <li class="message message--user">
@@ -333,14 +442,22 @@
                 <div class="message__text"><p>Toinette is writing…</p></div>
             </li>
         </ol>
+        <p class="specimen-label">A reply that was interrupted, then the error</p>
+        <ol class="chat__log" lang="en">
+            <li class="message message--character message--cut">
+                <span class="message__who">Toinette</span>
+                <div class="message__text"><p>Béline? She counts the days until</p></div>
+                <p class="message__note">Interrupted: the rest of this reply did not arrive.</p>
+            </li>
+        </ol>
         <div class="alert alert--error" role="alert">
             <strong class="alert__title">Error</strong>
-            <p>The reply was cut before its end. Send your message again.</p>
+            <p>The connection was lost before the reply was complete. Your message is back in the field: send it again.</p>
         </div>
         <form class="chat__composer" action="#chat" method="get">
             <div class="field">
                 <label class="field__label" for="composer-message">Your message</label>
-                <textarea class="textarea" id="composer-message" name="message" rows="2"></textarea>
+                <textarea class="textarea" id="composer-message" name="message" rows="1"></textarea>
             </div>
             <button type="submit" class="button">Send</button>
         </form>
@@ -351,6 +468,25 @@
 
 <section aria-labelledby="settings">
     <h2 id="settings">Settings</h2>
+    <p class="specimen-label">The tabs, one per part of the page</p>
+    <nav class="tabs" aria-label="Parts of the settings">
+        <ul>
+            <li><a href="#settings" aria-current="page">Who does what</a></li>
+            <li><a href="#settings">My models</a></li>
+            <li><a href="#settings">Add a model</a></li>
+        </ul>
+    </nav>
+    <p class="specimen-label">On &ldquo;Add a book&rdquo;, before the button</p>
+    <div class="alert" role="note">
+        <strong class="alert__title">Before you add it</strong>
+        <p>The text of the book is sent to your analysis model, <em>OpenAI</em>. The analysis takes several minutes and uses tokens on your account.</p>
+    </div>
+    <p class="specimen-label">At the top of a page whose form was refused (it takes the focus by itself)</p>
+    <div class="alert alert--error">
+        <strong class="alert__title">The model was not added</strong>
+        <p>Nothing answered at this address, or too slowly. Check the address, and that the server is running.</p>
+        <p><a href="#settings">Go to the field to correct</a></p>
+    </div>
     <h3>Language models</h3>
     <ul class="entries">
         <li class="entry">

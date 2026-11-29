@@ -185,7 +185,8 @@ never committed.
   Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source and the
   only language offered for now; `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
   it and adding the language to the configured list.
-- No decorative animation; respect `prefers-reduced-motion`.
+- No decorative animation; respect `prefers-reduced-motion`. The one motion (an analysis at work on the page of a book) is
+  described in `DESIGN.md`; a test refuses any other.
 - Support recent Chrome, Edge, Firefox and Safari.
 
 ## Workflow for agents
