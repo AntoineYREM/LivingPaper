@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The end of a conversation** (PAPER-101): a reply that stops halfway stays on the page, said to be interrupted, and the error
+  is shown in the conversation; leaving a conversation asks first, with the way back or when the page is closed or reloaded.
 - **A shorter way to the first conversation** (PAPER-100): an empty library proposes the examples; the page of a book opens on
   its characters, with quiet "Chat" buttons and a "Profile" link; the sheet of a character offers the chat under its title.
   With no model to chat, a note with a link to the settings replaces the chat buttons.

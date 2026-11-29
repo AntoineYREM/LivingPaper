@@ -348,6 +348,15 @@
             </div>
         </div>
 
+        <p class="specimen-label">Asked before a conversation is left</p>
+        <div class="chat-leave">
+            <p><strong>Leave this conversation?</strong> It is not saved and will be lost.</p>
+            <div class="chat-leave__actions">
+                <button type="button" class="button button--small button--quiet">Stay</button>
+                <a class="button button--small button--danger" href="#character">Leave and lose it</a>
+            </div>
+        </div>
+
         <p class="specimen-label">An empty conversation</p>
         <div class="chat__intro">
             <p class="spoilers"><strong class="spoilers__title">Spoilers</strong> Characters know the whole book, ending included.</p>
@@ -387,9 +396,17 @@
                 <div class="message__text"><p>Toinette is writing…</p></div>
             </li>
         </ol>
+        <p class="specimen-label">A reply that was interrupted, then the error</p>
+        <ol class="chat__log" lang="en">
+            <li class="message message--character message--cut">
+                <span class="message__who">Toinette</span>
+                <div class="message__text"><p>Béline? She counts the days until</p></div>
+                <p class="message__note">Interrupted: the rest of this reply did not arrive.</p>
+            </li>
+        </ol>
         <div class="alert alert--error" role="alert">
             <strong class="alert__title">Error</strong>
-            <p>The reply was cut before its end. Send your message again.</p>
+            <p>The connection was lost before the reply was complete. Your message is back in the field: send it again.</p>
         </div>
         <form class="chat__composer" action="#chat" method="get">
             <div class="field">

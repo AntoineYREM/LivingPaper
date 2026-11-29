@@ -199,6 +199,27 @@ public partial class ChatTests
         html.ShouldContain("rows=\"1\"");
     }
 
+    // PAPER-101: the error is part of the conversation, and leaving it asks first, in the page.
+    [Fact]
+    public async Task TheError_IsInsideTheWindow_AndTheQuestionBeforeLeaving_IsInThePage_Hidden()
+    {
+        using var factory = NewFactory(new StreamingChatFactory());
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory);
+
+        var raw = await client.GetStringAsync(ChatPath(book), Token);
+        var html = WebUtility.HtmlDecode(raw);
+
+        Regex.IsMatch(html, @"</ol>\s*<div class=""alert alert--error"" role=""alert"" id=""chat-error"" hidden>.*?</div>\s*</div>", RegexOptions.Singleline).ShouldBeTrue();
+        html.ShouldContain("<div class=\"chat-leave\" id=\"chat-leave\" role=\"alertdialog\" aria-labelledby=\"chat-leave-title\" aria-describedby=\"chat-leave-text\" hidden>");
+        html.ShouldContain("Leave this conversation?");
+        html.ShouldContain("It is not saved and will be lost.");
+        html.ShouldContain("<button type=\"button\" class=\"button button--small button--quiet\" id=\"chat-stay\">Stay</button>");
+        html.ShouldContain($"<a class=\"button button--small button--danger\" id=\"chat-go\" href=\"/books/{book.Id}/characters/2\">Leave and lose it</a>");
+        var texts = JsonDocument.Parse(Regex.Match(raw, @"<script type=""application/json"" id=""chat-texts"">(.*?)</script>", RegexOptions.Singleline).Groups[1].Value).RootElement;
+        texts.GetProperty("interrupted").GetString().ShouldBe("Interrupted: the rest of this reply did not arrive.");
+    }
+
     [Fact]
     public async Task EveryReasonForAReplyToStop_IsInTheTextsOfThePage_SoTheScriptCanSayIt()
     {

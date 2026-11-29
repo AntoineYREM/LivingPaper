@@ -1,6 +1,6 @@
 // The chat with a character. The conversation lives in this page only: leaving it ends the conversation, nothing is stored.
 // Each message is sent with the whole conversation (POST, JSON); the reply comes back as NDJSON, one JSON object per line,
-// and is written into its box as it arrives:
+// and is written into its box as it arrives (a reply that stops halfway stays there, said to be interrupted):
 //   {"type":"text","text":"..."}  a piece of the reply   {"type":"error","code":"..."}  it stopped   {"type":"done"}  complete
 // What is shown comes from the page (chat-texts); nothing is written as HTML: texts go in with textContent.
 (() => {
@@ -28,12 +28,6 @@
 
   const errorTitle = errorBox.querySelector('.alert__title');
 
-  const showError = (text, title) => {
-    errorTitle.textContent = title || texts.errorTitle;
-    errorText.textContent = text;
-    errorBox.hidden = false;
-  };
-
   const clearError = () => {
     errorBox.hidden = true;
   };
@@ -56,11 +50,20 @@
     jump.hidden = follow || empty();
   };
   const reveal = () => {
-    if (follow && !empty()) {
+    // An empty conversation is read from its top, unless an error was added under the introduction.
+    if (follow && (!empty() || !errorBox.hidden)) {
       view.scrollTop = view.scrollHeight;
     }
 
     showJump();
+  };
+
+  // The error is the last thing of the conversation (PAPER-101): it never pushes the field out of the screen.
+  const showError = (text, title) => {
+    errorTitle.textContent = title || texts.errorTitle;
+    errorText.textContent = text;
+    errorBox.hidden = false;
+    reveal();
   };
 
   view.addEventListener('scroll', () => {
@@ -105,6 +108,57 @@
     follow = true;
     reveal();
     field.focus();
+  });
+
+  // A short line under the message it concerns.
+  const addNote = (item, text) => {
+    const note = document.createElement('p');
+    note.className = 'message__note';
+    note.textContent = text;
+    item.append(note);
+  };
+
+  // Leaving ends the conversation, and nothing brings it back (PAPER-101): once something is shown, the way back asks in
+  // the page, and closing or reloading the page makes the browser ask.
+  const back = document.querySelector('.chat-head__back');
+  const question = document.getElementById('chat-leave');
+  const stay = document.getElementById('chat-stay');
+  let leaving = false;
+
+  const closeQuestion = () => {
+    question.hidden = true;
+    back.focus();
+  };
+
+  back.addEventListener('click', (event) => {
+    // A click that opens the link elsewhere (new tab or window) leaves this page, and its conversation, as they are.
+    if (empty() || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    event.preventDefault();
+    question.hidden = false;
+    stay.focus();
+    reveal();
+  });
+
+  stay.addEventListener('click', closeQuestion);
+  question.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeQuestion();
+    }
+  });
+  document.getElementById('chat-go').addEventListener('click', () => {
+    leaving = true;
+  });
+  window.addEventListener('pageshow', () => {
+    leaving = false;
+  });
+  window.addEventListener('beforeunload', (event) => {
+    if (!leaving && !empty()) {
+      event.preventDefault();
+      event.returnValue = ''; // Older browsers ask only when this is set.
+    }
   });
 
   const addMessage = (who, text, kind, pending) => {
@@ -192,12 +246,19 @@
     }
 
     if (failure) {
-      // The message did not get an answer: it is taken back, to be sent again, so the conversation stays consistent.
-      theirs.item.remove();
-      mine.item.remove();
+      // The message did not get a whole answer: it leaves what is sent with the next one, so the conversation stays
+      // consistent, and goes back to the field to be sent again. A part of a reply that was received stays on the page,
+      // said to be interrupted (PAPER-101); with nothing received, there is nothing to keep.
       messages.pop();
-      showIntro();
-      showJump();
+      if (reply.trim() === '') {
+        theirs.item.remove();
+        mine.item.remove();
+        showIntro();
+      } else {
+        theirs.item.classList.add('message--cut');
+        addNote(theirs.item, texts.interrupted);
+      }
+
       if (field.value.trim() === '') {
         write(text);
       }
@@ -205,13 +266,10 @@
       showError(texts.errors[failure] || texts.errors.unexpected);
     } else {
       messages.push({ role: 'assistant', content: reply.trim() });
-      // A short line under the reply it concerns: how it was written differently.
+      // How this reply was written differently.
       for (const code of notices) {
         if (texts.notices[code]) {
-          const note = document.createElement('p');
-          note.className = 'message__note';
-          note.textContent = texts.notices[code];
-          theirs.item.append(note);
+          addNote(theirs.item, texts.notices[code]);
         }
       }
 
@@ -225,7 +283,9 @@
       showError(texts.limit, texts.limitTitle);
     } else {
       sendButton.disabled = false;
-      field.focus();
+      if (question.hidden) {
+        field.focus(); // Not while the reader is being asked whether to leave.
+      }
     }
 
     busy = false;

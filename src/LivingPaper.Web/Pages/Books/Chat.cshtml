@@ -41,6 +41,14 @@
     </noscript>
 
     <div class="chat js-only" id="chat" data-endpoint="@Url.Page("/Books/Chat", "Message", new { id = Model.Book.Id.ToString(), position = Model.Character.Position })" data-max-length="@ConversationLimits.MaxMessageLength">
+        @* Asked by the script when the way back is taken with something said (PAPER-101): in the page, not a browser dialog. *@
+        <div class="chat-leave" id="chat-leave" role="alertdialog" aria-labelledby="chat-leave-title" aria-describedby="chat-leave-text" hidden>
+            <p><strong id="chat-leave-title">@T["chat.leave.title"]</strong> <span id="chat-leave-text">@T["chat.leave.body"]</span></p>
+            <div class="chat-leave__actions">
+                <button type="button" class="button button--small button--quiet" id="chat-stay">@T["chat.leave.stay"]</button>
+                <a class="button button--small button--danger" id="chat-go" href="@sheet">@T["chat.leave.go"]</a>
+            </div>
+        </div>
         <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
             @* What an empty conversation says. The script hides it at the first message; an opening only fills the field. *@
             <div class="chat__intro" id="chat-intro">
@@ -55,10 +63,10 @@
                 <p class="field__hint">@T["chat.unsaved"]</p>
             </div>
             <ol class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="@T.Format("chat.log", new { name = Model.Character.Name })"></ol>
-        </div>
-        <div class="alert alert--error" role="alert" id="chat-error" hidden>
-            <strong class="alert__title">@T["chat.error.title"]</strong>
-            <p id="chat-error-text"></p>
+            <div class="alert alert--error" role="alert" id="chat-error" hidden>
+                <strong class="alert__title">@T["chat.error.title"]</strong>
+                <p id="chat-error-text"></p>
+            </div>
         </div>
         <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>@T["chat.jump"]</button>
         <p class="field__hint chat__hint" id="chat-hint">@T["chat.hint"]</p>

@@ -65,6 +65,8 @@ What the tests cover:
    and the field grows with its text, also in a browser without `field-sizing`.
 7. **The way to a conversation**: from an empty library, the first chat button is on the first screen of the book and of the
    character; the way back is easy to touch.
+8. **The end of a conversation**: a reply cut in the middle stays and is said to be interrupted, the next message does not
+   carry it, and leaving a conversation asks first.
 
 When a test fails it keeps a **screenshot and a trace** in `e2e-artifacts` next to the test program (or in the folder of `E2E_ARTIFACTS`);
 the CI uploads them as the artifact `e2e-failures`. Open a trace with the `playwright.ps1 show-trace trace.zip` script that the build

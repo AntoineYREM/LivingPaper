@@ -535,6 +535,31 @@
   padding: 0;
 }
 
+.chat__window .alert {
+  margin-block: 0 var(--space-4);
+}
+
+/* The question asked before a conversation is left (PAPER-101), under the head, where the way back was touched. */
+.chat-leave {
+  max-width: var(--measure);
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.chat-leave[hidden] {
+  display: none;
+}
+
+.chat-leave p {
+  margin-block-end: var(--space-2);
+}
+
+.chat-leave__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 /* An empty conversation (PAPER-43): the warning, the character, three ways to begin, and that nothing is saved. */
 .chat__intro {
   display: grid;
@@ -712,7 +737,12 @@
   font-style: italic;
 }
 
-/* Why a reply was written differently (the passages of the book could not be searched): a quiet line under it. */
+/* A reply that stopped halfway (PAPER-101): what was received keeps its dashed box, and a line under it says so. */
+.message--cut .message__text {
+  border-style: dashed;
+}
+
+/* Why a reply was written differently, or that it was interrupted: a quiet line under it. */
 .message__note {
   margin: 0;
   color: var(--color-ink-soft);

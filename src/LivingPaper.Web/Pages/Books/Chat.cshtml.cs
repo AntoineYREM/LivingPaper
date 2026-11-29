@@ -187,6 +187,7 @@ public partial class ChatModel(BookService books, CharacterChatService chat, ITe
         {
             you = texts["chat.you"],
             writing = texts.Format("chat.writing", new { name }),
+            interrupted = texts["chat.interrupted"],
             jump = texts["chat.jump"],
             name,
             maxMessages = ConversationLimits.MaxMessages,
