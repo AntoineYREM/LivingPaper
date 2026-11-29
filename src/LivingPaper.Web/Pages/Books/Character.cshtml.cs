@@ -23,6 +23,9 @@ public class CharacterModel(BookService books, CharacterChatService chat, ITextL
 
     public string? Notice { get; private set; }
 
+    // What the top of the page says when the sheet is refused.
+    public ErrorSummary? Summary { get; private set; }
+
     // The sheet of an example: it can be read and chatted with, not changed.
     public bool IsExample { get; private set; }
 
@@ -60,7 +63,7 @@ public class CharacterModel(BookService books, CharacterChatService chat, ITextL
                 return RedirectToPage(new { id, position });
             case CharacterUpdateOutcome.Invalid:
                 Typed = draft;
-                FieldErrors = result.Errors.ToDictionary(error => error.Field, Describe, StringComparer.Ordinal);
+                ShowErrors(result.Errors);
                 return Page();
             default:
                 return NotFound();
@@ -89,18 +92,41 @@ public class CharacterModel(BookService books, CharacterChatService chat, ITextL
         return true;
     }
 
-    private string Describe(FieldError error)
+    // The fields of the form, in the order they are read.
+    private static readonly string[] Fields = ["name", "shortDescription", "chatProfile"];
+
+    private void ShowErrors(IReadOnlyList<FieldError> errors)
     {
-        var message = error.Code switch
-        {
-            CharacterErrors.Required => texts["character.error.required"],
-            CharacterErrors.TooLong => texts.Format("character.error.too_long", new { max = MaxLength(error.Field) }),
-            CharacterErrors.InvalidCharacters => texts["character.error.invalid_characters"],
-            CharacterErrors.Taken => texts["character.error.taken"],
-            _ => texts["character.error.invalid_characters"],
-        };
-        return texts.Format("character.error.prefix", new { message });
+        var ordered = errors.OrderBy(error => Array.IndexOf(Fields, error.Field)).ToList();
+        FieldErrors = ordered.ToDictionary(error => error.Field, error => texts.Format("character.error.prefix", new { message = Describe(error) }), StringComparer.Ordinal);
+        Summary = new ErrorSummary(
+            texts["character.summary.notSaved"],
+            [.. ordered.Select(error => texts.Format("form.error.item", new { field = LabelOf(error.Field), message = Describe(error) }))],
+            ordered.Count > 0 ? FieldId(ordered[0].Field) : null);
     }
+
+    private static string FieldId(string field) => field switch
+    {
+        "name" => "character-name",
+        "shortDescription" => "character-description",
+        _ => "character-profile",
+    };
+
+    private string LabelOf(string field) => field switch
+    {
+        "name" => texts["character.name"],
+        "shortDescription" => texts["character.shortDescription"],
+        _ => texts["character.chatProfile"],
+    };
+
+    private string Describe(FieldError error) => error.Code switch
+    {
+        CharacterErrors.Required => texts["character.error.required"],
+        CharacterErrors.TooLong => texts.Format("character.error.too_long", new { max = MaxLength(error.Field) }),
+        CharacterErrors.InvalidCharacters => texts["character.error.invalid_characters"],
+        CharacterErrors.Taken => texts["character.error.taken"],
+        _ => texts["character.error.invalid_characters"],
+    };
 
     public static int MaxLength(string field) => field switch
     {

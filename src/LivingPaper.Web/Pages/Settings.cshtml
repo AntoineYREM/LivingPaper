@@ -10,6 +10,10 @@
 }
 
 <h1>@T["settings.title"]</h1>
+@if (Model.Summary is { } summary)
+{
+    <partial name="_ErrorSummary" model="summary" />
+}
 <p class="lead">@T["settings.lead"]</p>
 
 @if (Model.FileProblem is not null)
@@ -106,14 +110,6 @@
         <div class="alert alert--warning" role="status">
             <strong class="alert__title">@T["settings.alert.attention"]</strong>
             <p>@T["settings.draft.expired"]</p>
-        </div>
-    }
-
-    @if (Model.FormError is not null)
-    {
-        <div class="alert alert--error" role="alert">
-            <strong class="alert__title">@T["settings.alert.error"]</strong>
-            <p>@Model.FormError</p>
         </div>
     }
 
@@ -217,13 +213,6 @@
                 <p>@(problem == LivingPaper.Application.PassageIndexProblem.ExtensionMissing ? T["settings.passages.extensionMissing"] : T["settings.passages.fileUnusable"])</p>
             </div>
         }
-        @if (Model.ChoiceError is not null)
-        {
-            <div class="alert alert--error" role="alert">
-                <strong class="alert__title">@T["settings.alert.error"]</strong>
-                <p>@Model.ChoiceError</p>
-            </div>
-        }
         <form class="form" method="post" asp-page-handler="Select">
             <div class="field">
                 <label class="field__label" for="llm-analysis">@T["settings.choose.analysis"]</label>
@@ -246,8 +235,9 @@
                 </select>
             </div>
             <div class="field">
+                @{ var embeddingError = ErrorOf("embedding"); }
                 <label class="field__label" for="llm-embedding">@T["settings.choose.embedding"]</label>
-                <select class="select" id="llm-embedding" name="embedding" aria-describedby="llm-embedding-hint">
+                <select class="select" id="llm-embedding" name="embedding" aria-invalid="@(embeddingError is null ? null : "true")" aria-describedby="@Described("llm-embedding", embeddingError)">
                     <option value="" selected="@(Model.View.EmbeddingProviderId is null)">@T["settings.choose.none"]</option>
                     @foreach (var provider in Model.View.Providers)
                     {
@@ -255,6 +245,10 @@
                     }
                 </select>
                 <p class="field__hint" id="llm-embedding-hint">@T["settings.choose.embeddingHint"]</p>
+                @if (embeddingError is not null)
+                {
+                    <p class="field__error" id="llm-embedding-error">@embeddingError</p>
+                }
             </div>
             <div class="form__actions">
                 <button type="submit" class="button">@T["settings.choose.submit"]</button>

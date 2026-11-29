@@ -28,14 +28,11 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
 
     public string? Notice { get; private set; }
 
-    // A sentence for the field that is wrong, by form field ("name", "baseUrl", "apiKey", "model").
+    // A sentence for the field that is wrong, by form field ("name", "baseUrl", "apiKey", "model", "embedding").
     public IReadOnlyDictionary<string, string> FieldErrors { get; private set; } = new Dictionary<string, string>();
 
-    // Not about one field (too many models) or the failed connection test.
-    public string? FormError { get; private set; }
-
-    // The model for vectorization that was just refused, and why: shown with the form of the choices.
-    public string? ChoiceError { get; private set; }
+    // What the top of the page says when a model, or the choice of one, is refused.
+    public ErrorSummary? Summary { get; private set; }
 
     // Why the passages of the books cannot be kept here, if they cannot: the choice for vectorization then has no effect.
     public PassageIndexProblem? PassageProblem => passages.Check();
@@ -75,12 +72,7 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
         View = await settings.GetAsync(token);
         FormRefused = true;
         Typed = new TypedModel(name, baseUrl, null);
-        ShowFieldErrors(result.Errors);
-        if (result.Failure is { } failure)
-        {
-            FormError = DescribeFailure(ConnectionTestResult.Failed(failure, result.HttpStatus));
-        }
-
+        ShowErrors(result.Errors, result.Failure is { } failure ? ConnectionTestResult.Failed(failure, result.HttpStatus) : null);
         return Page();
     });
 
@@ -102,12 +94,7 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
 
         View = await settings.GetAsync(token);
         Draft = settings.GetPending(draft);
-        ShowFieldErrors(result.Errors);
-        if (result.Connection is { Success: false } connection)
-        {
-            FormError = DescribeFailure(connection);
-        }
-
+        ShowErrors(result.Errors, result.Connection is { Success: false } connection ? connection : null);
         return Page();
     });
 
@@ -144,7 +131,9 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
         {
             View = await settings.GetAsync(token);
             var name = providers.First(provider => provider.Id == embedding).Name;
-            ChoiceError = texts.Format("settings.choose.embeddingRefused", new { name, reason = DescribeEmbeddingFailure(vectorization) });
+            var refusal = texts.Format("settings.choose.embeddingRefused", new { name, reason = DescribeEmbeddingFailure(vectorization) });
+            FieldErrors = new Dictionary<string, string> { ["embedding"] = Prefixed(texts["settings.check.embedding"]) };
+            Summary = new ErrorSummary(texts["settings.summary.notChosen"], [refusal], FieldId("embedding"));
             return Page();
         }
 
@@ -166,23 +155,70 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
         }
     }
 
-    private void ShowFieldErrors(IReadOnlyList<FieldError> errors)
+    // The fields of the forms that add a model, in the order they are read.
+    private static readonly string[] AddFields = ["name", "baseUrl", "apiKey", "model"];
+
+    // A refused model: the errors beside their fields, and the summary at the top of the page. failure: the provider said no
+    // or did not answer. The field at fault is then marked, if it is on the page: the second step only holds the model.
+    private void ShowErrors(IReadOnlyList<FieldError> errors, ConnectionTestResult? failure)
     {
         var fieldErrors = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var error in errors)
+        var messages = new List<string>();
+        foreach (var error in errors.Where(error => error.Field.Length == 0))
         {
-            if (error.Field.Length == 0)
+            messages.Add(texts.Format("settings.tooMany", new { max = LlmProviderLimits.MaxProviders }));
+        }
+
+        foreach (var error in errors.Where(error => error.Field.Length > 0).OrderBy(error => Array.IndexOf(AddFields, error.Field)))
+        {
+            var message = DescribeFieldError(error);
+            fieldErrors[error.Field] = Prefixed(message);
+            messages.Add(texts.Format("form.error.item", new { field = LabelOf(error.Field), message }));
+        }
+
+        if (failure is not null)
+        {
+            messages.Add(DescribeFailure(failure));
+            var (field, check) = failure.Failure switch
             {
-                FormError = texts.Format("settings.tooMany", new { max = LlmProviderLimits.MaxProviders });
-            }
-            else
+                ConnectionFailure.Unreachable or ConnectionFailure.InvalidResponse => ("baseUrl", "settings.check.address"),
+                ConnectionFailure.KeyRefused => ("apiKey", "settings.check.key"),
+                ConnectionFailure.ModelUnknown => ("model", "settings.check.model"),
+                _ => (null, null),
+            };
+            var onThePage = field is not null && (field == "model") == (Draft is not null);
+            if (onThePage)
             {
-                fieldErrors[error.Field] = DescribeFieldError(error);
+                fieldErrors.TryAdd(field!, Prefixed(texts[check!]));
             }
         }
 
         FieldErrors = fieldErrors;
+        if (messages.Count > 0)
+        {
+            var first = AddFields.FirstOrDefault(fieldErrors.ContainsKey);
+            Summary = new ErrorSummary(texts["settings.summary.notAdded"], messages, first is null ? null : FieldId(first));
+        }
     }
+
+    private static string FieldId(string field) => field switch
+    {
+        "name" => "llm-name",
+        "baseUrl" => "llm-base-url",
+        "apiKey" => "llm-api-key",
+        "embedding" => "llm-embedding",
+        _ => "llm-model",
+    };
+
+    private string LabelOf(string field) => field switch
+    {
+        "name" => texts["settings.add.name"],
+        "baseUrl" => texts["settings.add.baseUrl"],
+        "apiKey" => texts["settings.add.apiKey"],
+        _ => texts["settings.add.model"],
+    };
+
+    private string Prefixed(string message) => texts.Format("settings.error.prefix", new { message });
 
     private RedirectToPageResult RedirectWithNotice(string kind, string name)
     {
@@ -204,9 +240,8 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
         };
     }
 
-    private string DescribeFieldError(FieldError error)
-    {
-        var message = error.Code switch
+    private string DescribeFieldError(FieldError error) =>
+        error.Code switch
         {
             LlmProviderErrors.Required => texts["settings.error.required"],
             LlmProviderErrors.TooLong => texts.Format("settings.error.too_long", new { max = MaxLength(error.Field) }),
@@ -219,8 +254,6 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
             LlmProviderErrors.NotInList => texts["settings.error.not_in_list"],
             _ => texts["settings.error.invalid"],
         };
-        return texts.Format("settings.error.prefix", new { message });
-    }
 
     private static int MaxLength(string field) => field switch
     {

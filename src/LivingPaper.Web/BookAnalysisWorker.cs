@@ -87,6 +87,13 @@ public sealed partial class BookAnalysisWorker(IServiceProvider services, ILogge
                 using var scope = services.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<BookService>().RecoverAsync(stoppingToken).ConfigureAwait(false);
             }
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+            {
+                // A volume that cannot be read, a file that cannot be written: left to escape, it would stop the whole
+                // application (PAPER-37). The queue is served all the same, and a book left over can be retried by hand.
+                // Only the kind of error: its message could hold a passage of a book.
+                LogRecoveryFailed(logger, exception.GetType().Name);
+            }
             finally
             {
                 _recovered.TrySetResult();
@@ -171,6 +178,9 @@ public sealed partial class BookAnalysisWorker(IServiceProvider services, ILogge
             done.TrySetResult();
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The books cut by a restart could not be found again: {Error}.")]
+    private static partial void LogRecoveryFailed(ILogger logger, string error);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The indexing of book {BookId} started.")]
     private static partial void LogIndexingStarted(ILogger logger, BookId bookId);

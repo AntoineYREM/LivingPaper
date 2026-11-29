@@ -13,6 +13,10 @@
 <p class="crumb"><a href="~/books/@Model.Book.Id">@T.Format("nav.backToBook", new { title = Model.Book.Title })</a></p>
 <h1>@Model.Character.Name</h1>
 <partial name="_Spoilers" />
+@if (Model.Summary is { } summary)
+{
+    <partial name="_ErrorSummary" model="summary" />
+}
 
 @if (Model.Notice is not null)
 {

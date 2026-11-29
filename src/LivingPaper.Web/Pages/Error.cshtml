@@ -1,0 +1,38 @@
+@page "/error/{status:int?}"
+@model ErrorModel
+@* What went wrong with a request, in the language of the visitor. Nothing of an exception is ever shown. *@
+@{
+    var title = Model.Kind switch
+    {
+        ErrorKind.NotFound => T["notfound.title"],
+        ErrorKind.ExpiredForm => T["error.expired.title"],
+        _ => T["error.title"],
+    };
+    ViewData["Title"] = title;
+}
+
+<h1>@title</h1>
+@if (Model.Kind == ErrorKind.NotFound)
+{
+    <div class="empty">
+        <p class="empty__title">@T["notfound.lead"]</p>
+        <p>@T["notfound.body"]</p>
+        <p><a class="button" href="~/">@T["nav.backToLibrary"]</a></p>
+    </div>
+}
+@if (Model.Kind == ErrorKind.ExpiredForm)
+{
+    <div class="empty">
+        <p class="empty__title">@T["error.expired.lead"]</p>
+        <p>@T["error.expired.body"]</p>
+        <p><a class="button" href="@Model.ReloadAddress">@T["error.expired.reload"]</a></p>
+    </div>
+}
+@if (Model.Kind == ErrorKind.Other)
+{
+    <div class="empty">
+        <p class="empty__title">@T["error.lead"]</p>
+        <p>@T["error.body"]</p>
+        <p><a class="button" href="~/">@T["nav.backToLibrary"]</a></p>
+    </div>
+}

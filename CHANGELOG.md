@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **A form sent too late says so** (PAPER-37): it showed "Page not found". An unexpected error now has a page of its own,
+  with no detail of the exception, instead of an empty answer.
+- **A refused form is seen** (PAPER-37): a summary at the top of the settings and of a character's sheet says what is wrong and
+  leads to the field; it was below the screen.
+- **A failure while the application starts no longer stops it** (PAPER-37): if the books left over by a restart cannot be
+  found again, the kind of error is logged and the application keeps running.
+
 ### Changed
 
 - **The end of a conversation** (PAPER-101): a reply that stops halfway stays on the page, said to be interrupted, and the error

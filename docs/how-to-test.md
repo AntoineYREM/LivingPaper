@@ -67,6 +67,7 @@ What the tests cover:
    character; the way back is easy to touch.
 8. **The end of a conversation**: a reply cut in the middle stays and is said to be interrupted, the next message does not
    carry it, and leaving a conversation asks first.
+9. **A refused form, without JavaScript**: the summary of the error is on the screen, has the focus and leads to the field.
 
 When a test fails it keeps a **screenshot and a trace** in `e2e-artifacts` next to the test program (or in the folder of `E2E_ARTIFACTS`);
 the CI uploads them as the artifact `e2e-failures`. Open a trace with the `playwright.ps1 show-trace trace.zip` script that the build
