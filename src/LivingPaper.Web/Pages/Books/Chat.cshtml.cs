@@ -203,6 +203,7 @@ public partial class ChatModel(BookService books, CharacterChatService chat, ITe
             {
                 ["noModel"] = texts["chat.failure.noModel"],
                 ["modelUnreachable"] = texts["chat.failure.modelUnreachable"],
+                ["replyCut"] = texts["chat.failure.replyCut"],
                 ["modelRefused"] = texts["chat.failure.modelRefused"],
                 ["contentFiltered"] = texts["chat.failure.contentFiltered"],
                 ["invalidReply"] = texts["chat.failure.invalidReply"],

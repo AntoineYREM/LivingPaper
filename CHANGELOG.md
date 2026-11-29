@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **"Add a book" no longer says the text is not kept when it is** (PAPER-105): with a model for vectorization, the
   introduction says that the text is kept with the book, cut into passages, and goes into its export.
+- **A cut reply says the connection was lost** (PAPER-106): it said that the model "could not be reached", although it had
+  started to answer.
 - **A form sent too late says so** (PAPER-37): it showed "Page not found". An unexpected error now has a page of its own,
   with no detail of the exception, instead of an empty answer.
 - **A refused form is seen** (PAPER-37): a summary at the top of the settings and of a character's sheet says what is wrong and

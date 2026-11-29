@@ -503,7 +503,7 @@ public partial class ChatTests
         var events = await EventsAsync(response);
 
         events.Select(item => item.GetProperty("type").GetString()).ShouldBe(["text", "text", "error"]);
-        events[^1].GetProperty("code").GetString().ShouldBe("modelUnreachable");
+        events[^1].GetProperty("code").GetString().ShouldBe("replyCut");
     }
 
     [Fact]
