@@ -7,7 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The models of a provider are searched on a page of their own** (PAPER-112): the search answers as you type, with
+  filters (chat, vectorization, free), and "Keep" saves the ones you like. Each model shows what it can do, its context
+  and its price when the provider gives them. Models whose context is too small are hidden, and counted. A kept model
+  fills the uses that have none.
+- **The vectorization models of OpenRouter can be picked** (PAPER-110): they are listed apart by OpenRouter, so
+  `baai/bge-m3` could not be found. Lists of up to 2,000 models are read (500 before).
+
 ### Changed
+
+- **New settings** (PAPER-111): one page that says which model does what, each with a search among your models, then your
+  providers. A provider is connected from OpenRouter, OpenAI, Ollama (key or address only) or any compatible server, and
+  its key can be replaced without losing its models. The three tabs of 0.7.0 are gone.
+- **A use needs a minimum context** (PAPER-111): 64,000 tokens to analyze books, 8,192 to chat, 2,000 for vectorization.
+  A model whose context the provider does not give is never refused, and the choices you made before stay.
 
 - **Settings are kept as providers and their models** (PAPER-109): an address and a key are saved once for all the models of a
   provider. `data/settings.json` is converted when the settings are first saved; the old file is copied to

@@ -120,7 +120,7 @@ public class LlmSettingsWiringTests
 
         await service.AddAsync(Draft(), Token);
         await service.GetAsync(Token);
-        await service.DeleteAsync((await service.GetAsync(Token)).Providers.Single().Id, Token);
+        await service.DeleteProviderAsync((await service.GetAsync(Token)).Providers.Single().Id, Token);
 
         factory.Logs.Entries.ShouldAllBe(entry => !entry.Message.Contains(Key, StringComparison.Ordinal));
     }

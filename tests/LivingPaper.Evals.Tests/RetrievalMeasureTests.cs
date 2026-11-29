@@ -87,7 +87,7 @@ public class RetrievalMeasureTests
     private static ChatServiceReplier Replier(SqlitePassageIndex index, Embeddings embeddings, Model model, QueryMode mode = QueryMode.Rewrite, int passages = 1)
     {
         var site = new InMemorySettings(LlmSettings.Restore([Chat], Chat.Id, Chat.Id));
-        var settings = new LlmSettingsService(new ChatOverrideSettings(site, Chat.Id, Vectors), new ChatSetupTests.NoTester(), new ChatSetupTests.NoCatalog(), new PendingProviderStore(TimeProvider.System));
+        var settings = new LlmSettingsService(new ChatOverrideSettings(site, Chat.Id, Vectors), new ChatSetupTests.NoTester(), new ChatSetupTests.NoCatalog());
         var recorder = new RetrievalRecorder(new FakeChatModelFactory(_ => model), embeddings, index);
         var retriever = new PassageRetriever(recorder, settings, recorder, recorder, new Prompts(), new RagOptions { Mode = mode, Passages = passages });
         var book = TheBook();
@@ -197,7 +197,7 @@ public class RetrievalMeasureTests
     public async Task WithTheFullStory_TheTryHasTheCostOfTheReplyAndNoSearch()
     {
         var site = new InMemorySettings(LlmSettings.Restore([Chat], Chat.Id, Chat.Id));
-        var settings = new LlmSettingsService(new ChatOverrideSettings(site, Chat.Id), new ChatSetupTests.NoTester(), new ChatSetupTests.NoCatalog(), new PendingProviderStore(TimeProvider.System));
+        var settings = new LlmSettingsService(new ChatOverrideSettings(site, Chat.Id), new ChatSetupTests.NoTester(), new ChatSetupTests.NoCatalog());
         var recorder = new RetrievalRecorder(new FakeChatModelFactory(_ => new Model()));
         var book = TheBook();
         var replier = new ChatServiceReplier(new CharacterChatService(settings, recorder, new Prompts()), book, book.Characters[0], recorder);

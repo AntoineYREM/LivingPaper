@@ -51,21 +51,21 @@ public class ErrorSummaryTests
     }
 
     private static Dictionary<string, string> Model(string name = "Mine", string address = "http://127.0.0.1:9/v1") =>
-        new() { ["name"] = name, ["baseUrl"] = address, ["apiKey"] = "a-key" };
+        new() { ["preset"] = "other", ["name"] = name, ["baseUrl"] = address, ["apiKey"] = "a-key" };
 
     [Theory]
-    [InlineData(ConnectionFailure.Unreachable, "Nothing answered at this address", "llm-base-url")]
-    [InlineData(ConnectionFailure.KeyRefused, "The key was refused (HTTP 401)", "llm-api-key")]
-    [InlineData(ConnectionFailure.InvalidResponse, "The provider answered, but not with a usable reply", "llm-base-url")]
-    public async Task AModelThatIsRefused_IsSaidAtTheTop_WithTheWayToTheFieldToCorrect(ConnectionFailure failure, string message, string field)
+    [InlineData(ConnectionFailure.Unreachable, "Nothing answered at this address", "add-url")]
+    [InlineData(ConnectionFailure.KeyRefused, "The key was refused (HTTP 401)", "add-key")]
+    [InlineData(ConnectionFailure.InvalidResponse, "The provider answered, but not with a usable reply", "add-url")]
+    public async Task AProviderThatIsRefused_IsSaidAtTheTop_WithTheWayToTheFieldToCorrect(ConnectionFailure failure, string message, string field)
     {
         using var factory = NewFactory(new RefusingCatalog { Failure = failure });
         using var client = NewClient(factory);
 
-        var html = await PostAsync(client, "/settings", "/settings?handler=Models", Model());
+        var html = await PostAsync(client, "/settings", "/settings?handler=Connect", Model());
         var summary = Summary(html);
 
-        summary.ShouldContain("The model was not added");
+        summary.ShouldContain("The provider was not added");
         summary.ShouldContain(message);
         summary.ShouldContain($"<a href=\"#{field}\">Go to the field to correct</a>");
         Regex.IsMatch(html, $@"id=""{field}""[^>]*aria-invalid=""true""").ShouldBeTrue("the field is not marked in error");
@@ -78,9 +78,9 @@ public class ErrorSummaryTests
         using var factory = NewFactory(new RefusingCatalog { Failure = ConnectionFailure.ProviderError });
         using var client = NewClient(factory);
 
-        var summary = Summary(await PostAsync(client, "/settings", "/settings?handler=Models", Model()));
+        var summary = Summary(await PostAsync(client, "/settings", "/settings?handler=Connect", Model()));
 
-        summary.ShouldContain("The model was not added");
+        summary.ShouldContain("The provider was not added");
         summary.ShouldNotContain("Go to the field to correct");
     }
 
@@ -90,11 +90,11 @@ public class ErrorSummaryTests
         using var factory = NewFactory();
         using var client = NewClient(factory);
 
-        var summary = Summary(await PostAsync(client, "/settings", "/settings?handler=Models", Model(name: string.Empty, address: "ftp://nowhere")));
+        var summary = Summary(await PostAsync(client, "/settings", "/settings?handler=Connect", Model(name: string.Empty, address: "ftp://nowhere")));
 
         summary.ShouldContain("Name: this field is required.");
         summary.ShouldContain("Address: the address must start with http:// or https://.");
-        summary.ShouldContain("<a href=\"#llm-name\">Go to the field to correct</a>");
+        summary.ShouldContain("<a href=\"#add-name\">Go to the field to correct</a>");
     }
 
     [Fact]

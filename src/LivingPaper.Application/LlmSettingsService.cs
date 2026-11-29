@@ -3,21 +3,19 @@ using LivingPaper.Domain;
 
 namespace LivingPaper.Application;
 
-// The use cases of the settings page: list the language models, add one, delete one, and choose the one for analyzing books,
-// the one for chatting and, optionally, the one for vectorization.
-// A model is added in two steps (PAPER-26): "get the models" asks the provider for its list, which proves that the address
-// and the key work, and keeps the draft, key included, in memory; "save" stores the model the user chose, with no other test.
-// A provider with no list of models keeps the older way: the user types the model, and a connection test runs before saving:
-// a chat call, then, if it fails, an embedding call; one success is enough.
-// A new model fills the uses that have no model. While there is one, it is tried to know which: vectorization alone when it
-// refuses to chat and can vectorize, analysis and chat in every other case (a slow model is never taken for an embedding
-// model).
-// Changes are made one at a time (a lock around load, change, save) so two requests never overwrite each other. The
-// connection test and the list, which can take seconds, are made outside the lock.
+// The use cases of the settings pages: connect a provider, keep models from its list, remove them, replace its key or delete
+// it, and choose the model for analyzing books, the one for chatting and, optionally, the one for vectorization.
+// Connecting asks the provider for its list, which proves that the address and the key work. A provider with no list is
+// saved too: a model is then typed, and tried with a chat call, then, if it fails, an embedding call.
+// A kept model fills the uses that have no model. One for vectorization is tried first; one of unknown kind is tried to
+// know which: vectorization alone when it refuses to chat and can vectorize, analysis and chat in every other case (a slow
+// model is never taken for an embedding model).
+// Changes are made one at a time (a lock around load, change, save) so two requests never overwrite each other. The calls
+// to the provider, which can take seconds, are made outside the lock.
 // A key is only ever returned by the Get...ProviderAsync methods, for the server to call the model.
 // The list of a provider is remembered in memory for a quarter of an hour, so that searching it asks the provider once.
 public sealed class LlmSettingsService(
-    ILlmSettingsRepository repository, ILlmConnectionTester tester, IModelCatalog catalog, PendingProviderStore pending, TimeProvider? clock = null)
+    ILlmSettingsRepository repository, ILlmConnectionTester tester, IModelCatalog catalog, TimeProvider? clock = null)
     : IDisposable
 {
     public static readonly TimeSpan ListLifetime = TimeSpan.FromMinutes(15);
@@ -248,7 +246,7 @@ public sealed class LlmSettingsService(
         return new ReplaceKeyResult([], null, null);
     }
 
-    // The way for a provider with no list of models: the model is typed, tested with a real call, then saved.
+    // A provider and one of its models at once, the model tested with a real call (the evaluation tool).
     public async Task<AddProviderResult> AddAsync(LlmProviderDraft draft, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(draft);
@@ -277,105 +275,6 @@ public sealed class LlmSettingsService(
 
         return await SaveAsync(normalized, provider, onlyVectorizes, cancellationToken).ConfigureAwait(false);
     }
-
-    // Step 1: asks the provider for its models and keeps the draft. Nothing is saved.
-    public async Task<FetchModelsResult> FetchModelsAsync(LlmProviderDraft draft, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        var normalized = draft.Normalized();
-
-        var errors = Validate(normalized, await repository.LoadAsync(cancellationToken).ConfigureAwait(false), includeModel: false);
-        if (errors.Count > 0)
-        {
-            return new FetchModelsResult(null, errors, null, null);
-        }
-
-        var list = await catalog.ListAsync(normalized.BaseUrl!, normalized.ApiKey!, cancellationToken).ConfigureAwait(false);
-        if (list.Success)
-        {
-            var models = list.Models.Select(model => model.Id).Order(StringComparer.OrdinalIgnoreCase).ToList();
-            return new FetchModelsResult(pending.Add(normalized.Name!, normalized.BaseUrl!, normalized.ApiKey!, models), [], null, null);
-        }
-
-        if (list.Failure == ConnectionFailure.NoModelList)
-        {
-            // No list: the draft is kept with no model, and the user types one (the connection test runs when saving).
-            return new FetchModelsResult(pending.Add(normalized.Name!, normalized.BaseUrl!, normalized.ApiKey!, []), [], null, null);
-        }
-
-        return new FetchModelsResult(null, [], list.Failure, list.HttpStatus);
-    }
-
-    // The draft for the page, without its key. Null when there is none (unknown, expired or already saved).
-    public PendingProviderView? GetPending(string? id) => pending.Get(id);
-
-    // Step 2: saves the model the user chose. Null when the draft is gone (expired, or the application restarted): the user
-    // starts again. The model must be one of those the provider offered; it is saved whatever a test would say, since the
-    // list proved the key. It is tried only when a use has no model, to know whether it can fill it.
-    // Without a list (the provider has none), the model typed by the user goes through the connection test. A refused choice
-    // keeps the draft, so the user can choose again; a saved model removes it, and the key with it.
-    public async Task<AddProviderResult?> AddFetchedAsync(string? id, string? model, CancellationToken cancellationToken)
-    {
-        if (pending.Take(id) is not var (view, apiKey))
-        {
-            return null;
-        }
-
-        var chosen = model?.Trim() ?? string.Empty;
-        AddProviderResult result;
-        if (!view.CanChooseFromList)
-        {
-            result = await AddAsync(new LlmProviderDraft(view.Name, view.BaseUrl, apiKey, chosen), cancellationToken).ConfigureAwait(false);
-        }
-        else if (!view.Models.Contains(chosen, StringComparer.Ordinal))
-        {
-            var code = chosen.Length == 0 ? LlmProviderErrors.Required : LlmProviderErrors.NotInList;
-            return new AddProviderResult(null, [new FieldError("model", code)], null);
-        }
-        else
-        {
-            var normalized = new LlmProviderDraft(view.Name, view.BaseUrl, apiKey, chosen);
-            var settings = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
-            var errors = Validate(normalized, settings);
-            if (errors.Count > 0)
-            {
-                return new AddProviderResult(null, errors, null);
-            }
-
-            var provider = new LlmProvider(Guid.NewGuid().ToString("N"), view.Name, view.BaseUrl, apiKey, chosen);
-            var onlyVectorizes = settings.HasEmptyChoice
-                && await OnlyVectorizesAsync(provider, cancellationToken).ConfigureAwait(false);
-            result = await SaveAsync(normalized, provider, onlyVectorizes, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (result.Succeeded)
-        {
-            pending.Remove(id);
-        }
-
-        return result;
-    }
-
-    // False when there is no such model. A deleted model that was chosen is unchosen; nothing is chosen in its place. Its
-    // provider goes with it, key included, when it has no other model.
-    public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken) =>
-        ChangeAsync(
-            settings =>
-            {
-                var account = settings.Models.FirstOrDefault(model => model.Id == id)?.AccountId;
-                if (account is null || !settings.RemoveModel(id))
-                {
-                    return false;
-                }
-
-                if (settings.Models.All(model => model.AccountId != account))
-                {
-                    settings.RemoveAccount(account);
-                }
-
-                return true;
-            },
-            cancellationToken);
 
     // id null: no model, which disables that use. False when there is no such model, or it cannot serve that use (a choice
     // already made is always accepted).

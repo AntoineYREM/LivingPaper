@@ -4,10 +4,10 @@ using LivingPaper.Domain;
 
 namespace LivingPaper.Evals;
 
-// Adds a language model from the terminal, with the same steps and the same checks as the Settings page: name, address and key, then
-// the models the provider offers (which proves the key), or a typed model name tested with a real call when the provider has no list.
-// The model is saved in the list of the site. Nothing is printed that was typed in the key field.
-internal sealed class ProviderAdder(ITerminal terminal, LlmSettingsService settings)
+// Adds a language model from the terminal: name, address and key, then one of the models the provider offers, or a typed name when
+// it has no list. The model is tried with a real call, then saved with its provider in the list of the site. Nothing is printed
+// that was typed in the key field.
+internal sealed class ProviderAdder(ITerminal terminal, LlmSettingsService settings, IModelCatalog catalog)
 {
     private const int ModelsShown = 40;
 
@@ -22,26 +22,28 @@ internal sealed class ProviderAdder(ITerminal terminal, LlmSettingsService setti
             return false;
         }
 
-        var fetched = await settings.FetchModelsAsync(new LlmProviderDraft(name, baseUrl, key, null), cancellationToken).ConfigureAwait(false);
-        if (fetched.Pending is not { } pending)
+        var draft = new LlmProviderDraft(name, baseUrl, key, null).Normalized();
+        var errors = LlmProviderValidator.Validate(draft, [], includeModel: false);
+        if (errors.Count > 0)
         {
-            Explain(fetched.Errors, fetched.Failure, fetched.HttpStatus);
+            Explain(errors, null, null);
             return false;
         }
 
-        var model = AskModel(pending);
+        var list = await catalog.ListAsync(draft.BaseUrl!, draft.ApiKey!, cancellationToken).ConfigureAwait(false);
+        if (list.Failure is { } failure && failure != ConnectionFailure.NoModelList)
+        {
+            Explain([], failure, list.HttpStatus);
+            return false;
+        }
+
+        var model = AskModel([.. list.Models.Select(candidate => candidate.Id).Order(StringComparer.OrdinalIgnoreCase)]);
         if (model is null)
         {
             return false;
         }
 
-        var added = await settings.AddFetchedAsync(pending.Id, model, cancellationToken).ConfigureAwait(false);
-        if (added is null)
-        {
-            terminal.WriteLine("The draft expired: start again.");
-            return false;
-        }
-
+        var added = await settings.AddAsync(draft with { Model = model }, cancellationToken).ConfigureAwait(false);
         if (added.Succeeded)
         {
             terminal.WriteLine($"Added {added.Added!.Name}. It is now in the list of the Settings page too.");
@@ -52,29 +54,29 @@ internal sealed class ProviderAdder(ITerminal terminal, LlmSettingsService setti
         return false;
     }
 
-    private string? AskModel(PendingProviderView pending)
+    private string? AskModel(IReadOnlyList<string> models)
     {
-        if (!pending.CanChooseFromList)
+        if (models.Count == 0)
         {
             return terminal.ReadLine("This provider has no list of models. Model name: ");
         }
 
         terminal.WriteLine("Models offered:");
-        for (var index = 0; index < Math.Min(ModelsShown, pending.Models.Count); index++)
+        for (var index = 0; index < Math.Min(ModelsShown, models.Count); index++)
         {
-            terminal.WriteLine($"  {index + 1}) {pending.Models[index]}");
+            terminal.WriteLine($"  {index + 1}) {models[index]}");
         }
 
-        if (pending.Models.Count > ModelsShown)
+        if (models.Count > ModelsShown)
         {
-            terminal.WriteLine($"  ... and {pending.Models.Count - ModelsShown} more: type the exact name.");
+            terminal.WriteLine($"  ... and {models.Count - ModelsShown} more: type the exact name.");
         }
 
         var answer = terminal.ReadLine("Model (number or name): ")?.Trim();
         return answer is not null
             && int.TryParse(answer, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-            && number >= 1 && number <= Math.Min(ModelsShown, pending.Models.Count)
-                ? pending.Models[number - 1]
+            && number >= 1 && number <= Math.Min(ModelsShown, models.Count)
+                ? models[number - 1]
                 : answer;
     }
 

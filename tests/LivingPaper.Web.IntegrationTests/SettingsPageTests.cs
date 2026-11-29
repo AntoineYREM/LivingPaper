@@ -8,9 +8,9 @@ using Shouldly;
 
 namespace LivingPaper.Web.IntegrationTests;
 
-// The /Settings page (PAPER-5), on the real application with a language model that never leaves the process: the user adds
-// and deletes language models and chooses which one analyzes books and which one chats. The key is typed in the page and
-// must never come back in it.
+// The /settings page (PAPER-111), on the real application with a provider that never leaves the process: which model does
+// what, the providers and their kept models, connecting a provider, replacing its key and deleting it. It works with no
+// script. A key is typed in the page and must never come back in it.
 public partial class SettingsPageTests
 {
     private const string Key = "sk-page-secret-key-24680";
@@ -20,790 +20,492 @@ public partial class SettingsPageTests
     [GeneratedRegex(@"name=""__RequestVerificationToken""[^>]*value=""([^""]+)""")]
     private static partial Regex AntiforgeryToken();
 
-    // Plays the provider: answers "pong", or fails the way the test asks. Never a real call.
-    private sealed class ScriptedChatModelFactory : IChatModelFactory
+    private sealed class Catalog : IModelCatalog
     {
-        public Exception? Failure { get; set; }
+        public ModelListResult Answer { get; set; } = ModelListResult.Found(
+        [
+            new CatalogModel("vendor/big") { Label = "Vendor: Big", Kind = ModelKind.Chat, Context = 128_000, InputPrice = 1m, OutputPrice = 2m },
+            new CatalogModel("vendor/small") { Kind = ModelKind.Chat, Context = 16_000 },
+            new CatalogModel("baai/bge-m3") { Kind = ModelKind.Embedding, Context = 8_194 },
+        ]);
 
-        public IChatModel Create(LlmProvider provider, bool retryPassingFailures = true) => new ScriptedModel(this);
+        public List<(string BaseUrl, string ApiKey)> Asked { get; } = [];
 
-        private sealed class ScriptedModel(ScriptedChatModelFactory owner) : IChatModel
+        public Task<ModelListResult> ListAsync(string baseUrl, string apiKey, CancellationToken cancellationToken)
         {
-            public IAsyncEnumerable<string> StreamReplyAsync(IReadOnlyList<ChatMessage> chatMessages, ChatUsageMeter? usage, CancellationToken cancellationToken) =>
-                throw new NotSupportedException();
-
-            public Task<string> CompleteAsync(IReadOnlyList<ChatMessage> chatMessages, ChatUsageMeter? usage, CancellationToken cancellationToken) =>
-                owner.Failure is { } failure ? Task.FromException<string>(failure) : Task.FromResult("pong");
+            Asked.Add((baseUrl, apiKey));
+            return Task.FromResult(Answer);
         }
     }
 
-    // Plays the provider's list of models: the models it offers, or the failure the test asks for. Never a real call.
-    private sealed class ScriptedModelCatalog : IModelCatalog
+    // By default it vectorizes; Refusal makes it answer an HTTP error instead.
+    private sealed class Embeddings : IEmbeddingModelFactory
     {
-        public IReadOnlyList<string> Models { get; set; } = ["gpt-5", "gpt-5-nano", "llama3.1"];
+        public int? Refusal { get; set; }
 
-        public ConnectionFailure? Failure { get; set; }
+        public IEmbeddingModel Create(LlmProvider provider, bool retryPassingFailures = true) => new Model(this);
 
-        public int? Status { get; set; }
-
-        public Task<ModelListResult> ListAsync(string baseUrl, string apiKey, CancellationToken cancellationToken) =>
-            Task.FromResult(Failure is { } failure ? ModelListResult.Failed(failure, Status) : ModelListResult.Found(Models));
-    }
-
-    // Plays the embedding side of a provider: by default it cannot vectorize, as a chat model; the models named in
-    // Vectorizing can. Never a real call.
-    private sealed class ScriptedEmbeddingModelFactory : IEmbeddingModelFactory
-    {
-        public HashSet<string> Vectorizing { get; } = [];
-
-        public List<string> Tried { get; } = [];
-
-        // The HTTP status of the models that cannot vectorize.
-        public int Refusal { get; set; } = 400;
-
-        public IEmbeddingModel Create(LlmProvider provider, bool retryPassingFailures = true) => new ScriptedModel(this, provider.Model);
-
-        private sealed class ScriptedModel(ScriptedEmbeddingModelFactory owner, string model) : IEmbeddingModel
+        private sealed class Model(Embeddings owner) : IEmbeddingModel
         {
-            public Task<IReadOnlyList<float[]>> EmbedAsync(IReadOnlyList<string> texts, ChatUsageMeter? usage, CancellationToken cancellationToken)
-            {
-                owner.Tried.Add(model);
-                return owner.Vectorizing.Contains(model)
-                    ? Task.FromResult<IReadOnlyList<float[]>>([.. texts.Select(text => new float[] { text.Length, 1f })])
-                    : Task.FromException<IReadOnlyList<float[]>>(new ChatProviderException(ChatFailureKind.Http, "no vectors", owner.Refusal));
-            }
+            public Task<IReadOnlyList<float[]>> EmbedAsync(IReadOnlyList<string> texts, ChatUsageMeter? usage, CancellationToken cancellationToken) =>
+                owner.Refusal is { } status
+                    ? Task.FromException<IReadOnlyList<float[]>>(new ChatProviderException(ChatFailureKind.Http, "no vectors", status))
+                    : Task.FromResult<IReadOnlyList<float[]>>([.. texts.Select(text => new float[] { text.Length, 1f })]);
         }
     }
 
-    private static LivingPaperFactory NewFactory(
-        ScriptedChatModelFactory models, ScriptedModelCatalog? catalog = null, ScriptedEmbeddingModelFactory? embeddings = null) =>
-        LivingPaperFactory.With(configureServices: services =>
+    private static LivingPaperFactory NewFactory(Catalog? catalog = null, Embeddings? embeddings = null, string? dataDirectory = null) =>
+        LivingPaperFactory.With(dataDirectory, services =>
         {
-            services.AddSingleton<IChatModelFactory>(models);
-            services.AddSingleton<IModelCatalog>(catalog ?? new ScriptedModelCatalog());
-            services.AddSingleton<IEmbeddingModelFactory>(embeddings ?? new ScriptedEmbeddingModelFactory());
+            services.AddSingleton<IChatModelFactory>(new PongChatModelFactory());
+            services.AddSingleton<IModelCatalog>(catalog ?? new Catalog());
+            services.AddSingleton<IEmbeddingModelFactory>(embeddings ?? new Embeddings());
         });
 
     private static HttpClient NewClient(LivingPaperFactory factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
 
-    private static async Task<string> GetAsync(HttpClient client, string path = "/settings", string? acceptLanguage = null)
+    private static LlmSettingsService Settings(LivingPaperFactory factory) => factory.Services.GetRequiredService<LlmSettingsService>();
+
+    private static async Task<string> GetAsync(HttpClient client, string path = "/settings", string? language = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        if (acceptLanguage is not null)
+        if (language is not null)
         {
-            request.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
+            request.Headers.TryAddWithoutValidation("Accept-Language", language);
         }
 
         using var response = await client.SendAsync(request, Token);
-        return await response.Content.ReadAsStringAsync(Token);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
     }
 
-    // Everything the settings show, one tab after the other (PAPER-103). The tab the page opens on comes first: it is the
-    // one that holds the short message of what was just done.
-    private static async Task<string> WholeAsync(HttpClient client, string? acceptLanguage = null) => string.Concat(
-        await GetAsync(client, "/settings", acceptLanguage),
-        await GetAsync(client, "/settings?tab=choose", acceptLanguage),
-        await GetAsync(client, "/settings?tab=models", acceptLanguage),
-        await GetAsync(client, "/settings?tab=add", acceptLanguage));
-
-    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string handler, Dictionary<string, string> form, bool withToken = true, string? acceptLanguage = null)
+    private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string handler, Dictionary<string, string> form, bool withToken = true, string? language = null)
     {
         if (withToken)
         {
-            form["__RequestVerificationToken"] = AntiforgeryToken().Match(await GetAsync(client, "/settings?tab=add")).Groups[1].Value;
+            using var page = await client.GetAsync("/settings?add=openrouter", Token);
+            form["__RequestVerificationToken"] = AntiforgeryToken().Match(await page.Content.ReadAsStringAsync(Token)).Groups[1].Value;
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/settings?handler=" + handler) { Content = new FormUrlEncodedContent(form) };
-        if (acceptLanguage is not null)
+        if (language is not null)
         {
-            request.Headers.TryAddWithoutValidation("Accept-Language", acceptLanguage);
+            request.Headers.TryAddWithoutValidation("Accept-Language", language);
         }
 
         return await client.SendAsync(request, Token);
     }
 
-    // The first step of adding a model: the name, the address and the key.
-    private static Dictionary<string, string> NewProvider(string name = "OpenAI", string baseUrl = "https://api.openai.com/v1", string key = Key) =>
-        new() { ["name"] = name, ["baseUrl"] = baseUrl, ["apiKey"] = key };
+    private static async Task<string> BodyAsync(HttpResponseMessage response) =>
+        WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
 
-    // The identifier of the draft, in the address the first step goes back to: /settings?draft=...
-    private static string DraftOf(HttpResponseMessage response) =>
-        Regex.Match(response.Headers.Location!.OriginalString, "draft=([0-9a-f]+)").Groups[1].Value;
+    private static Dictionary<string, string> Preset(string preset = "openrouter", string key = Key) => new() { ["preset"] = preset, ["apiKey"] = key };
 
-    // Both steps: get the models, then save the chosen one. Returns what the settings show after that.
-    private static async Task<string> AddAsync(HttpClient client, string name = "OpenAI", string model = "gpt-5-nano", string baseUrl = "https://api.openai.com/v1", string key = Key)
+    // A provider connected and the given models of its list kept. Returns the id of the provider.
+    private static async Task<string> ConnectAsync(LivingPaperFactory factory, string name = "OpenRouter", params string[] kept)
     {
-        using var fetched = await PostAsync(client, "Models", NewProvider(name, baseUrl, key));
-        fetched.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        using var saved = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = model });
-        saved.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        return await WholeAsync(client);
+        var id = (await Settings(factory).ConnectAsync(new LlmProviderDraft(name, "https://openrouter.ai/api/v1", Key, null), Token)).Provider!.Id;
+        foreach (var model in kept)
+        {
+            (await Settings(factory).KeepAsync(id, model, Token))!.Succeeded.ShouldBeTrue();
+        }
+
+        return id;
     }
 
-    private static string Decoded(string html) => WebUtility.HtmlDecode(html);
+    private static async Task<string> IdOfAsync(LivingPaperFactory factory, string model) =>
+        (await Settings(factory).GetAsync(Token)).Providers.Single(provider => provider.Model == model).Id;
 
-    // ---- The page ----
+    // The row of a use in "Who does what".
+    private static string Role(string html, string use) =>
+        Regex.Match(html, $@"<li class=""role"" data-use=""{use}"">.*?</details>\s*</li>", RegexOptions.Singleline).Value;
 
-    [Fact]
-    public async Task ThePage_IsBuiltWithTheSharedLayout_AndHasASingleMainTitle()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        using var response = await client.GetAsync("/settings", Token);
-        var html = await response.Content.ReadAsStringAsync(Token);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("<main id=\"main\"");
-        Regex.Count(html, @"<h1\b").ShouldBe(1);
-        html.ShouldContain("<title>Settings");
-    }
+    // ---- The first launch ----
 
     [Fact]
-    public async Task WithNoModel_ThePageSaysAnalysisAndChatAreOff_AndOffersTheForm()
+    public async Task WithNoProvider_ThePageProposesToConnectOne_AndNothingElse()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        var html = Decoded(await WholeAsync(client));
-
-        html.ShouldContain("No language model is saved yet");
-        html.ShouldContain("Analysis is off");
-        html.ShouldContain("Chat is off");
-        html.ShouldContain("name=\"name\"");
-        html.ShouldContain("name=\"baseUrl\"");
-        html.ShouldContain("name=\"apiKey\"");
-        html.ShouldContain("Get the models");
-        html.ShouldNotContain("name=\"model\""); // The model is chosen in the second step, from the list of the provider.
-        html.ShouldContain("type=\"password\"");
-    }
-
-    [Fact]
-    public async Task EveryFormFieldHasAVisibleLabel_AndTheKeyFieldIsNotAutofilled()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
 
         var html = await GetAsync(client);
 
-        foreach (var field in new[] { "llm-name", "llm-base-url", "llm-api-key" })
+        Regex.Count(html, @"<h1\b").ShouldBe(1);
+        html.ShouldContain("Connect a provider, keep the models you like, then say which one does what.");
+        foreach (var preset in new[] { "openrouter", "openai", "ollama", "other" })
         {
-            html.ShouldContain($"for=\"{field}\"");
-            html.ShouldContain($"id=\"{field}\"");
+            html.ShouldContain($"href=\"/settings?add={preset}#add-provider\"");
         }
 
-        Regex.IsMatch(html, @"<input[^>]*type=""password""[^>]*autocomplete=""(off|new-password)""").ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task TheWaitForTheListOfModels_IsAnnounced()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        (await GetAsync(client)).ShouldContain("takes a few seconds");
-    }
-
-    [Fact]
-    public async Task TheSecondStep_OffersTheModelsOfTheProviderInAListbox_WithALabel_AndNeverTheKey()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        using var fetched = await PostAsync(client, "Models", NewProvider());
-
-        fetched.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        fetched.Headers.Location!.OriginalString.ShouldStartWith("/settings?draft=");
-        var html = Decoded(await GetAsync(client, fetched.Headers.Location.OriginalString.Split('#')[0]));
-
-        html.ShouldContain("The key works");
-        html.ShouldContain("for=\"llm-model\"");
-        Regex.IsMatch(html, @"<select[^>]*id=""llm-model""[^>]*name=""model""[^>]*size=""3""[^>]*required").ShouldBeTrue();
-        Regex.Matches(html, @"<option value=""([^""]+)"">").Select(match => match.Groups[1].Value).ShouldBe(["gpt-5", "gpt-5-nano", "llama3.1"]);
-        html.ShouldContain("value=\"" + DraftOf(fetched) + "\"");
-        html.ShouldContain("https://api.openai.com/v1");
-        html.ShouldNotContain(Key);
-        Regex.IsMatch(html, @"<input[^>]*name=""apiKey""").ShouldBeFalse("the key is not asked twice");
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse("nothing is saved before the user chooses");
-    }
-
-    [Fact]
-    public async Task TheSecondStep_AModelOutsideTheList_IsRefused_AndTheUserCanChooseAgain()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        using var fetched = await PostAsync(client, "Models", NewProvider());
-
-        using var response = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = "invented" });
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("Error: this model is not in the list.");
-        html.ShouldContain("<option value=\"gpt-5\">");
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task AnExpiredOrUnknownDraft_SaysSo_AndOffersTheFirstStepAgain()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        var onGet = Decoded(await GetAsync(client, "/settings?draft=0123456789abcdef0123456789abcdef"));
-        using var onPost = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = "0123456789abcdef0123456789abcdef", ["model"] = "gpt-5" });
-        var afterPost = Decoded(await onPost.Content.ReadAsStringAsync(Token));
-
-        onGet.ShouldContain("This draft is no longer available");
-        onGet.ShouldContain("Get the models");
-        afterPost.ShouldContain("This draft is no longer available");
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task WhenTheProviderHasNoList_TheUserTypesTheModel_ItIsTestedWithARealCall_ThenSaved()
-    {
-        var chat = new ScriptedChatModelFactory();
-        using var factory = NewFactory(chat, new ScriptedModelCatalog { Failure = ConnectionFailure.NoModelList, Status = 404 });
-        using var client = NewClient(factory);
-        using var fetched = await PostAsync(client, "Models", NewProvider(name: "Local", baseUrl: "http://localhost:8080/v1", key: string.Empty));
-        var page = Decoded(await GetAsync(client, fetched.Headers.Location!.OriginalString.Split('#')[0]));
-
-        page.ShouldContain("does not offer a list of its models");
-        Regex.IsMatch(page, @"<input[^>]*id=""llm-model""[^>]*type=""text""").ShouldBeTrue();
-        page.ShouldContain("up to two minutes");
-
-        using var saved = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = "my-model" });
-        saved.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        Decoded(await WholeAsync(client)).ShouldContain("my-model");
+        html.ShouldNotContain("add=claude");
+        html.ShouldNotContain("Who does what");
+        html.ShouldContain("id=\"add-key\"");
+        html.ShouldContain("type=\"password\"");
+        html.ShouldNotContain("id=\"add-url\""); // The address of a known provider is not asked.
+        html.ShouldNotContain("id=\"add-name\"");
+        html.ShouldNotContain("class=\"tabs\"");
     }
 
     [Theory]
-    [InlineData(ChatFailureKind.Http, 404, "The provider does not know this model (HTTP 404)")]
-    [InlineData(ChatFailureKind.Http, 401, "The key was refused (HTTP 401)")]
-    [InlineData(ChatFailureKind.Unreachable, null, "Nothing answered at this address")]
-    [InlineData(ChatFailureKind.InvalidResponse, null, "The provider answered, but not with a usable reply")]
-    public async Task WhenTheProviderHasNoList_ARefusedConnectionTest_SavesNothing_AndKeepsTheDraft(ChatFailureKind kind, int? status, string expected)
+    [InlineData("ollama", false, true, "http://localhost:11434/v1")]
+    [InlineData("other", true, true, "")]
+    public async Task AServerOfOnesOwn_AsksForItsAddress(string preset, bool asksName, bool asksAddress, string address)
     {
-        var chat = new ScriptedChatModelFactory { Failure = new ChatProviderException(kind, "failed", status) };
-        using var factory = NewFactory(chat, new ScriptedModelCatalog { Failure = ConnectionFailure.NoModelList });
+        using var factory = NewFactory();
         using var client = NewClient(factory);
-        using var fetched = await PostAsync(client, "Models", NewProvider());
 
-        using var response = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = "typed-model" });
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
+        var html = await GetAsync(client, $"/settings?add={preset}");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain(expected);
-        html.ShouldContain("role=\"alert\"");
-        html.ShouldNotContain(Key);
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
+        html.Contains("id=\"add-name\"", StringComparison.Ordinal).ShouldBe(asksName);
+        html.Contains("id=\"add-url\"", StringComparison.Ordinal).ShouldBe(asksAddress);
+        Regex.IsMatch(html, $@"id=""add-url""[^>]*value=""{Regex.Escape(address)}""").ShouldBeTrue();
+        html.ShouldContain("API key (optional)");
+        Regex.IsMatch(html, $@"href=""/settings\?add={preset}#add-provider""[^>]*aria-current=""true""").ShouldBeTrue();
     }
 
-    [Fact]
-    public async Task EveryFormOfThePage_CarriesTheAntiforgeryToken()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        var html = await AddAsync(client);
-
-        var forms = Regex.Matches(html, @"<form\b[^>]*method=""post""[\s\S]*?</form>", RegexOptions.IgnoreCase).Select(match => match.Value).Where(form => !form.Contains("/language", StringComparison.Ordinal)).ToList();
-
-        forms.Count.ShouldBeGreaterThanOrEqualTo(3); // Get the models, delete, choose.
-        forms.ShouldAllBe(form => form.Contains("__RequestVerificationToken", StringComparison.Ordinal));
-    }
-
-    // ---- Adding a model ----
+    // ---- Connecting ----
 
     [Fact]
-    public async Task AModelAddedWhenEveryChoiceIsMade_IsSavedEncrypted_WithoutAnyTest_AndGoesBackToThePageWithANotice()
+    public async Task ConnectingAKnownProvider_NeedsItsKeyOnly_AndLeadsToItsModels()
     {
-        var models = new ScriptedChatModelFactory();
-        var embeddings = new ScriptedEmbeddingModelFactory();
-        embeddings.Vectorizing.Add("gpt-5-nano");
-        using var factory = NewFactory(models, embeddings: embeddings);
+        var catalog = new Catalog();
+        using var factory = NewFactory(catalog);
         using var client = NewClient(factory);
-        await AddAsync(client, name: "First");
-        await ChooseTheFirstModelForEverythingAsync(factory, client);
-        models.Failure = new InvalidOperationException("the chat model must not be called: the list proved the key");
-        using var fetched = await PostAsync(client, "Models", NewProvider());
 
-        using var response = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = "gpt-5-nano" });
+        using var response = await PostAsync(client, "Connect", new() { ["preset"] = "openrouter", ["apiKey"] = Key, ["baseUrl"] = "https://elsewhere.example/v1" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        response.Headers.Location?.OriginalString.ShouldStartWith("/settings");
-        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString) + await GetAsync(client, "/settings?tab=models"));
-        html.ShouldContain("OpenAI was added");
-        html.ShouldContain("https://api.openai.com/v1");
-        html.ShouldContain("gpt-5-nano");
-        html.ShouldContain("Saved, encrypted");
-        var settingsFile = await File.ReadAllTextAsync(Path.Combine(factory.DataDirectory, "settings.json"), Token);
-        settingsFile.ShouldNotContain(Key);
+        var account = (await Settings(factory).GetAsync(Token)).Accounts.ShouldHaveSingleItem();
+        (account.Name, account.BaseUrl).ShouldBe(("OpenRouter", "https://openrouter.ai/api/v1")); // Never the address of the form.
+        response.Headers.Location!.OriginalString.ShouldBe($"/settings/providers/{account.Id}");
+        catalog.Asked.ShouldHaveSingleItem().ShouldBe(("https://openrouter.ai/api/v1", Key));
+        (await GetAsync(client)).ShouldNotContain(Key);
     }
 
     [Fact]
-    public async Task TheFirstModel_IsChosenForAnalysisAndChat_AndThePageSaysSo()
+    public async Task ASecondProviderOfTheSameKind_GetsItsOwnName()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
+        await ConnectAsync(factory);
 
-        var html = Decoded(await AddAsync(client));
-
-        html.ShouldContain("For analysis");
-        html.ShouldContain("For chat");
-        html.ShouldNotContain("Analysis is off");
-        html.ShouldNotContain("Chat is off");
-    }
-
-    private static async Task ChooseTheFirstModelForEverythingAsync(LivingPaperFactory factory, HttpClient client)
-    {
-        var id = (await factory.Services.GetRequiredService<LlmSettingsService>().GetAsync(Token)).Providers[0].Id;
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = id, ["chat"] = id, ["embedding"] = id });
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    }
-
-    [Fact]
-    public async Task TheSecondStep_SaysThatTheModelIsTried_OnlyWhileAChoiceIsEmpty()
-    {
-        var embeddings = new ScriptedEmbeddingModelFactory();
-        embeddings.Vectorizing.Add("gpt-5-nano");
-        using var factory = NewFactory(new ScriptedChatModelFactory(), embeddings: embeddings);
-        using var client = NewClient(factory);
-        using var first = await PostAsync(client, "Models", NewProvider());
-        var firstStep = Decoded(await GetAsync(client, first.Headers.Location!.OriginalString.Split('#')[0]));
-        await AddAsync(client, name: "Saved");
-        await ChooseTheFirstModelForEverythingAsync(factory, client);
-        using var second = await PostAsync(client, "Models", NewProvider(name: "Next"));
-        var secondStep = Decoded(await GetAsync(client, second.Headers.Location!.OriginalString.Split('#')[0]));
-
-        firstStep.ShouldContain("The model is tried once");
-        firstStep.ShouldNotContain("The model is not tested again");
-        secondStep.ShouldContain("The model is not tested again");
-        secondStep.ShouldNotContain("The model is tried once");
-    }
-
-    [Fact]
-    public async Task AModelAddedLater_FillsTheEmptyChoices_ItCanDo()
-    {
-        var chat = new ScriptedChatModelFactory { Failure = new ChatProviderException(ChatFailureKind.Http, "does not support chat", 400) };
-        var embeddings = new ScriptedEmbeddingModelFactory();
-        embeddings.Vectorizing.Add("bge-m3");
-        using var factory = NewFactory(chat, new ScriptedModelCatalog { Models = ["bge-m3", "llama3.1"] }, embeddings);
-        using var client = NewClient(factory);
-        await AddAsync(client, name: "BGE", model: "bge-m3");
-        chat.Failure = null;
-
-        var html = Decoded(await AddAsync(client, name: "Llama", model: "llama3.1"));
-
-        html.ShouldNotContain("Analysis is off");
-        html.ShouldNotContain("Chat is off");
-        var service = factory.Services.GetRequiredService<LlmSettingsService>();
-        var view = await service.GetAsync(Token);
-        var llama = view.Providers.Single(provider => provider.Name == "Llama").Id;
-        view.AnalysisProviderId.ShouldBe(llama);
-        view.ChatProviderId.ShouldBe(llama);
-        view.EmbeddingProviderId.ShouldBe(view.Providers.Single(provider => provider.Name == "BGE").Id);
-    }
-
-    [Fact]
-    public async Task AFirstModelThatCannotChatButVectorizes_IsChosenForVectorizationAlone()
-    {
-        var chat = new ScriptedChatModelFactory { Failure = new ChatProviderException(ChatFailureKind.Http, "does not support chat", 400) };
-        var embeddings = new ScriptedEmbeddingModelFactory();
-        embeddings.Vectorizing.Add("bge-m3");
-        using var factory = NewFactory(chat, new ScriptedModelCatalog { Models = ["bge-m3"] }, embeddings);
-        using var client = NewClient(factory);
-
-        var html = Decoded(await AddAsync(client, name: "BGE", model: "bge-m3"));
-
-        html.ShouldContain("<span class=\"tag\">For vectorization</span>");
-        html.ShouldNotContain("For chat");
-        html.ShouldNotContain("For analysis");
-        html.ShouldContain("Analysis is off");
-        html.ShouldContain("Chat is off");
-    }
-
-    [Fact]
-    public async Task WhenTheProviderHasNoList_AModelThatOnlyVectorizes_IsAccepted()
-    {
-        var chat = new ScriptedChatModelFactory { Failure = new ChatProviderException(ChatFailureKind.Http, "does not support chat", 400) };
-        var embeddings = new ScriptedEmbeddingModelFactory();
-        embeddings.Vectorizing.Add("typed-embedder");
-        using var factory = NewFactory(chat, new ScriptedModelCatalog { Failure = ConnectionFailure.NoModelList }, embeddings);
-        using var client = NewClient(factory);
-
-        var html = Decoded(await AddAsync(client, name: "Local", model: "typed-embedder"));
-
-        html.ShouldContain("typed-embedder");
-        html.ShouldContain("<span class=\"tag\">For vectorization</span>");
-    }
-
-    // ---- The model for vectorization ----
-
-    private static async Task<(string Chat, string Embedder)> AddAChatModelAndAnEmbedderAsync(LivingPaperFactory factory, HttpClient client)
-    {
-        await AddAsync(client, "OpenAI");
-        await AddAsync(client, "BGE", "llama3.1");
-        var providers = (await factory.Services.GetRequiredService<LlmSettingsService>().GetAsync(Token)).Providers;
-        return (providers.Single(provider => provider.Name == "OpenAI").Id, providers.Single(provider => provider.Name == "BGE").Id);
-    }
-
-    [Fact]
-    public async Task TheModelForVectorization_IsNoneByDefault_AndHasALabelAndAHelpText()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        var html = Decoded(await AddAsync(client));
-
-        html.ShouldContain("for=\"llm-embedding\"");
-        Regex.IsMatch(html, @"<select[^>]*id=""llm-embedding""[^>]*name=""embedding""[^>]*aria-describedby=""llm-embedding-hint""").ShouldBeTrue();
-        Regex.IsMatch(html, @"<select[^>]*id=""llm-embedding""[\s\S]*?<option value="""" selected=""selected"">None</option>").ShouldBeTrue();
-        html.ShouldContain("An embedding model cannot analyze books or chat");
-    }
-
-    [Fact]
-    public async Task ChoosingAModelForVectorization_TriesIt_ThenSavesIt_AndSaysSo()
-    {
-        var embeddings = new ScriptedEmbeddingModelFactory();
-        embeddings.Vectorizing.Add("llama3.1");
-        using var factory = NewFactory(new ScriptedChatModelFactory(), embeddings: embeddings);
-        using var client = NewClient(factory);
-        var (chat, embedder) = await AddAChatModelAndAnEmbedderAsync(factory, client);
-
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = chat, ["chat"] = chat, ["embedding"] = embedder });
+        using var response = await PostAsync(client, "Connect", Preset());
 
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString) + await GetAsync(client, "/settings?tab=models"));
-        html.ShouldContain("<span class=\"tag\">For vectorization</span>");
-        embeddings.Tried.ShouldBe(["llama3.1"]);
-        (await factory.Services.GetRequiredService<LlmSettingsService>().GetAsync(Token)).EmbeddingProviderId.ShouldBe(embedder);
-    }
-
-    [Fact]
-    public async Task AModelThatCannotVectorize_IsRefused_ButTheOtherChoicesAreSaved()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        var (chat, other) = await AddAChatModelAndAnEmbedderAsync(factory, client);
-
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = string.Empty, ["chat"] = other, ["embedding"] = chat });
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("role=\"alert\"");
-        html.ShouldContain("OpenAI was not chosen for vectorization");
-        html.ShouldContain("cannot turn text into vectors (HTTP 400)");
-        html.ShouldContain("The other choices were saved");
-        html.ShouldNotContain(Key);
-        var settings = await factory.Services.GetRequiredService<LlmSettingsService>().GetAsync(Token);
-        settings.AnalysisProviderId.ShouldBeNull();
-        settings.ChatProviderId.ShouldBe(other);
-        settings.EmbeddingProviderId.ShouldBeNull();
+        (await Settings(factory).GetAsync(Token)).Accounts.Select(account => account.Name).ShouldBe(["OpenRouter", "OpenRouter 2"]);
     }
 
     [Theory]
-    [InlineData(404, "cannot turn text into vectors (HTTP 404)")]
-    [InlineData(501, "cannot turn text into vectors (HTTP 501)")] // What Ollama answers for a chat model.
-    [InlineData(401, "The key was refused (HTTP 401)")]
-    [InlineData(429, "The provider reported an error (HTTP 429)")]
-    [InlineData(503, "The provider reported an error (HTTP 503)")]
-    public async Task TheRefusalOfAModelForVectorization_SaysWhatToFix(int status, string expected)
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory(), embeddings: new ScriptedEmbeddingModelFactory { Refusal = status });
-        using var client = NewClient(factory);
-        var (chat, other) = await AddAChatModelAndAnEmbedderAsync(factory, client);
-
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = chat, ["chat"] = chat, ["embedding"] = other });
-
-        Decoded(await response.Content.ReadAsStringAsync(Token)).ShouldContain(expected);
-    }
-
-    [Fact]
-    public async Task ChoosingAnUnknownModelForVectorization_IsRefused_AndChangesNothing()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        await AddAsync(client);
-        var service = factory.Services.GetRequiredService<LlmSettingsService>();
-        var before = await service.GetAsync(Token);
-
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = string.Empty, ["chat"] = string.Empty, ["embedding"] = "nope" });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await service.GetAsync(Token)).ChatProviderId.ShouldBe(before.ChatProviderId);
-    }
-
-    [Fact]
-    public async Task TheKey_NeverComesBackInThePage_NotAfterAnAdd_NotInTheList_NotInAnError()
-    {
-        var models = new ScriptedChatModelFactory();
-        using var factory = NewFactory(models);
-        using var client = NewClient(factory);
-
-        var catalog = new ScriptedModelCatalog();
-        using var withCatalog = NewFactory(models, catalog);
-        using var catalogClient = NewClient(withCatalog);
-
-        var afterAdd = await AddAsync(catalogClient);
-        catalog.Failure = ConnectionFailure.KeyRefused;
-        catalog.Status = 401;
-        using var failed = await PostAsync(catalogClient, "Models", NewProvider(name: "Other"));
-        var afterFailure = await failed.Content.ReadAsStringAsync(Token);
-        using var invalid = await PostAsync(catalogClient, "Models", NewProvider(name: string.Empty));
-        var afterInvalid = await invalid.Content.ReadAsStringAsync(Token);
-        catalog.Failure = null;
-        using var fetched = await PostAsync(catalogClient, "Models", NewProvider(name: "Third"));
-        var secondStep = await GetAsync(catalogClient, fetched.Headers.Location!.OriginalString.Split('#')[0]);
-
-        afterAdd.ShouldNotContain(Key);
-        afterFailure.ShouldNotContain(Key);
-        afterInvalid.ShouldNotContain(Key);
-        secondStep.ShouldNotContain(Key);
-        (await WholeAsync(catalogClient)).ShouldNotContain(Key);
-        (await WholeAsync(client)).ShouldNotContain(Key);
-    }
-
-    [Fact]
-    public async Task AnInvalidForm_IsShownAgainWithWhatWasTyped_ExceptTheKey_AndErrorsBesideTheirFields()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        using var response = await PostAsync(client, "Models", NewProvider(name: string.Empty, baseUrl: "ftp://files.example.com"));
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        html.ShouldContain("value=\"ftp://files.example.com\"");
-        html.ShouldContain("Error: this field is required.");
-        html.ShouldContain("Error: the address must start with http:// or https://.");
-        Regex.Count(html, "aria-invalid=\"true\"").ShouldBe(2);
-        Regex.IsMatch(html, @"<input[^>]*id=""llm-name""[^>]*aria-describedby=""[^""]*llm-name-error").ShouldBeTrue();
-        Regex.IsMatch(html, @"<input[^>]*type=""password""[^>]*value=").ShouldBeFalse("the key is never sent back");
-        html.ShouldContain("type the key again");
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task ANameAlreadyUsed_IsRefusedBesideTheNameField()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        await AddAsync(client);
-
-        using var response = await PostAsync(client, "Models", NewProvider(name: " openai "));
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
-
-        html.ShouldContain("Error: another language model already has this name.");
-    }
-
-    [Theory]
-    [InlineData(ConnectionFailure.Unreachable, null, "Nothing answered at this address")]
     [InlineData(ConnectionFailure.KeyRefused, 401, "The key was refused (HTTP 401)")]
-    [InlineData(ConnectionFailure.KeyRefused, 403, "The key was refused (HTTP 403)")]
-    [InlineData(ConnectionFailure.ProviderError, 429, "The provider reported an error (HTTP 429)")]
     [InlineData(ConnectionFailure.ProviderError, 500, "The provider reported an error (HTTP 500)")]
-    public async Task AProviderThatRefusesToGiveItsModels_SavesNothing_AndSaysWhatToFix(ConnectionFailure failure, int? status, string expected)
+    [InlineData(ConnectionFailure.Unreachable, null, "Nothing answered at this address")]
+    public async Task AProviderThatDoesNotAccept_IsNotSaved_AndThePageSaysWhy_WithoutTheKey(ConnectionFailure failure, int? status, string expected)
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory(), new ScriptedModelCatalog { Failure = failure, Status = status });
+        using var factory = NewFactory(new Catalog { Answer = ModelListResult.Failed(failure, status) });
         using var client = NewClient(factory);
 
-        using var response = await PostAsync(client, "Models", NewProvider(name: "Typed name"));
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
+        using var response = await PostAsync(client, "Connect", Preset());
+        var html = await BodyAsync(response);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain(expected);
-        html.ShouldContain("role=\"alert\"");
-        html.ShouldContain("value=\"Typed name\"");
+        html.ShouldContain("The provider was not added");
         html.ShouldNotContain(Key);
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
-        (await WholeAsync(client)).ShouldNotContain("Typed name");
+        (await Settings(factory).GetAsync(Token)).Accounts.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task AnUnusablePromptsFile_IsReportedByTheConnectionTest_OfAProviderWithNoList_WithoutBeingOverwritten()
+    public async Task AnEmptyKey_IsSaidBesideItsField_ForAProviderThatNeedsOne_WithoutAskingIt()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory(), new ScriptedModelCatalog { Failure = ConnectionFailure.NoModelList });
+        var catalog = new Catalog();
+        using var factory = NewFactory(catalog);
         using var client = NewClient(factory);
-        var path = Path.Combine(factory.DataDirectory, "prompts.json");
-        await GetAsync(client); // Starts the application, which creates prompts.json.
-        await File.WriteAllTextAsync(path, "{ not json", Token);
 
-        using var fetched = await PostAsync(client, "Models", NewProvider());
-        using var response = await PostAsync(client, "Add", new Dictionary<string, string> { ["draft"] = DraftOf(fetched), ["model"] = "typed-model" });
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
+        using var response = await PostAsync(client, "Connect", Preset(key: " "));
+        var html = await BodyAsync(response);
 
-        html.ShouldContain("prompts.json");
-        html.ShouldContain("cannot be used");
-        (await File.ReadAllTextAsync(path, Token)).ShouldBe("{ not json");
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
+        Regex.IsMatch(html, @"id=""add-key""[^>]*aria-invalid=""true""").ShouldBeTrue();
+        html.ShouldContain("id=\"add-key-error\">Error: this field is required.");
+        catalog.Asked.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task APostWithoutTheAntiforgeryToken_IsRefused_AndSavesNothing()
+    public async Task WrongFields_AreShownAgainWithWhatWasTyped_ExceptTheKey()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
 
-        using var response = await PostAsync(client, "Models", NewProvider(), withToken: false);
+        using var response = await PostAsync(client, "Connect", new() { ["preset"] = "other", ["name"] = "", ["baseUrl"] = "ftp://files.example.com", ["apiKey"] = Key });
+        var html = await BodyAsync(response);
+
+        html.ShouldContain("value=\"ftp://files.example.com\"");
+        Regex.Count(html, "aria-invalid=\"true\"").ShouldBe(2);
+        html.ShouldContain("<a href=\"#add-name\">Go to the field to correct</a>");
+        html.ShouldNotContain(Key);
+    }
+
+    [Fact]
+    public async Task AnUnknownPreset_IsRefused()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+
+        using var response = await PostAsync(client, "Connect", Preset("claude"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        File.Exists(Path.Combine(factory.DataDirectory, "settings.json")).ShouldBeFalse();
     }
 
+    // ---- Who does what ----
+
     [Fact]
-    public async Task TheListOfModels_AndTheKey_NeverReachTheLogs()
+    public async Task EachUse_SaysItsModelAndProvider_WhatItNeeds_AndOffersOnlyTheModelsThatFit()
     {
-        var catalog = new ScriptedModelCatalog();
-        using var factory = NewFactory(new ScriptedChatModelFactory(), catalog);
+        using var factory = NewFactory();
         using var client = NewClient(factory);
+        await ConnectAsync(factory, "OpenRouter", "vendor/big", "vendor/small");
 
-        await AddAsync(client);
-        catalog.Failure = ConnectionFailure.KeyRefused;
-        catalog.Status = 401;
-        (await PostAsync(client, "Models", NewProvider(name: "Other"))).Dispose();
+        var html = await GetAsync(client);
 
-        factory.Logs.Entries.ShouldAllBe(entry => !entry.Message.Contains(Key, StringComparison.Ordinal));
+        var analysis = Role(html, "analysis");
+        analysis.ShouldContain("Vendor: Big");
+        analysis.ShouldContain("through OpenRouter");
+        analysis.ShouldContain("64,000 tokens");
+        analysis.ShouldNotContain("vendor/small"); // Too small to read books.
+        analysis.ShouldContain("aria-current=\"true\"");
+        Role(html, "chat").ShouldContain("vendor/small");
+        var embedding = Role(html, "embedding");
+        embedding.ShouldContain("None");
+        embedding.ShouldContain("None of the models you kept can do this.");
+        embedding.ShouldContain("?kind=embedding");
+        html.ShouldNotContain(Key);
     }
 
-    // ---- The list ----
-
     [Fact]
-    public async Task AModelWithNoKey_SaysNoKeyIsNeeded_AndAnUnreadableKeyAsksForTheModelToBeAddedAgain()
+    public async Task AUseWithNoModel_SaysItIsOff()
     {
-        var models = new ScriptedChatModelFactory();
-        using var factory = NewFactory(models);
+        using var factory = NewFactory();
         using var client = NewClient(factory);
-        var html = Decoded(await AddAsync(client, name: "Local", baseUrl: "http://localhost:11434/v1", key: string.Empty, model: "llama3.1"));
+        await ConnectAsync(factory);
 
-        html.ShouldContain("None saved");
-        html.ShouldContain("http://localhost:11434/v1");
+        var html = await GetAsync(client);
+
+        Role(html, "analysis").ShouldContain("No model: this is off");
+        Role(html, "chat").ShouldContain("No model: this is off");
+        Role(html, "embedding").ShouldNotContain("No model: this is off"); // Optional.
     }
 
     [Fact]
-    public async Task AKeyThatCannotBeReadAnyMore_IsSaid_AndThatTheModelMustBeAddedAgain()
+    public async Task ChoosingAModel_SavesIt_AndSaysSo_AndNoneTurnsTheUseOff()
     {
-        var models = new ScriptedChatModelFactory();
-        string dataDirectory;
-        using (var first = NewFactory(models))
-        {
-            dataDirectory = first.DataDirectory;
-            using var client = NewClient(first);
-            await AddAsync(client);
-
-            // The encryption keys are lost: the saved key cannot be decrypted. The first factory still owns the cleaning.
-            foreach (var file in Directory.GetFiles(Path.Combine(dataDirectory, "keys")))
-            {
-                File.Delete(file);
-            }
-
-            using var second = LivingPaperFactory.With(dataDirectory, services => services.AddSingleton<IChatModelFactory>(models));
-            using var secondClient = NewClient(second);
-            var html = Decoded(await WholeAsync(secondClient));
-
-            html.ShouldContain("The key can no longer be read");
-            html.ShouldContain("add the model again");
-            html.ShouldNotContain(Key);
-        }
-    }
-
-    // ---- Deleting a model ----
-
-    [Fact]
-    public async Task Deleting_AsksForConfirmation_WithoutScript_AndNoBrowserDialog()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
+        await ConnectAsync(factory, "OpenRouter", "vendor/big", "vendor/small");
+        var small = await IdOfAsync(factory, "vendor/small");
 
-        var html = Decoded(await AddAsync(client));
+        using var chosen = await PostAsync(client, "Select", new() { ["use"] = "chat", ["model"] = small });
+        var after = await GetAsync(client, chosen.Headers.Location!.OriginalString);
+        using var none = await PostAsync(client, "Select", new() { ["use"] = "analysis", ["model"] = "" });
+        var off = await GetAsync(client, none.Headers.Location!.OriginalString);
 
-        html.ShouldContain("<details");
-        html.ShouldContain("This deletes the model and its saved key");
-        html.ShouldContain("Confirm the deletion");
+        chosen.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        after.ShouldContain("Chat: vendor/small was chosen.");
+        off.ShouldContain("Nothing is chosen for book analysis.");
+        var view = await Settings(factory).GetAsync(Token);
+        view.ChatProviderId.ShouldBe(small);
+        view.AnalysisProviderId.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("analysis", "vendor/small")] // Too small.
+    [InlineData("chat", "unknown")]
+    [InlineData("nothing", "vendor/big")]
+    public async Task AChoiceThatCannotBe_IsRefused_AndChangesNothing(string use, string model)
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        await ConnectAsync(factory, "OpenRouter", "vendor/big", "vendor/small");
+        var before = await Settings(factory).GetAsync(Token);
+        var id = model == "unknown" ? "nope" : await IdOfAsync(factory, model);
+
+        using var response = await PostAsync(client, "Select", new() { ["use"] = use, ["model"] = id });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var view = await Settings(factory).GetAsync(Token);
+        (view.AnalysisProviderId, view.ChatProviderId).ShouldBe((before.AnalysisProviderId, before.ChatProviderId));
+    }
+
+    [Theory]
+    [InlineData(400, "cannot turn text into vectors (HTTP 400)")]
+    [InlineData(503, "The provider reported an error (HTTP 503)")]
+    public async Task AModelThatFailsItsTryForVectorization_IsNotChosen_AndItsListStaysOpen(int status, string expected)
+    {
+        var embeddings = new Embeddings();
+        using var factory = NewFactory(embeddings: embeddings);
+        using var client = NewClient(factory);
+        await ConnectAsync(factory, "OpenRouter", "baai/bge-m3");
+        var id = await IdOfAsync(factory, "baai/bge-m3");
+        await Settings(factory).SelectForEmbeddingAsync(null, Token);
+        embeddings.Refusal = status;
+
+        using var response = await PostAsync(client, "Select", new() { ["use"] = "embedding", ["model"] = id });
+        var html = await BodyAsync(response);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        html.ShouldContain("baai/bge-m3 was not chosen for vectorization");
+        html.ShouldContain(expected);
+        Role(html, "embedding").ShouldContain("<details class=\"picker\" open");
+        (await Settings(factory).GetAsync(Token)).EmbeddingProviderId.ShouldBeNull();
+    }
+
+    // ---- The providers ----
+
+    [Fact]
+    public async Task EachProvider_ShowsItsAddress_ItsKeyState_AndItsKeptModels_WithTheirUses()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var id = await ConnectAsync(factory, "OpenRouter", "vendor/big");
+
+        var html = await GetAsync(client);
+
+        html.ShouldContain("https://openrouter.ai/api/v1");
+        html.ShouldContain("Key saved, never shown again.");
+        html.ShouldContain($"href=\"/settings/providers/{id}\"");
+        html.ShouldContain("<span class=\"tag\">Book analysis</span>");
+        html.ShouldContain("<span class=\"tag\">Chat</span>");
+        html.ShouldContain("This deletes the saved key of OpenRouter and its models.");
         html.ShouldNotContain("onclick");
         html.ShouldNotContain("confirm(");
     }
 
     [Fact]
-    public async Task ConfirmingTheDeletion_RemovesTheModel_AndTurnsAnalysisAndChatOffWhenItWasChosen()
+    public async Task RemovingAKeptModel_SaysWhichUsesNeedAnotherOne()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
-        await AddAsync(client);
-        var id = (await factory.Services.GetRequiredService<LlmSettingsService>().GetAsync(Token)).Providers.Single().Id;
+        await ConnectAsync(factory, "OpenRouter", "vendor/big");
 
-        using var response = await PostAsync(client, "Delete", new Dictionary<string, string> { ["id"] = id });
-        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString));
+        using var response = await PostAsync(client, "Drop", new() { ["model"] = await IdOfAsync(factory, "vendor/big") });
+        var html = await GetAsync(client, response.Headers.Location!.OriginalString);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        html.ShouldContain("OpenAI was deleted");
-        html.ShouldContain("Analysis is off");
-        html.ShouldContain("Chat is off");
-        (await File.ReadAllTextAsync(Path.Combine(factory.DataDirectory, "settings.json"), Token)).ShouldNotContain("gpt-5-nano");
+        html.ShouldContain("Vendor: Big was removed. Choose another model for: book analysis, chat.");
+        html.ShouldContain("No model kept yet.");
     }
 
     [Fact]
-    public async Task DeletingAModelThatDoesNotExist_IsANotFound()
+    public async Task ReplacingTheKey_KeepsTheModels_AndNeverShowsIt()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        var catalog = new Catalog();
+        using var factory = NewFactory(catalog);
         using var client = NewClient(factory);
+        var id = await ConnectAsync(factory, "OpenRouter", "vendor/big");
 
-        using var response = await PostAsync(client, "Delete", new Dictionary<string, string> { ["id"] = "nope" });
+        using var response = await PostAsync(client, "Key", new() { ["id"] = id, ["apiKey"] = "sk-the-new-key" });
+        var html = await GetAsync(client, response.Headers.Location!.OriginalString);
+
+        html.ShouldContain("The key of OpenRouter was replaced.");
+        html.ShouldNotContain("sk-the-new-key");
+        catalog.Asked[^1].ApiKey.ShouldBe("sk-the-new-key");
+        (await Settings(factory).GetChatProviderAsync(Token))!.ApiKey.ShouldBe("sk-the-new-key");
+    }
+
+    [Fact]
+    public async Task ANewKeyThatIsRefused_LeavesTheOldOne_AndSaysSoBesideTheField()
+    {
+        var catalog = new Catalog();
+        using var factory = NewFactory(catalog);
+        using var client = NewClient(factory);
+        var id = await ConnectAsync(factory, "OpenRouter", "vendor/big");
+        catalog.Answer = ModelListResult.Failed(ConnectionFailure.KeyRefused, 401);
+
+        using var response = await PostAsync(client, "Key", new() { ["id"] = id, ["apiKey"] = "sk-the-new-key" });
+        var html = await BodyAsync(response);
+
+        html.ShouldContain("The key was not replaced");
+        html.ShouldContain("The key was refused (HTTP 401)");
+        Regex.IsMatch(html, $@"id=""key-{id}""[^>]*aria-invalid=""true""").ShouldBeTrue();
+        html.ShouldNotContain("sk-the-new-key");
+        (await Settings(factory).GetChatProviderAsync(Token))!.ApiKey.ShouldBe(Key);
+    }
+
+    [Fact]
+    public async Task DeletingAProvider_RemovesItsKeyAndItsModels()
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        var id = await ConnectAsync(factory, "OpenRouter", "vendor/big");
+
+        using var response = await PostAsync(client, "Delete", new() { ["id"] = id });
+        var html = await GetAsync(client, response.Headers.Location!.OriginalString);
+
+        html.ShouldContain("OpenRouter was deleted.");
+        var file = await File.ReadAllTextAsync(Path.Combine(factory.DataDirectory, "settings.json"), Token);
+        file.ShouldNotContain("protectedApiKey");
+        file.ShouldNotContain("vendor/big");
+    }
+
+    [Theory]
+    [InlineData("Delete", "id")]
+    [InlineData("Drop", "model")]
+    [InlineData("Key", "id")]
+    public async Task SomethingThatDoesNotExist_IsNotFound(string handler, string field)
+    {
+        using var factory = NewFactory();
+        using var client = NewClient(factory);
+        await ConnectAsync(factory);
+
+        using var response = await PostAsync(client, handler, new() { [field] = "nope", ["apiKey"] = "k" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
-    // ---- Choosing which model does what ----
-
     [Fact]
-    public async Task TheChoiceForm_OffersEveryModelAndNone_AndMarksTheChosenOnes()
+    public async Task AKeyThatCannotBeReadAnyMore_IsSaid_WithTheWayToReplaceIt()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-        await AddAsync(client, "OpenAI");
-        await AddAsync(client, "Local", "llama3.1");
+        using var first = NewFactory();
+        await ConnectAsync(first, "OpenRouter", "vendor/big");
+        foreach (var file in Directory.GetFiles(Path.Combine(first.DataDirectory, "keys")))
+        {
+            File.Delete(file); // The encryption keys are lost: the saved key cannot be decrypted.
+        }
 
-        var html = Decoded(await GetAsync(client));
+        using var second = NewFactory(dataDirectory: first.DataDirectory);
+        using var client = NewClient(second);
+        var html = await GetAsync(client);
 
-        html.ShouldContain("for=\"llm-analysis\"");
-        html.ShouldContain("for=\"llm-chat\"");
-        Regex.Count(html, @"<option value=""""[^>]*>None</option>").ShouldBe(3);
-        Regex.Count(html, @"<option[^>]*selected[^>]*>OpenAI</option>").ShouldBe(2);
+        html.ShouldContain("The saved key can no longer be read. Replace it.");
+        Role(html, "chat").ShouldContain("The key can no longer be read: this is off");
+        html.ShouldNotContain(Key);
     }
 
     [Fact]
-    public async Task ChoosingModels_SavesThem_AndAnEmptyChoiceTurnsThatUseOff()
+    public async Task EveryFormOfThePage_CarriesTheAntiforgeryToken_AndAPostWithoutItIsRefused()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
-        await AddAsync(client, "OpenAI");
-        await AddAsync(client, "Local", "llama3.1");
-        var service = factory.Services.GetRequiredService<LlmSettingsService>();
-        var local = (await service.GetAsync(Token)).Providers.Single(provider => provider.Name == "Local").Id;
+        await ConnectAsync(factory, "OpenRouter", "vendor/big");
 
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = string.Empty, ["chat"] = local, ["embedding"] = string.Empty });
-        var html = Decoded(await GetAsync(client, response.Headers.Location!.OriginalString));
+        var html = await GetAsync(client, "/settings?add=openrouter");
+        var forms = Regex.Matches(html, @"<form\b[^>]*method=""post""[\s\S]*?</form>").Select(match => match.Value)
+            .Where(form => !form.Contains("/language", StringComparison.OrdinalIgnoreCase)).ToList();
+        using var forged = await PostAsync(client, "Connect", Preset(), withToken: false);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-        var settings = await service.GetAsync(Token);
-        settings.AnalysisProviderId.ShouldBeNull();
-        settings.ChatProviderId.ShouldBe(local);
-        html.ShouldContain("Analysis is off");
-        html.ShouldNotContain("Chat is off");
+        forms.Count.ShouldBeGreaterThanOrEqualTo(6); // Three uses, remove, key, delete, connect.
+        forms.ShouldAllBe(form => form.Contains("__RequestVerificationToken", StringComparison.Ordinal));
+        forged.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
-    public async Task ChoosingAModelThatDoesNotExist_IsRefused_AndChangesNothing()
+    public async Task TheKey_NeverReachesTheLogs()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        var catalog = new Catalog();
+        using var factory = NewFactory(catalog);
         using var client = NewClient(factory);
-        await AddAsync(client);
-        var service = factory.Services.GetRequiredService<LlmSettingsService>();
-        var before = await service.GetAsync(Token);
+        (await PostAsync(client, "Connect", Preset())).Dispose();
+        catalog.Answer = ModelListResult.Failed(ConnectionFailure.KeyRefused, 401);
+        (await PostAsync(client, "Connect", Preset())).Dispose();
 
-        using var response = await PostAsync(client, "Select", new Dictionary<string, string> { ["analysis"] = "nope", ["chat"] = before.ChatProviderId!, ["embedding"] = string.Empty });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await service.GetAsync(Token)).AnalysisProviderId.ShouldBe(before.AnalysisProviderId);
+        factory.Logs.Entries.ShouldAllBe(entry => !entry.Message.Contains(Key, StringComparison.Ordinal));
     }
 
     // ---- When the passages of the books cannot be kept ----
@@ -836,10 +538,11 @@ public partial class SettingsPageTests
     [Fact]
     public async Task TheRealIndex_CanBeUsed_SoThePageShowsNoWarning_AndCreatesNoFile()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
+        await ConnectAsync(factory);
 
-        var html = Decoded(await AddAsync(client));
+        var html = await GetAsync(client);
 
         factory.Services.GetRequiredService<IPassageIndex>().Check().ShouldBeNull();
         html.ShouldNotContain("Passages of books cannot be used");
@@ -853,14 +556,13 @@ public partial class SettingsPageTests
     {
         using var factory = LivingPaperFactory.With(configureServices: services =>
         {
-            services.AddSingleton<IChatModelFactory>(new ScriptedChatModelFactory());
-            services.AddSingleton<IModelCatalog>(new ScriptedModelCatalog());
-            services.AddSingleton<IEmbeddingModelFactory>(new ScriptedEmbeddingModelFactory());
+            services.AddSingleton<IModelCatalog>(new Catalog());
             services.AddSingleton<IPassageIndex>(new BrokenPassageIndex(problem));
         });
         using var client = NewClient(factory);
+        await ConnectAsync(factory);
 
-        var html = Decoded(await AddAsync(client));
+        var html = await GetAsync(client);
 
         html.ShouldContain("Passages of books cannot be used");
         html.ShouldContain(expected);
@@ -884,13 +586,13 @@ public partial class SettingsPageTests
     [Fact]
     public async Task AnUnusableSettingsFile_ShowsAClearError_WithoutItsContent_AndLeavesTheFileAlone()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         var path = Path.Combine(factory.DataDirectory, "settings.json");
         await File.WriteAllTextAsync(path, "{ SECRET-LOOKING TEXT, not json", Token);
         using var client = NewClient(factory);
 
         using var response = await client.GetAsync("/settings", Token);
-        var html = Decoded(await response.Content.ReadAsStringAsync(Token));
+        var html = await BodyAsync(response);
 
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
         html.ShouldContain("settings.json");
@@ -902,63 +604,39 @@ public partial class SettingsPageTests
     // ---- Language and navigation ----
 
     [Fact]
-    public async Task ThePage_IsTranslated_NoEnglishLeftBehind()
+    public async Task ThePage_IsTranslated()
     {
-        var catalog = new ScriptedModelCatalog { Failure = ConnectionFailure.KeyRefused, Status = 401 };
-        using var factory = NewFactory(new ScriptedChatModelFactory(), catalog);
+        using var factory = NewFactory(new Catalog { Answer = ModelListResult.Failed(ConnectionFailure.KeyRefused, 401) });
         using var client = NewClient(factory);
 
-        var empty = Decoded(await WholeAsync(client, "fr"));
-        using var refused = await PostAsync(client, "Models", NewProvider(), acceptLanguage: "fr");
-        var failure = Decoded(await refused.Content.ReadAsStringAsync(Token));
+        var empty = await GetAsync(client, language: "fr");
+        using var refused = await PostAsync(client, "Connect", Preset(), language: "fr");
+        var failure = await BodyAsync(refused);
 
         empty.ShouldContain("<html lang=\"fr\"");
-        empty.ShouldContain("Aucun modèle de langage");
-        empty.ShouldContain("L’analyse est désactivée");
+        empty.ShouldContain("Connecter et voir les modèles");
         failure.ShouldContain("La clé a été refusée (HTTP 401)");
-        empty.ShouldNotContain("Analysis is off");
+        empty.ShouldNotContain("Connect and see the models");
         failure.ShouldNotContain("The key was refused");
     }
 
     [Fact]
-    public async Task TheRunningHead_LinksToTheSettings_InBothLanguages()
+    public async Task TheRunningHead_LinksToTheSettings_AndMarksThePageYouAreOn()
     {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        var english = await GetAsync(client, "/");
-        var french = Decoded(await GetAsync(client, "/", "fr"));
-
-        Regex.IsMatch(english, @"<a[^>]*href=""/settings""[^>]*>Settings</a>").ShouldBeTrue();
-        Regex.IsMatch(french, @"<a[^>]*href=""/settings""[^>]*>Paramètres</a>").ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task TheSettingsLink_MarksThePageYouAreOn()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
+        using var factory = NewFactory();
         using var client = NewClient(factory);
 
         Regex.IsMatch(await GetAsync(client), @"<a[^>]*href=""/settings""[^>]*aria-current=""page""").ShouldBeTrue();
+        Regex.IsMatch(await GetAsync(client, "/"), @"<a[^>]*href=""/settings""[^>]*>Settings</a>").ShouldBeTrue();
         Regex.IsMatch(await GetAsync(client, "/"), @"<a[^>]*href=""/settings""[^>]*aria-current=""page""").ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task TheLanguageSwitcher_OnThePage_ComesBackToTheSettings()
-    {
-        using var factory = NewFactory(new ScriptedChatModelFactory());
-        using var client = NewClient(factory);
-
-        (await GetAsync(client)).ShouldContain("value=\"/settings\"");
+        (await GetAsync(client)).ShouldContain("value=\"/settings\""); // The language switcher comes back here.
     }
 
     // ---- The texts ----
 
     // The interface turns every code of the domain and every kind of failure into a sentence: a code added later without
     // its text fails here, in every language.
-    public static TheoryData<string> LanguageCodes() => [.. SupportedLanguages().Select(language => language)];
-
-    private static IEnumerable<string> SupportedLanguages() => ["en", "fr"];
+    public static TheoryData<string> LanguageCodes() => ["en", "fr"];
 
     private static IReadOnlyDictionary<string, string> Texts(string language) =>
         LivingPaper.Web.Localization.TranslationFile.Parse(
@@ -979,6 +657,7 @@ public partial class SettingsPageTests
         }
 
         texts.Keys.ShouldContain("settings.tooMany");
+        texts.Keys.ShouldContain("settings.tooManyModels");
     }
 
     [Theory]

@@ -72,7 +72,7 @@ public class ChatSetupTests
     {
         var model = new FakeChatModel(_ => "Je suis Emma.");
         var factory = new FakeChatModelFactory(_ => model);
-        var settings = new LlmSettingsService(new ChatOverrideSettings(Site(), Chosen.Id), new NoTester(), new NoCatalog(), new PendingProviderStore(TimeProvider.System));
+        var settings = new LlmSettingsService(new ChatOverrideSettings(Site(), Chosen.Id), new NoTester(), new NoCatalog());
         var book = new Book(BookId.FromTitle("Madame Bovary", _ => false), "Madame Bovary", "x.epub", DateTimeOffset.UnixEpoch);
         var emma = new Character(1, "Emma Bovary", "short", "profile");
         var replier = new ChatServiceReplier(new CharacterChatService(settings, factory, new Prompts()), book, emma);

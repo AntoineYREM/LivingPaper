@@ -6,35 +6,21 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace LivingPaper.Web.Pages;
 
-// The settings page (PAPER-5): the language models, adding one, deleting one, and which one analyzes books, which one
-// chats and, optionally, which one does vectorization. A model is added in two steps (PAPER-26): the user types the name, the address and the key and asks for the models
-// of the provider (which proves that the key works); the server keeps that draft, key included, and the user chooses a
-// model in the list and saves it. A key goes from the form to the server and never back: this model has no property that
-// can carry one, the draft is shown by its identifier, and a form that is shown again is shown without it.
+// The settings page (PAPER-111): which kept model analyzes books, chats and does vectorization, then the providers with
+// their models, and connecting a new one. The models of a provider are searched on a page of their own (ProviderModel).
+// Everything is a form or a link, so it works with no script. A key goes from a form to the server and never back: this
+// model has no property that can carry one, and a form that is shown again is shown without it.
 // A change that works goes back to the page (POST, redirect, GET), so reloading never repeats it; the short message of
 // what was done travels in TempData.
 public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, ITextLocalizer texts) : PageModel
 {
-    private const string NoticeKind = "Notice";
-    private const string NoticeName = "NoticeName";
+    private const string NoticeKey = "SettingsNotice";
 
-    // The parts of the page, one tab each (PAPER-103).
-    public const string ChooseTab = "choose";
-    public const string ModelsTab = "models";
-    public const string AddTab = "add";
+    // The ids of the fields that connect a provider, in the order of the form.
+    private static readonly string[] AddFields = ["add-name", "add-url", "add-key"];
 
-    // The tab the address asks for, or the one where what was just done is shown.
-    private string? _tab;
-
-    // A model being added keeps its tab. Else the tab asked for, or else what comes next: choosing, once there is a model.
-    public string Tab =>
-        Draft is not null || DraftExpired ? AddTab
-        : _tab is ChooseTab or ModelsTab or AddTab ? _tab
-        : View.Providers.Count > 0 ? ChooseTab
-        : AddTab;
-
-    // What the user typed in the form that was refused, to show it again. The key is not among them.
-    public sealed record TypedModel(string? Name, string? BaseUrl, string? Model);
+    // What the user typed to connect a provider and was refused, to show it again. The key is not among them.
+    public sealed record TypedProvider(string? Name, string? BaseUrl);
 
     public LlmSettingsView View { get; private set; } = new([], null, null, false, false);
 
@@ -43,121 +29,264 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
 
     public string? Notice { get; private set; }
 
-    // A sentence for the field that is wrong, by form field ("name", "baseUrl", "apiKey", "model", "embedding").
+    // The preset of the provider being added; null when the form is not shown.
+    public ProviderPreset? Adding { get; private set; }
+
+    public TypedProvider Typed { get; private set; } = new(null, null);
+
+    // A sentence for the field that is wrong, by the id of the field.
     public IReadOnlyDictionary<string, string> FieldErrors { get; private set; } = new Dictionary<string, string>();
 
-    // What the top of the page says when a model, or the choice of one, is refused.
+    // What the top of the page says when something is refused.
     public ErrorSummary? Summary { get; private set; }
+
+    // The use whose list of models stays open: its choice was refused.
+    public ModelUse? OpenUse { get; private set; }
+
+    // The provider whose new key was refused: its form stays open.
+    public string? KeyFormOf { get; private set; }
 
     // Why the passages of the books cannot be kept here, if they cannot: the choice for vectorization then has no effect.
     public PassageIndexProblem? PassageProblem => passages.Check();
 
-    public bool FormRefused { get; private set; }
+    public static IReadOnlyList<ModelUse> Uses { get; } = [ModelUse.Analysis, ModelUse.Chat, ModelUse.Embedding];
 
-    public TypedModel Typed { get; private set; } = new(null, null, null);
+    public static string NameOf(ModelUse use) => use switch { ModelUse.Analysis => "analysis", ModelUse.Chat => "chat", _ => "embedding" };
 
-    // The second step: the provider that was asked for its models, to choose one. Null for the first step.
-    public PendingProviderView? Draft { get; private set; }
+    public static string FieldId(string field) => field switch { "name" => "add-name", "baseUrl" => "add-url", _ => "add-key" };
 
-    // The address carried an identifier of a draft that is gone (15 minutes, or the application restarted).
-    public bool DraftExpired { get; private set; }
+    public LlmProviderSummary? Chosen(ModelUse use) =>
+        View.Providers.FirstOrDefault(model => model.Id == ChosenId(use));
 
-    public Task<IActionResult> OnGetAsync(string? draft, string? tab) => GuardAsync(async token =>
+    // The kept models a use can take: those that fit it, and the one it has.
+    public IReadOnlyList<LlmProviderSummary> Candidates(ModelUse use) =>
+        [.. View.Providers.Where(model => model.Id == ChosenId(use) || ModelRequirements.Fits(model.Kind, model.Context, use))];
+
+    public IReadOnlyList<LlmProviderSummary> ModelsOf(string accountId) => [.. View.Providers.Where(model => model.AccountId == accountId)];
+
+    // The uses a kept model serves.
+    public IReadOnlyList<ModelUse> UsesOf(string modelId) => [.. Uses.Where(use => ChosenId(use) == modelId)];
+
+    public Task<IActionResult> OnGetAsync(string? add) => GuardAsync(async token =>
     {
-        _tab = tab;
         View = await settings.GetAsync(token);
-        Notice = TakeNotice();
-        if (draft is not null)
+        Notice = TempData[NoticeKey] as string;
+        // With no provider yet, connecting one is what comes next.
+        Adding = ProviderPresets.Find(add) ?? (View.Accounts.Count == 0 ? ProviderPresets.OpenRouter : null);
+        if (Adding is not null)
         {
-            Draft = settings.GetPending(draft);
-            DraftExpired = Draft is null;
+            Typed = new TypedProvider(null, Adding.BaseUrl);
         }
 
         return Page();
     });
 
-    // Step 1: the provider is asked for its models. On success the page is shown again, by redirection, with the draft.
-    public Task<IActionResult> OnPostModelsAsync(string? name, string? baseUrl, string? apiKey) => GuardAsync(async token =>
+    public Task<IActionResult> OnPostConnectAsync(string? preset, string? name, string? baseUrl, string? apiKey) => GuardAsync(async token =>
     {
-        var result = await settings.FetchModelsAsync(new LlmProviderDraft(name, baseUrl, apiKey, null), token);
-        if (result.Succeeded)
+        if (ProviderPresets.Find(preset) is not { } chosen)
         {
-            return RedirectToPage(new { draft = result.Pending!.Id });
+            return BadRequest();
         }
 
-        _tab = AddTab;
         View = await settings.GetAsync(token);
-        FormRefused = true;
-        Typed = new TypedModel(name, baseUrl, null);
-        ShowErrors(result.Errors, result.Failure is { } failure ? ConnectionTestResult.Failed(failure, result.HttpStatus) : null);
+        // A known provider has its name and its address: only what its form asks for is read from it.
+        var typedName = chosen.AsksName ? name : FreeName(chosen.Name);
+        var address = chosen.AsksAddress ? baseUrl : chosen.BaseUrl;
+        ConnectResult result;
+        if (chosen.NeedsKey && string.IsNullOrWhiteSpace(apiKey))
+        {
+            result = new ConnectResult(null, [new FieldError("apiKey", LlmProviderErrors.Required)], null, null);
+        }
+        else
+        {
+            result = await settings.ConnectAsync(new LlmProviderDraft(typedName, address, apiKey, null), token);
+        }
+
+        if (result.Succeeded)
+        {
+            return Redirect(Url.Content($"~/settings/providers/{result.Provider!.Id}"));
+        }
+
+        Adding = chosen;
+        Typed = new TypedProvider(name, address);
+        RefuseConnection(chosen, result);
         return Page();
     });
 
-    // Step 2: the chosen model is saved. A refused choice shows the second step again, so the user can choose again.
-    public Task<IActionResult> OnPostAddAsync(string? draft, string? model) => GuardAsync(async token =>
+    // One use at a time. An empty model is "none": that use is turned off. A model for vectorization is tried first.
+    // The values are read from the form itself: model binding would turn an empty text into null, which here means "absent".
+    public Task<IActionResult> OnPostSelectAsync() => GuardAsync(async token =>
     {
-        var result = await settings.AddFetchedAsync(draft, model, token);
-        if (result is null)
+        var use = Uses.Cast<ModelUse?>().FirstOrDefault(candidate => NameOf(candidate!.Value) == Request.Form["use"].ToString());
+        if (use is null || !Request.Form.TryGetValue("model", out var values))
         {
-            View = await settings.GetAsync(token);
-            DraftExpired = true;
-            return Page();
+            return BadRequest();
+        }
+
+        var id = values.ToString() is { Length: > 0 } text ? text : null;
+        View = await settings.GetAsync(token);
+        var model = View.Providers.FirstOrDefault(candidate => candidate.Id == id);
+        if (id is not null && model is null)
+        {
+            return BadRequest();
+        }
+
+        if (use == ModelUse.Embedding)
+        {
+            var test = await settings.SelectForEmbeddingAsync(id, token);
+            if (test is null)
+            {
+                return BadRequest();
+            }
+
+            if (!test.Success)
+            {
+                OpenUse = use;
+                var refusal = texts.Format(
+                    "settings.choose.embeddingRefused", new { name = model!.DisplayName, reason = LlmPresenter.EmbeddingFailure(texts, test) });
+                Summary = new ErrorSummary(texts["settings.summary.notChosen"], [refusal], "use-embedding");
+                return Page();
+            }
+        }
+        else if (!await (use == ModelUse.Analysis ? settings.SelectForAnalysisAsync(id, token) : settings.SelectForChatAsync(id, token)))
+        {
+            return BadRequest();
+        }
+
+        var useName = LlmPresenter.UseName(texts, use.Value);
+        return Back(model is null
+            ? texts.Format("settings.notice.none", new { use = useName.ToLowerInvariant() })
+            : texts.Format("settings.notice.chosen", new { use = useName, name = model.DisplayName }));
+    });
+
+    public Task<IActionResult> OnPostDropAsync(string? model) => GuardAsync(async token =>
+    {
+        View = await settings.GetAsync(token);
+        var dropped = View.Providers.FirstOrDefault(candidate => candidate.Id == model);
+        if (dropped is null || !await settings.DropAsync(dropped.Id, token))
+        {
+            return NotFound();
+        }
+
+        var emptied = UsesOf(dropped.Id).Select(use => LlmPresenter.UseName(texts, use).ToLowerInvariant()).ToList();
+        return Back(emptied.Count > 0
+            ? texts.Format("settings.notice.droppedChosen", new { name = dropped.DisplayName, uses = string.Join(", ", emptied) })
+            : texts.Format("settings.notice.dropped", new { name = dropped.DisplayName }));
+    });
+
+    public Task<IActionResult> OnPostKeyAsync(string? id, string? apiKey) => GuardAsync(async token =>
+    {
+        View = await settings.GetAsync(token);
+        var account = View.Accounts.FirstOrDefault(candidate => candidate.Id == id);
+        var result = account is null ? null : await settings.ReplaceKeyAsync(account.Id, apiKey, token);
+        if (account is null || result is null)
+        {
+            return NotFound();
         }
 
         if (result.Succeeded)
         {
-            return RedirectWithNotice("added", result.Added!.Name);
+            return Back(texts.Format("settings.notice.keyReplaced", new { name = account.Name }));
         }
 
-        _tab = AddTab;
-        View = await settings.GetAsync(token);
-        Draft = settings.GetPending(draft);
-        ShowErrors(result.Errors, result.Connection is { Success: false } connection ? connection : null);
+        var messages = result.Errors.Select(error => texts.Format(
+            "form.error.item", new { field = texts["settings.add.apiKey"], message = LlmPresenter.FieldProblem(texts, error) })).ToList();
+        if (result.Failure is { } failure)
+        {
+            messages.Add(LlmPresenter.Failure(texts, failure, result.HttpStatus));
+        }
+
+        KeyFormOf = account.Id;
+        var field = $"key-{account.Id}";
+        var fieldMessage = result.Errors.Count > 0 ? LlmPresenter.FieldProblem(texts, result.Errors[0]) : texts["settings.check.key"];
+        FieldErrors = new Dictionary<string, string> { [field] = Prefixed(fieldMessage) };
+        Summary = new ErrorSummary(texts["settings.summary.keyKept"], messages, field);
         return Page();
     });
 
     public Task<IActionResult> OnPostDeleteAsync(string? id) => GuardAsync(async token =>
     {
-        var name = (await settings.GetAsync(token)).Providers.FirstOrDefault(provider => provider.Id == id)?.Name;
-        if (name is null || !await settings.DeleteAsync(id!, token))
+        var name = (await settings.GetAsync(token)).Accounts.FirstOrDefault(account => account.Id == id)?.Name;
+        if (name is null || !await settings.DeleteProviderAsync(id!, token))
         {
             return NotFound();
         }
 
-        return RedirectWithNotice("deleted", name, ModelsTab);
+        return Back(texts.Format("settings.notice.deleted", new { name }));
     });
 
-    // An empty choice is "none": that use is turned off. A choice that is no model of the list changes nothing.
-    // The values are read from the form itself: model binding would turn an empty text into null, which here means "absent".
-    // A model for vectorization that cannot vectorize is refused alone: the two other choices are saved.
-    public Task<IActionResult> OnPostSelectAsync() => GuardAsync(async token =>
+    private string? ChosenId(ModelUse use) => use switch
     {
-        var providers = (await settings.GetAsync(token)).Providers;
-        string? Chosen(string field) => Request.Form.TryGetValue(field, out var values) ? values.ToString() : null;
-        bool IsAChoice(string? id) => id is not null && (id.Length == 0 || providers.Any(provider => provider.Id == id));
+        ModelUse.Analysis => View.AnalysisProviderId,
+        ModelUse.Chat => View.ChatProviderId,
+        _ => View.EmbeddingProviderId,
+    };
 
-        var (analysis, chat, embedding) = (Chosen("analysis"), Chosen("chat"), Chosen("embedding"));
-        if (!IsAChoice(analysis) || !IsAChoice(chat) || !IsAChoice(embedding))
+    // "OpenRouter", then "OpenRouter 2": two providers cannot share a name.
+    private string FreeName(string name)
+    {
+        var candidate = name;
+        for (var number = 2; View.Accounts.Any(account => string.Equals(account.Name, candidate, StringComparison.OrdinalIgnoreCase)); number++)
         {
-            return BadRequest();
+            candidate = $"{name} {number}";
         }
 
-        await settings.SelectForAnalysisAsync(analysis!.Length > 0 ? analysis : null, token);
-        await settings.SelectForChatAsync(chat!.Length > 0 ? chat : null, token);
-        var vectorization = await settings.SelectForEmbeddingAsync(embedding!.Length > 0 ? embedding : null, token);
-        if (vectorization is { Success: false })
+        return candidate;
+    }
+
+    // The errors beside their fields, and the summary at the top of the page. When the provider said no or did not answer,
+    // the field at fault is marked, if it is on the page.
+    private void RefuseConnection(ProviderPreset preset, ConnectResult result)
+    {
+        var fieldErrors = new Dictionary<string, string>(StringComparer.Ordinal);
+        var messages = new List<string>();
+        foreach (var error in result.Errors)
         {
-            _tab = ChooseTab;
-            View = await settings.GetAsync(token);
-            var name = providers.First(provider => provider.Id == embedding).Name;
-            var refusal = texts.Format("settings.choose.embeddingRefused", new { name, reason = DescribeEmbeddingFailure(vectorization) });
-            FieldErrors = new Dictionary<string, string> { ["embedding"] = Prefixed(texts["settings.check.embedding"]) };
-            Summary = new ErrorSummary(texts["settings.summary.notChosen"], [refusal], FieldId("embedding"));
-            return Page();
+            if (error.Code == LlmProviderErrors.TooMany)
+            {
+                messages.Add(texts.Format("settings.tooMany", new { max = LlmProviderLimits.MaxProviders }));
+                continue;
+            }
+
+            var message = LlmPresenter.FieldProblem(texts, error);
+            fieldErrors[FieldId(error.Field)] = Prefixed(message);
+            messages.Add(texts.Format("form.error.item", new { field = LabelOf(error.Field), message }));
         }
 
-        return RedirectWithNotice("saved", string.Empty);
-    });
+        if (result.Failure is { } failure)
+        {
+            messages.Add(LlmPresenter.Failure(texts, failure, result.HttpStatus));
+            var (field, check) = failure switch
+            {
+                ConnectionFailure.Unreachable or ConnectionFailure.InvalidResponse when preset.AsksAddress => ("baseUrl", "settings.check.address"),
+                ConnectionFailure.KeyRefused => ("apiKey", "settings.check.key"),
+                _ => (null, null),
+            };
+            if (field is not null)
+            {
+                fieldErrors.TryAdd(FieldId(field), Prefixed(texts[check!]));
+            }
+        }
+
+        FieldErrors = fieldErrors;
+        var first = AddFields.FirstOrDefault(fieldErrors.ContainsKey);
+        Summary = new ErrorSummary(texts["settings.summary.notAdded"], messages, first);
+    }
+
+    private string LabelOf(string field) => field switch
+    {
+        "name" => texts["settings.add.name"],
+        "baseUrl" => texts["settings.add.baseUrl"],
+        _ => texts["settings.add.apiKey"],
+    };
+
+    private string Prefixed(string message) => texts.Format("settings.error.prefix", new { message });
+
+    private RedirectResult Back(string notice)
+    {
+        TempData[NoticeKey] = notice;
+        return Redirect(Url.Content("~/settings"));
+    }
 
     // Runs a handler; an unusable settings file becomes a page that says so (the file is never touched).
     private async Task<IActionResult> GuardAsync(Func<CancellationToken, Task<IActionResult>> handler)
@@ -173,131 +302,4 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
             return Page();
         }
     }
-
-    // The fields of the forms that add a model, in the order they are read.
-    private static readonly string[] AddFields = ["name", "baseUrl", "apiKey", "model"];
-
-    // A refused model: the errors beside their fields, and the summary at the top of the page. failure: the provider said no
-    // or did not answer. The field at fault is then marked, if it is on the page: the second step only holds the model.
-    private void ShowErrors(IReadOnlyList<FieldError> errors, ConnectionTestResult? failure)
-    {
-        var fieldErrors = new Dictionary<string, string>(StringComparer.Ordinal);
-        var messages = new List<string>();
-        foreach (var error in errors.Where(error => error.Field.Length == 0))
-        {
-            messages.Add(texts.Format("settings.tooMany", new { max = LlmProviderLimits.MaxProviders }));
-        }
-
-        foreach (var error in errors.Where(error => error.Field.Length > 0).OrderBy(error => Array.IndexOf(AddFields, error.Field)))
-        {
-            var message = DescribeFieldError(error);
-            fieldErrors[error.Field] = Prefixed(message);
-            messages.Add(texts.Format("form.error.item", new { field = LabelOf(error.Field), message }));
-        }
-
-        if (failure is not null)
-        {
-            messages.Add(DescribeFailure(failure));
-            var (field, check) = failure.Failure switch
-            {
-                ConnectionFailure.Unreachable or ConnectionFailure.InvalidResponse => ("baseUrl", "settings.check.address"),
-                ConnectionFailure.KeyRefused => ("apiKey", "settings.check.key"),
-                ConnectionFailure.ModelUnknown => ("model", "settings.check.model"),
-                _ => (null, null),
-            };
-            var onThePage = field is not null && (field == "model") == (Draft is not null);
-            if (onThePage)
-            {
-                fieldErrors.TryAdd(field!, Prefixed(texts[check!]));
-            }
-        }
-
-        FieldErrors = fieldErrors;
-        if (messages.Count > 0)
-        {
-            var first = AddFields.FirstOrDefault(fieldErrors.ContainsKey);
-            Summary = new ErrorSummary(texts["settings.summary.notAdded"], messages, first is null ? null : FieldId(first));
-        }
-    }
-
-    private static string FieldId(string field) => field switch
-    {
-        "name" => "llm-name",
-        "baseUrl" => "llm-base-url",
-        "apiKey" => "llm-api-key",
-        "embedding" => "llm-embedding",
-        _ => "llm-model",
-    };
-
-    private string LabelOf(string field) => field switch
-    {
-        "name" => texts["settings.add.name"],
-        "baseUrl" => texts["settings.add.baseUrl"],
-        "apiKey" => texts["settings.add.apiKey"],
-        _ => texts["settings.add.model"],
-    };
-
-    private string Prefixed(string message) => texts.Format("settings.error.prefix", new { message });
-
-    // tab: where the page comes back to; null lets it choose.
-    private RedirectToPageResult RedirectWithNotice(string kind, string name, string? tab = null)
-    {
-        TempData[NoticeKind] = kind;
-        TempData[NoticeName] = name;
-        return RedirectToPage(new { tab });
-    }
-
-    private string? TakeNotice()
-    {
-        var kind = TempData[NoticeKind] as string;
-        var name = TempData[NoticeName] as string ?? string.Empty;
-        return kind switch
-        {
-            "added" => texts.Format("settings.notice.added", new { name }),
-            "deleted" => texts.Format("settings.notice.deleted", new { name }),
-            "saved" => texts["settings.notice.saved"],
-            _ => null,
-        };
-    }
-
-    private string DescribeFieldError(FieldError error) =>
-        error.Code switch
-        {
-            LlmProviderErrors.Required => texts["settings.error.required"],
-            LlmProviderErrors.TooLong => texts.Format("settings.error.too_long", new { max = MaxLength(error.Field) }),
-            LlmProviderErrors.InvalidCharacters => texts["settings.error.invalid_characters"],
-            LlmProviderErrors.Taken => texts["settings.error.taken"],
-            LlmProviderErrors.Invalid => texts["settings.error.invalid"],
-            LlmProviderErrors.Scheme => texts["settings.error.scheme"],
-            LlmProviderErrors.Credentials => texts["settings.error.credentials"],
-            LlmProviderErrors.QueryOrFragment => texts["settings.error.query_or_fragment"],
-            LlmProviderErrors.NotInList => texts["settings.error.not_in_list"],
-            _ => texts["settings.error.invalid"],
-        };
-
-    private static int MaxLength(string field) => field switch
-    {
-        "name" => LlmProviderLimits.Name,
-        "baseUrl" => LlmProviderLimits.BaseUrl,
-        "apiKey" => LlmProviderLimits.ApiKey,
-        _ => LlmProviderLimits.Model,
-    };
-
-    // For an embedding model, a refusal that is not about the key (400, 404, or 501 with Ollama) means a model that cannot
-    // vectorize: "try again later" would mislead.
-    private string DescribeEmbeddingFailure(ConnectionTestResult result) =>
-        result.IsRefusal && result.Failure != ConnectionFailure.KeyRefused
-            ? texts.Format("settings.failure.cannotVectorize", new { status = result.HttpStatus })
-            : DescribeFailure(result);
-
-    private string DescribeFailure(ConnectionTestResult result) => result.Failure switch
-    {
-        ConnectionFailure.Unreachable => texts["settings.failure.unreachable"],
-        ConnectionFailure.KeyRefused => texts.Format("settings.failure.keyRefused", new { status = result.HttpStatus }),
-        ConnectionFailure.ModelUnknown => texts.Format("settings.failure.modelUnknown", new { status = result.HttpStatus }),
-        ConnectionFailure.ProviderError => texts.Format("settings.failure.providerError", new { status = result.HttpStatus }),
-        ConnectionFailure.PromptFile => texts.Format("settings.failure.promptFile", new { detail = result.Detail }),
-        ConnectionFailure.NoModelList => texts["settings.failure.noModelList"],
-        _ => texts["settings.failure.invalidResponse"],
-    };
 }

@@ -12,10 +12,10 @@ public class ProviderChooserTests
     private static InMemorySettings Settings(params LlmProvider[] providers) => new(LlmSettings.Restore(providers, null, null));
 
     private static ProviderChooser Chooser(FakeTerminal terminal, InMemorySettings settings) =>
-        new(terminal, settings, new ProviderAdder(terminal, ServiceFor(settings)));
+        new(terminal, settings, new ProviderAdder(terminal, ServiceFor(settings), new NoCatalog()));
 
     private static LlmSettingsService ServiceFor(InMemorySettings settings) =>
-        new(settings, new NoTester(), new NoCatalog(), new PendingProviderStore(TimeProvider.System));
+        new(settings, new NoTester(), new NoCatalog());
 
     private sealed class NoTester : ILlmConnectionTester
     {

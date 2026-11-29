@@ -468,14 +468,47 @@
 
 <section aria-labelledby="settings">
     <h2 id="settings">Settings</h2>
-    <p class="specimen-label">The tabs, one per part of the page</p>
-    <nav class="tabs" aria-label="Parts of the settings">
+    <p class="specimen-label">Who does what: a use, its model, and the list it chooses from</p>
+    <ul class="roles">
+        <li class="role">
+            <div class="role__line">
+                <h3 class="role__name">Chat</h3>
+                <span class="role__leader" aria-hidden="true"></span>
+                <p class="role__model"><b>Sample model</b><span>through OpenRouter</span></p>
+            </div>
+            <p class="role__why">Plays the characters. Needs a context of 8,192 tokens or more.</p>
+            <details class="picker">
+                <summary class="button button--small button--quiet"><span class="picker__closed">Change</span><span class="picker__open">Close</span></summary>
+                <div class="picker__body">
+                    <ul class="picker__list">
+                        <li><button type="button" class="option" aria-current="true"><span>Sample model</span> <small>OpenRouter, free</small></button></li>
+                        <li><button type="button" class="option"><span>Another sample model</span> <small>OpenAI, price not given</small></button></li>
+                    </ul>
+                </div>
+            </details>
+        </li>
+    </ul>
+    <p class="specimen-label">The providers one can connect</p>
+    <nav class="presets" aria-label="Provider">
         <ul>
-            <li><a href="#settings" aria-current="page">Who does what</a></li>
-            <li><a href="#settings">My models</a></li>
-            <li><a href="#settings">Add a model</a></li>
+            <li><a href="#settings" aria-current="true">OpenRouter</a></li>
+            <li><a href="#settings">OpenAI</a></li>
+            <li><a href="#settings">Ollama</a></li>
         </ul>
     </nav>
+    <p class="specimen-label">A model of the list of a provider</p>
+    <ul class="models">
+        <li class="model">
+            <span class="model__name"><mark>Sample</mark> model</span>
+            <span class="model__facts"><span class="model__use">Chat and analysis</span><span>128k tokens of context</span><span>free</span></span>
+            <div class="model__action"><button type="button" class="button button--small button--quiet" aria-pressed="false">Keep</button></div>
+        </li>
+        <li class="model">
+            <span class="model__name">Another sample model</span>
+            <span class="model__facts"><span class="model__use">Vectorization</span><span>8k tokens of context</span><span>price not given</span></span>
+            <div class="model__action"><button type="button" class="button button--small button--quiet" aria-pressed="true">Kept</button></div>
+        </li>
+    </ul>
     <p class="specimen-label">On &ldquo;Add a book&rdquo;, before the button</p>
     <div class="alert" role="note">
         <strong class="alert__title">Before you add it</strong>

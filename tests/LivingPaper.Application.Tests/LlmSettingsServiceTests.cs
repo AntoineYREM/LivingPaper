@@ -16,7 +16,7 @@ public sealed class LlmSettingsServiceTests : IDisposable
     public LlmSettingsServiceTests()
     {
         _tester = new FakeConnectionTester();
-        _service = new LlmSettingsService(_repository, _tester, new FakeModelCatalog(), new PendingProviderStore(TimeProvider.System));
+        _service = new LlmSettingsService(_repository, _tester, new FakeModelCatalog());
     }
 
     public void Dispose() => _service.Dispose();
@@ -27,7 +27,7 @@ public sealed class LlmSettingsServiceTests : IDisposable
 
     private static LlmProvider Provider(string id, string name, string key = "key") => new(id, name, "https://example.com/v1", key, "model");
 
-    private LlmSettingsService ServiceWith(FakeConnectionTester tester) => new(_repository, tester, new FakeModelCatalog(), new PendingProviderStore(TimeProvider.System));
+    private LlmSettingsService ServiceWith(FakeConnectionTester tester) => new(_repository, tester, new FakeModelCatalog());
 
     // ---- Adding ----
 
@@ -203,7 +203,7 @@ public sealed class LlmSettingsServiceTests : IDisposable
         var first = (await _service.AddAsync(Draft("First"), Token)).Added!;
         var second = (await _service.AddAsync(Draft("Second"), Token)).Added!;
 
-        (await _service.DeleteAsync(first.Id, Token)).ShouldBeTrue();
+        (await _service.DeleteProviderAsync(first.Id, Token)).ShouldBeTrue();
 
         var view = await _service.GetAsync(Token);
         view.Providers.Select(provider => provider.Id).ShouldBe([second.Id]);
@@ -221,7 +221,7 @@ public sealed class LlmSettingsServiceTests : IDisposable
         await _service.AddAsync(Draft(), Token);
         var saves = _repository.Saves;
 
-        (await _service.DeleteAsync("unknown", Token)).ShouldBeFalse();
+        (await _service.DeleteProviderAsync("unknown", Token)).ShouldBeFalse();
 
         _repository.Saves.ShouldBe(saves);
     }
@@ -248,7 +248,7 @@ public sealed class LlmSettingsServiceTests : IDisposable
     {
         var first = (await _service.AddAsync(Draft("First"), Token)).Added!;
         var second = (await _service.AddAsync(Draft("Second"), Token)).Added!;
-        await _service.DeleteAsync(first.Id, Token);
+        await _service.DeleteProviderAsync(first.Id, Token);
 
         (await _service.SelectForAnalysisAsync(second.Id, Token)).ShouldBeTrue();
 

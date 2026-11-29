@@ -222,47 +222,6 @@
   margin-block-start: var(--space-6);
 }
 
-/* ---- Tabs: the parts of a page, each at its own address (PAPER-103) ---- */
-
-.tabs {
-  margin-block-end: var(--space-5);
-  border-block-end: var(--rule-width) solid var(--color-rule);
-}
-
-.tabs ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-5);
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tabs li + li {
-  margin-block-start: 0;
-}
-
-.tabs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  border-block-end: var(--rule-thick) solid transparent;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: var(--tracking-caps);
-  text-decoration: none;
-}
-
-.tabs a:hover {
-  border-block-end-color: var(--color-rule-strong);
-}
-
-.tabs a[aria-current="page"] {
-  border-block-end-color: var(--color-ink);
-}
-
 /* ---- Alerts: a note in the margin, with its word ---- */
 
 .alert {
@@ -1078,13 +1037,7 @@
   }
 
   /* The three tabs of the settings hold on one line of a phone. */
-  .tabs ul {
-    gap: 0 var(--space-3);
-  }
 
-  .tabs a {
-    font-size: 0.9375rem;
-  }
 
   /* A phone: no hint about a keyboard, and a smaller introduction so more of it is seen at once (PAPER-43). */
   .chat__hint {
@@ -1185,6 +1138,278 @@
   color: var(--color-ink);
 }
 
+/* ---- Who does what (PAPER-111): three lines of a table of contents, each with the list it chooses from ---- */
+
+.roles,
+.providers,
+.picker__list,
+.kept,
+.presets ul,
+.models {
+  max-width: none; /* lines set across the column, not running text */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The space between the items of a running list is not for these. */
+:is(.roles, .providers, .picker__list, .kept, .presets ul, .models) li + li {
+  margin-block-start: 0;
+}
+
+.roles,
+.providers {
+  border-block-start: var(--rule-width) solid var(--color-ink);
+}
+
+.role {
+  position: relative;
+  padding-block: var(--space-4);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.role__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  /* Room for the button that opens the list, set at the end of the line. */
+  padding-inline-end: calc(var(--space-9) + var(--space-5));
+}
+
+.role__name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  font-variant-caps: normal;
+  letter-spacing: 0;
+}
+
+.role__leader {
+  flex: 1;
+  min-width: var(--space-6);
+  border-block-end: 2px dotted var(--color-rule-strong);
+}
+
+.role__model {
+  min-width: 0;
+  margin: 0;
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.role__model b,
+.role__model span {
+  display: block;
+}
+
+.role__model span {
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.role__model .role__off {
+  color: var(--color-warning);
+}
+
+.role__why {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.picker > summary {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: 0;
+  min-width: var(--space-9);
+  list-style: none;
+}
+
+.picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.picker__open,
+.picker[open] .picker__closed {
+  display: none;
+}
+
+.picker[open] .picker__open {
+  display: inline;
+}
+
+.picker__body {
+  margin-block-start: var(--space-4);
+  padding: var(--space-4);
+  border: var(--rule-width) solid var(--color-rule-strong);
+  border-radius: var(--radius);
+}
+
+.picker__list {
+  max-height: 20rem;
+  overflow: auto;
+  margin-block-end: var(--space-3);
+  border-block-start: var(--rule-width) solid var(--color-rule);
+}
+
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2);
+  border: 0;
+  border-block-end: var(--rule-width) solid var(--color-rule);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: var(--leading-ui);
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.option:hover,
+.option[aria-current="true"] {
+  background: var(--color-wash);
+}
+
+.option[aria-current="true"] {
+  font-weight: 600;
+}
+
+.option:focus-visible {
+  outline-offset: -2px;
+}
+
+.option small {
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.picker__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+}
+
+/* ---- The providers and the models kept from them ---- */
+
+.provider {
+  padding-block: var(--space-5);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.provider__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.provider__name {
+  margin: 0;
+  font-weight: 600;
+  font-variant-caps: normal;
+  letter-spacing: 0;
+}
+
+.provider__meta {
+  margin-block: var(--space-1) var(--space-3);
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.kept li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-start: var(--rule-width) solid var(--color-rule);
+  line-height: var(--leading-ui);
+}
+
+.kept li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kept .tag {
+  margin-inline-start: var(--space-2);
+}
+
+.provider__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.provider__actions > details[open] {
+  flex-basis: 100%;
+}
+
+.provider-add {
+  margin-block-start: var(--space-5);
+}
+
+/* The providers one can connect: links side by side, the chosen one framed in ink. */
+.presets ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-5);
+}
+
+.presets a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  border: var(--rule-width) solid var(--color-rule-strong);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.presets a:hover {
+  background: var(--color-wash);
+}
+
+.presets a[aria-current="true"] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .role__line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .role__leader {
+    display: none;
+  }
+
+  .role__model {
+    text-align: start;
+  }
+}
+
 /* ---- The models of a provider (PAPER-112) ---- */
 
 .model-search {
@@ -1277,12 +1502,6 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.models {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .model {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1342,6 +1561,10 @@ mark {
   display: flex;
   justify-content: center;
   margin-block: var(--space-5);
+}
+
+.crumb + .browse h1 {
+  margin-block-start: var(--space-4);
 }
 
 /* The way out stays at the foot of the screen while the list scrolls. */

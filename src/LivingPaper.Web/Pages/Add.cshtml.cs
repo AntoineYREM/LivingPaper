@@ -84,11 +84,11 @@ public class AddModel(BookService books, LlmSettingsService settings, IPassageIn
             AnalysisOff = !view.IsAnalysisEnabled;
             if (view.IsAnalysisEnabled)
             {
-                AnalysisModel = view.Providers.First(provider => provider.Id == view.AnalysisProviderId).Name;
+                AnalysisModel = Named(view.Providers.First(provider => provider.Id == view.AnalysisProviderId));
             }
 
             var vectorization = view.Providers.FirstOrDefault(provider => provider.Id == view.EmbeddingProviderId && !provider.KeyUnreadable);
-            VectorizationModel = passages.Check() is null ? vectorization?.Name : null;
+            VectorizationModel = passages.Check() is null && vectorization is not null ? Named(vectorization) : null;
         }
         catch (SettingsFileException)
         {
@@ -96,6 +96,8 @@ public class AddModel(BookService books, LlmSettingsService settings, IPassageIn
             AnalysisOff = true;
         }
     }
+
+    private static string Named(LlmProviderSummary model) => $"{model.DisplayName} ({model.Name})";
 
     private string Describe(BookRejection rejection)
     {

@@ -24,7 +24,7 @@ public sealed class PassageAnalysisTests : IDisposable
     public PassageAnalysisTests()
     {
         ChooseModels(vectorization: true);
-        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog(), new PendingProviderStore(TimeProvider.System));
+        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog());
     }
 
     public void Dispose() => _settings.Dispose();

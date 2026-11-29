@@ -34,7 +34,7 @@ public sealed class LlmSettingsProvidersTests : IDisposable
     private LlmSettingsService NewService()
     {
         _catalog = new FakeModelCatalog((_, _) => _list);
-        var service = new LlmSettingsService(_repository, _tester, _catalog, new PendingProviderStore(_clock), _clock);
+        var service = new LlmSettingsService(_repository, _tester, _catalog, _clock);
         _services.Add(service);
         return service;
     }

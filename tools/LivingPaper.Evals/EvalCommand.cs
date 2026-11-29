@@ -74,12 +74,11 @@ internal static class EvalCommand
         using var catalog = new OpenAiCompatibleModelCatalog();
         using var embeddings = new OpenAiCompatibleEmbeddingModelFactory(NullLoggerFactory.Instance);
         var tester = new LlmConnectionTester(factory, embeddings, prompts);
-        var pending = new PendingProviderStore(TimeProvider.System);
-        using var settings = new LlmSettingsService(site, tester, catalog, pending);
+        using var settings = new LlmSettingsService(site, tester, catalog);
 
         var (book, character) = await FindCharacterAsync(questions, options.BookDataPath, environment, cancellationToken).ConfigureAwait(false);
 
-        var chooser = new ProviderChooser(terminal, site, new ProviderAdder(terminal, settings));
+        var chooser = new ProviderChooser(terminal, site, new ProviderAdder(terminal, settings, catalog));
         var chatProvider = await chooser.ChooseAsync("chat", options.ChatProvider, cancellationToken).ConfigureAwait(false);
         var judgeProvider = await chooser.ChooseAsync("judge", options.JudgeProvider, cancellationToken).ConfigureAwait(false);
 
@@ -139,7 +138,7 @@ internal static class EvalCommand
 
         var chatMeter = new ChatUsageMeter();
         var judgeMeter = new ChatUsageMeter();
-        using var chatSettings = new LlmSettingsService(new ChatOverrideSettings(site, chatProvider.Id, embeddingProvider), tester, catalog, pending);
+        using var chatSettings = new LlmSettingsService(new ChatOverrideSettings(site, chatProvider.Id, embeddingProvider), tester, catalog);
         var recorder = index is null
             ? new RetrievalRecorder(factory, total: chatMeter)
             : new RetrievalRecorder(factory, embeddings, index, chatMeter);

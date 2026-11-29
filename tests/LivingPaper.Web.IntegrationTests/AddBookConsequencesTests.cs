@@ -11,7 +11,7 @@ namespace LivingPaper.Web.IntegrationTests;
 // PAPER-102: the page "Add a book" says what happens to the book before it is sent, and what "Replace" deletes.
 public class AddBookConsequencesTests
 {
-    private const string Sent = "The text of the book is sent to your analysis model, <em>My reader</em>. The analysis takes several minutes and uses tokens on your account.";
+    private const string Sent = "The text of the book is sent to your analysis model, <em>gpt-5-nano (My reader)</em>. The analysis takes several minutes and uses tokens on your account.";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -95,7 +95,7 @@ public class AddBookConsequencesTests
 
         var html = await PageAsync(factory);
 
-        html.ShouldContain("It is also sent to your model for vectorization, <em>My vectors</em>.");
+        html.ShouldContain("It is also sent to your model for vectorization, <em>gpt-5-nano (My vectors)</em>.");
     }
 
     // PAPER-105: the introduction says what is kept of the text, and it is not the same with a model for vectorization.
@@ -159,7 +159,7 @@ public class AddBookConsequencesTests
         var html = await PageAsync(factory, "fr");
 
         html.ShouldContain("Avant de l’ajouter");
-        html.ShouldContain("<em>My reader</em>");
+        html.ShouldContain("<em>gpt-5-nano (My reader)</em>");
         html.ShouldContain("les fiches que vous avez modifiées");
         html.ShouldNotContain("Before you add it");
     }

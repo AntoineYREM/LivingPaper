@@ -58,7 +58,6 @@ builder.Services.AddSingleton<ILlmSettingsRepository>(services =>
 builder.Services.AddSingleton<ILlmConnectionTester, LlmConnectionTester>();
 // The list of models a provider offers (PAPER-26), and the drafts kept in memory between "get the models" and "save".
 builder.Services.AddSingleton<IModelCatalog, OpenAiCompatibleModelCatalog>();
-builder.Services.AddSingleton<PendingProviderStore>();
 builder.Services.AddSingleton<LlmSettingsService>();
 
 // The passages of the books and their vectors (PAPER-83): data/rag.db, created at the first save only.
