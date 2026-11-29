@@ -23,11 +23,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   its key can be replaced without losing its models. The three tabs of 0.7.0 are gone.
 - **A use needs a minimum context** (PAPER-111): 64,000 tokens to analyze books, 8,192 to chat, 2,000 for vectorization.
   A model whose context the provider does not give is never refused, and the choices you made before stay.
-
 - **Settings are kept as providers and their models** (PAPER-109): an address and a key are saved once for all the models of a
   provider. `data/settings.json` is converted when the settings are first saved; the old file is copied to
   `data/settings.v1.json`. To go back to 0.7.0, put that copy back as `settings.json` (it is deleted as soon as you delete a
   provider or replace a key, so that no key you removed stays on disk).
+
+### Known limits
+
+- **Models saved before this update** keep no context or price: they are never refused for their size, and show these facts
+  once you remove them and keep them again. The names you had given your models are not kept when the provider is a known
+  service.
+- **Claude** is not proposed as a provider yet: it has not been tested with the application.
 
 ## [0.7.0] - 2026-11-29
 

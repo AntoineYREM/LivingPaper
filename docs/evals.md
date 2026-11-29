@@ -51,7 +51,7 @@ The tool does not need the web application to be running. What it reads:
 
 - **The models**: the same list as the Settings page (`settings.json` of the data folder). At start the tool shows the list and asks
   which model plays the character and which one judges. Choose **Add a language model** to add one (same steps as the page: name,
-  address, key, then the models the provider offers); it then appears on the Settings page too. What the site chose for its own chat
+  address, key, then the models the provider offers; the one chosen is tried with a real call); it then appears on the Settings page too. What the site chose for its own chat
   and analysis is never changed.
 - **The data folder**: `DATA_DIRECTORY`, by default `./data` of the folder you run the command from. It must be **the site's**, because the
   keys in `settings.json` are encrypted with the keys of that folder, and the prompts are read from it too (the character is played with
@@ -72,7 +72,7 @@ The tool does not need the web application to be running. What it reads:
 | `--max-tokens <n>` | A ceiling on the length of every reply (thinking included). Needed with an expensive model on OpenRouter, which sets aside the price of the longest possible reply before answering: without a ceiling, a key with a spending limit is refused (HTTP 402). Not for OpenAI's own newest models, which refuse `max_tokens`. |
 | `--local-only` | Keep the run in a file only, even when Langfuse is configured. |
 | `--book-data <folder>` | A data folder whose library holds the book (`books/` and `rag.db`), instead of `examples/`. |
-| `--embedding <name>` | Search the passages with this model for vectorization (its name on the Settings page). Without it, the character gets the whole story. Needs `--book-data`. |
+| `--embedding <name>` | Search the passages with this model for vectorization (named as for `--chat`). Without it, the character gets the whole story. Needs `--book-data`. |
 | `--embedding-url <url>` | The address of a server that asks for no key (a local one): `--embedding` is then the name of its model, and nothing needs to be saved on the Settings page. |
 | `--query-mode <mode>` | `recent` (default), `rewrite` or `last`: how the search is written (`RAG_QUERY_MODE` for the site). |
 | `--passages <n>` | Passages given to the character, 1 to 10 (default 4, `RAG_PASSAGES`). |

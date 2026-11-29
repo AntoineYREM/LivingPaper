@@ -18,15 +18,17 @@ decision records in `docs/decisions/`.
 
 ## V0 scope
 
-- Settings page: the user adds and deletes LLMs (any OpenAI-compatible API: base URL + API key + model).
-  The user types name, base URL and key, gets the provider's list of models (`GET /models`, which proves the key) and chooses one
-  in it; the draft, key included, is kept in server memory for 15 minutes between the two steps and never sent back to the
-  browser. A provider with no list falls back to a typed model name and a connection test before saving. Keys are encrypted at rest and never sent back to the
-  browser. This page is also where the user chooses which LLM is used for book analysis and which one for chat.
-  A deleted LLM that was selected must be unselected, and analysis/chat stay disabled until another is chosen.
-  A third, optional choice (None by default) takes an embedding model for vectorization; it is tried when chosen. A new model
-  fills the choices that have no model: analysis and chat, or vectorization alone for a model that only vectorizes; it is tried
-  to know which (see `docs/specs/rag.md`). Deleting a model leaves its choices empty.
+- Settings page: the user connects **providers** (any OpenAI-compatible API) and keeps **models** from them. A provider is
+  connected from a preset (OpenRouter, OpenAI, Ollama, or any server; only tested providers are named): asking its list
+  (`GET /models`) proves the key, which is encrypted at rest and never sent back to the browser; it can be replaced, and
+  deleting the provider deletes it with its models. The page of a provider searches its list (name, use, context, price,
+  when the provider gives them; models too small to be used are hidden) and keeps models. A provider with no list lets the
+  user type a model name, tried with a real call before it is kept.
+  The same settings page says which kept model does what: book analysis, chat and, optionally (None by default),
+  vectorization with an embedding model, tried when chosen. Each use needs a minimum context (64,000, 8,192 and 2,000
+  tokens); an unknown context is never refused. A kept model fills the uses that have none: analysis and chat, or
+  vectorization alone for an embedding model (a model of unknown kind is tried to know which, see `docs/specs/rag.md`).
+  A removed model that was chosen leaves its use empty, and analysis/chat stay disabled until another is chosen.
 - Books and analyses are stored as JSON files: easy to export and import.
 - Add a book (EPUB or PDF) and delete a book. The book file is deleted after a successful analysis, so
   re-analyzing (other LLM, edited prompt) means uploading the book again and ticking "Replace".
@@ -83,7 +85,9 @@ OCR for scanned PDFs, saved conversations.
 - **AI:** all AI calls go through a port in `Application` (`IChatModel`, and `IEmbeddingModel` for vectors) implemented by one
   adapter each that speaks the OpenAI-compatible API (Chat Completions, embeddings), so a provider with a compatible chat API works (OpenAI, local servers such as
   Ollama or LM Studio). Only providers that were tested are named in the interface and the docs.
-  A provider is `{ id, name, baseUrl, apiKey, model }`. Adding one asks the provider for its models first (a connection test when it has no list). Transient
+  A provider is `{ id, name, baseUrl, apiKey }` and a kept model `{ id, providerId, model }` with what the list said of it;
+  the application calls the two together. A list gives more than ids for some providers (OpenRouter, whose embedding
+  models are listed apart at `/embeddings/models`). Transient
   failures are retried 3 times with growing delays. The port is faked in tests.
 - **Data:** one JSON file per book (`data/books/{id}.json`, the id being the slug of the title: `cyrano-de-bergerac`) holding metadata, analysis status, book summary and
   characters, the story of the book and the short summary of its plot. The book text itself is never stored, except as the passages
@@ -109,8 +113,9 @@ OCR for scanned PDFs, saved conversations.
 - **Examples:** public-domain books already analyzed live in `examples/*.json` in the repository, read-only, in the
   same format as user exports. The three shipped ones hold the passages of their English text and `bge-m3` vectors; only
   public-domain books **and translations** may be shipped with passages.
-- **Settings:** providers live in `data/settings.json` with keys encrypted by ASP.NET Core Data Protection. This
-  file is never part of a book export.
+- **Settings:** providers, kept models and choices live in `data/settings.json` (`schemaVersion` 2) with keys encrypted by
+  ASP.NET Core Data Protection. A file of version 1 is converted when read, and copied to `settings.v1.json` at the first
+  save; that copy is deleted once it holds a key the user removed. This file is never part of a book export.
 - **Deployment:** multi-stage Dockerfile and `docker-compose.yml`. `docker compose up` must be enough to run the
   app, with no external service. GitHub Actions publishes a Docker image to GitHub Container Registry (GHCR) for
   each release, so users can run it without building; building from source stays possible for contributors.

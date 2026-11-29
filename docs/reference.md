@@ -33,26 +33,40 @@ in English whatever the language of the book, and the chat prompt tells the AI t
 
 ## Language models and your API keys
 
-You bring your own language model: any OpenAI-compatible API (OpenAI, a local server such as Ollama or LM Studio,
-another vendor). Each model is a name, a base URL, an API key (optional for a local server) and a model name. A model
-is added in two steps: the application asks the provider for its list of models (`GET {baseUrl}/models`), which proves that the
-address and the key work, and you choose one model in that list. While you choose, the key is kept in the memory of the server for
-15 minutes at most and is never sent back to the browser. A provider that has no such list (some local servers) falls back to
-typing the model name: it is then saved only after a connection test succeeds. The application sends the `llm.connectionTest`
-prompt of `data/prompts.json` as a chat message and checks that a usable reply comes back; if that fails, it asks for the vector of
-the same text (`POST {baseUrl}/embeddings`), and one success is enough. You choose one model to analyze books and one to chat;
-they can be the same.
+You bring your own language model: any OpenAI-compatible API (OpenRouter, OpenAI, a local server such as Ollama or LM
+Studio, another vendor).
 
-- **Model for vectorization** (optional, None by default): an embedding model. Choosing another one sends it the test text; a
-  model that cannot answer is refused, the previous choice stays and the two other choices are saved. With it, the analysis
-  keeps the passages of the book and indexes them (see the analysis, below).
-- **A model you add** fills the choices that have no model, including one you set to None. To know which, it is tried: if it
-  answers the chat test, it fills analysis and chat; if it refuses the chat (an HTTP refusal) and gives a vector, it fills
-  vectorization alone; in every other case (too slow, unreachable) it fills analysis and chat. A choice already made is never
-  replaced, and deleting a model leaves its choices empty. A model taken from the provider's list is saved whatever these tests
-  say; when no choice is empty it is not tried at all.
+**A provider** is a name, an address and an API key (optional for a local server). The settings propose OpenRouter and
+OpenAI (you paste a key), Ollama (an address, no key needed) and **Other** (a name, an address, a key). Connecting asks
+the provider for its list of models (`GET {baseUrl}/models`), which proves that the address and the key work, then saves
+it. **Replace the key** checks the new one the same way and keeps your models. **Delete the provider** deletes its key and
+its models.
 
-- **Where:** `data/settings.json` holds the models and your choices. `data/keys/` holds the keys that encrypt your API
+**Browse models** opens the list of a provider: search it by name, filter it (chat, vectorization, free), and press
+**Keep** on the models you want (100 at most in all). A model shows what it can do, how much it can read at once (its
+context) and its price **when the provider gives them**; many lists give names only. A provider that says what its models
+give out (OpenRouter) lists its embedding models apart (`{baseUrl}/embeddings/models`): both lists are read, 2,000 models
+at most. The list is remembered for 15 minutes; a button asks for it again. A provider with no list (some local servers)
+lets you type a model name: it is kept only after a connection test succeeds. The application sends the
+`llm.connectionTest` prompt of `data/prompts.json` as a chat message and checks that a usable reply comes back; if that
+fails, it asks for the vector of the same text (`POST {baseUrl}/embeddings`), and one success is enough.
+
+**Who does what** gives each use one of the kept models:
+
+| Use | Minimum context | |
+|---|---|---|
+| Book analysis | 64,000 tokens | the notes of a long novel are read at once |
+| Chat | 8,192 tokens | |
+| Vectorization (optional, None by default) | 2,000 tokens | an embedding model; sent the test text when you choose it, and refused if it cannot answer |
+
+A model whose context or kind the provider does not give is never refused. A choice made before a rule existed stays.
+
+- **A model you keep** fills the uses that have no model and that it fits. An embedding model fills vectorization alone,
+  after a try. A model of unknown kind is tried while a use is empty: if it refuses the chat (an HTTP refusal) and gives a
+  vector, it fills vectorization alone; in every other case (too slow, unreachable) it counts as a chat model. A choice
+  already made is never replaced, and removing a model leaves its uses empty.
+
+- **Where:** `data/settings.json` holds the providers, the kept models and your choices. `data/keys/` holds the keys that encrypt your API
   keys. Both are in the data directory (`./data` by default, the `data/` volume in Docker) and both are ignored by git.
 - **What is protected:** an API key is encrypted before it is written, is never sent back to your browser, never
   written to the logs and never part of a book export.
@@ -60,7 +74,11 @@ they can be the same.
   `settings.json`. The encryption therefore protects a `settings.json` that leaks on its own (shared, copied, partly
   backed up). It does not protect against someone who gets the whole data volume.
 - **Back up both together.** If `data/keys/` is lost, the saved API keys can no longer be read: the settings say so
-  and you add those models again.
+  and you replace the key of each provider.
+- **From version 0.7.0 or earlier**, `settings.json` is converted: models that shared an address and a key come under one
+  provider (named after the service when it is a known one, so a name you gave a model is not kept), and your choices
+  stay. The first save copies the old file to `data/settings.v1.json`. To go back to the older version, rename that copy
+  to `settings.json`; the copy is deleted as soon as you delete a provider or replace a key.
 - **Local addresses are allowed on purpose** (`localhost`, `192.168.x.x`, `host.docker.internal`) so that local models
   work, and the application follows no redirect.
 
