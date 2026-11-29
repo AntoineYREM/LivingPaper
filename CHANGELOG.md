@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   with the same passages. DeepSeek V4.1 Flash came first in staying in role and was the cheapest; the judge, Claude Haiku 5.5, is
   one of the nine. Table and chart in the README, details and limits in [evals/README.md](evals/README.md), runs and the script
   that draws the chart in the repository.
+- **Graphify as an optional tool for contributors**: how to install it on your own machine, in
+  [CONTRIBUTING.md](CONTRIBUTING.md); its output is ignored by git.
 
 ## [0.6.0] - 2026-11-27
 
