@@ -91,7 +91,7 @@ EPUB or a PDF (20 MB at most) and takes you to the page of the book; you can del
   almost no text) is refused: use the EPUB of the same book. Damaged, encrypted or protected files are refused too. An
   EPUB that unpacks to far more than a book can hold (a "zip bomb") is refused.
 - **The title** is the one you type, else the one written in the file, else the name of the file. A second book with
-  the same title is refused unless you tick "Replace", which deletes the earlier book and its analysis.
+  the same title is refused unless you tick "Replace", which deletes the earlier book, its analysis and the profiles you edited as soon as the new file is accepted, even if its analysis then fails.
 - **Where it goes:** `data/books/{id}.json` holds the book (title, status, and later its summary and characters), and
   `data/uploads/{id}.txt` holds its text until the analysis has finished successfully, then it is deleted. The text of a
   book is never in the book's JSON file and never in the logs; an export holds it only as the passages below. Deleting a

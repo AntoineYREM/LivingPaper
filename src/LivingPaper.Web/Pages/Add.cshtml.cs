@@ -12,7 +12,7 @@ namespace LivingPaper.Web.Pages;
 [RefuseOversizedUpload(MaxRequestBytes)]
 [RequestSizeLimit(MaxRequestBytes)]
 [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
-public class AddModel(BookService books, LlmSettingsService settings, ITextLocalizer texts) : PageModel
+public class AddModel(BookService books, LlmSettingsService settings, IPassageIndex passages, ITextLocalizer texts) : PageModel
 {
     private const long MaxRequestBytes = BookService.MaxBookBytes + (5L * 1024 * 1024);
 
@@ -21,6 +21,12 @@ public class AddModel(BookService books, LlmSettingsService settings, ITextLocal
 
     // False when no model is chosen to analyze books (or it cannot be told): the page warns that the book will wait.
     public bool AnalysisOff { get; private set; }
+
+    // The names of the models the text of a book will be sent to, said before it is sent (PAPER-102). Null when analysis
+    // is off, and for vectorization when no model does it or the passages cannot be kept here.
+    public string? AnalysisModel { get; private set; }
+
+    public string? VectorizationModel { get; private set; }
 
     // The sentence for the file field, when the book was refused.
     public string? FileError { get; private set; }
@@ -73,7 +79,14 @@ public class AddModel(BookService books, LlmSettingsService settings, ITextLocal
     {
         try
         {
-            AnalysisOff = !(await settings.GetAsync(cancellationToken)).IsAnalysisEnabled;
+            var view = await settings.GetAsync(cancellationToken);
+            AnalysisOff = !view.IsAnalysisEnabled;
+            if (view.IsAnalysisEnabled)
+            {
+                AnalysisModel = view.Providers.First(provider => provider.Id == view.AnalysisProviderId).Name;
+                var vectorization = view.Providers.FirstOrDefault(provider => provider.Id == view.EmbeddingProviderId && !provider.KeyUnreadable);
+                VectorizationModel = passages.Check() is null ? vectorization?.Name : null;
+            }
         }
         catch (SettingsFileException)
         {
