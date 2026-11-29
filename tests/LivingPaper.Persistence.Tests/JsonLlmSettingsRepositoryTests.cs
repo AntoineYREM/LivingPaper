@@ -94,8 +94,7 @@ public sealed class JsonLlmSettingsRepositoryTests : IDisposable
 
         (await _repository.LoadAsync(Token)).EmbeddingProviderId.ShouldBe(IdB);
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(SettingsFile, Token));
-        json.RootElement.GetProperty("embeddingProviderId").GetString().ShouldBe(IdB);
-        json.RootElement.GetProperty("schemaVersion").GetInt32().ShouldBe(1); // An older version of the application ignores the new field.
+        json.RootElement.GetProperty("embeddingModelId").GetString().ShouldBe(IdB);
     }
 
     [Fact]
@@ -128,11 +127,12 @@ public sealed class JsonLlmSettingsRepositoryTests : IDisposable
         await _repository.SaveAsync(TwoProviders(), Token);
 
         using var json = JsonDocument.Parse(await File.ReadAllTextAsync(SettingsFile, Token));
-        json.RootElement.EnumerateObject().Select(property => property.Name).Order().ShouldBe(["analysisProviderId", "chatProviderId", "providers", "schemaVersion"]);
-        json.RootElement.GetProperty("schemaVersion").GetInt32().ShouldBe(1);
+        json.RootElement.EnumerateObject().Select(property => property.Name).Order().ShouldBe(["analysisModelId", "chatModelId", "models", "providers", "schemaVersion"]);
+        json.RootElement.GetProperty("schemaVersion").GetInt32().ShouldBe(2);
+        json.RootElement.GetProperty("models")[0].EnumerateObject().Select(property => property.Name).Order().ShouldBe(["id", "model", "providerId"]);
         var providers = json.RootElement.GetProperty("providers").EnumerateArray().ToList();
-        providers[0].EnumerateObject().Select(property => property.Name).Order().ShouldBe(["baseUrl", "id", "model", "name", "protectedApiKey"]);
-        providers[1].EnumerateObject().Select(property => property.Name).Order().ShouldBe(["baseUrl", "id", "model", "name"]); // No key, no field.
+        providers[0].EnumerateObject().Select(property => property.Name).Order().ShouldBe(["baseUrl", "id", "name", "protectedApiKey"]);
+        providers[1].EnumerateObject().Select(property => property.Name).Order().ShouldBe(["baseUrl", "id", "name"]); // No key, no field.
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class JsonLlmSettingsRepositoryTests : IDisposable
         await repository.SaveAsync(TwoProviders(), Token);
 
         var settings = TwoProviders();
-        settings.Remove(IdB);
+        settings.RemoveModel(IdB);
         await repository.SaveAsync(settings, Token);
 
         (await repository.LoadAsync(Token)).Providers.Select(provider => provider.Id).ShouldBe([IdA]);
@@ -341,7 +341,7 @@ public sealed class JsonLlmSettingsRepositoryTests : IDisposable
         await WriteFileAsync(FileWith(Entry(IdA, "Lost", protectedKey: "lost:abc"), Entry(IdB, "Fine", protectedKey: _protector.Protect(Key))));
         var settings = await _repository.LoadAsync(Token);
 
-        settings.Remove(IdB); // An unrelated change: it must not wipe the key that could not be read.
+        settings.RemoveModel(IdB); // An unrelated change: it must not wipe the key that could not be read.
         await _repository.SaveAsync(settings, Token);
 
         (await File.ReadAllTextAsync(SettingsFile, Token)).ShouldContain("lost:abc");

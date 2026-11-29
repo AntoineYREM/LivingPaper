@@ -70,22 +70,23 @@ public abstract class E2ETest : IAsyncLifetime
 
     // ---- What every scenario does at some point ----
 
-    // Adds the fake language model in the settings and chooses it for the analysis and for the chat.
-    protected async Task AddTheFakeModelAsync(string name = "Fake model")
+    // Connects the fake provider as a server of one's own: the page of its models opens.
+    protected async Task ConnectTheFakeProviderAsync(string name = "Fake provider")
     {
-        await Page.GotoAsync("/settings");
-        await Page.Locator("#llm-name").FillAsync(name);
-        await Page.Locator("#llm-base-url").FillAsync(Llm.BaseUrl);
-        await Page.Locator("#llm-api-key").FillAsync("test-key-not-a-secret");
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Get the models" }).ClickAsync();
-        await Page.Locator("#llm-model").SelectOptionAsync("fake-model");
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save", Exact = true }).ClickAsync();
-        await Assertions.Expect(Page.GetByText($"{name} was added.")).ToBeVisibleAsync();
+        await Page.GotoAsync("/settings?add=other");
+        await Page.Locator("#add-name").FillAsync(name);
+        await Page.Locator("#add-url").FillAsync(Llm.BaseUrl);
+        await Page.Locator("#add-key").FillAsync("test-key-not-a-secret");
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Connect and see the models" }).ClickAsync();
+        await Assertions.Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/settings/providers/"));
+    }
 
-        await Page.Locator("#llm-analysis").SelectOptionAsync(new SelectOptionValue { Label = name });
-        await Page.Locator("#llm-chat").SelectOptionAsync(new SelectOptionValue { Label = name });
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save the choice" }).ClickAsync();
-        await Assertions.Expect(Page.GetByText("The choice was saved.")).ToBeVisibleAsync();
+    // Keeps the fake language model, which fills the analysis and the chat.
+    protected async Task AddTheFakeModelAsync()
+    {
+        await ConnectTheFakeProviderAsync();
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Keep fake-model" }).ClickAsync();
+        await Assertions.Expect(Page.GetByText("fake-model was kept.")).ToBeVisibleAsync();
     }
 
     // Sends the test EPUB from the page "Add a book". The page of the book opens.

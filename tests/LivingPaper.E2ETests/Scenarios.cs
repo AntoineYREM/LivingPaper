@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Shouldly;
 
@@ -9,48 +8,46 @@ namespace LivingPaper.E2ETests;
 public sealed class AddALanguageModel : E2ETest
 {
     [Fact]
-    public async Task AModelThatIsRefused_IsNotSaved_ThenTheSameModelThatWorks_IsSaved_AndChosen()
+    public async Task AProviderThatRefuses_IsNotSaved_ThenTheSameOneThatWorks_IsConnected_AndItsModelsChosen()
     {
         await Page.GotoAsync("/settings");
-        string html;
+        await Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Other", Exact = true }).ClickAsync();
 
         // The provider refuses the key when asked for its models: nothing is saved, and the form says why, with what was typed.
         Llm.RefuseEverything = true;
-        await Page.Locator("#llm-name").FillAsync("My model");
-        await Page.Locator("#llm-base-url").FillAsync(Llm.BaseUrl);
-        await Page.Locator("#llm-api-key").FillAsync("wrong-key-not-a-secret");
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Get the models" }).ClickAsync();
+        await Page.Locator("#add-name").FillAsync("My server");
+        await Page.Locator("#add-url").FillAsync(Llm.BaseUrl);
+        await Page.Locator("#add-key").FillAsync("wrong-key-not-a-secret");
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Connect and see the models" }).ClickAsync();
         await Assertions.Expect(Page.GetByText("The key was refused (HTTP 401)")).ToBeVisibleAsync();
-        var list = await Page.Context.APIRequest.GetAsync(AppUrl + "/settings?tab=models"); // The list is on its own tab.
-        (await list.TextAsync()).ShouldContain("No language model is saved yet");
-        await Assertions.Expect(Page.Locator("#llm-name")).ToHaveValueAsync("My model");
-        await Assertions.Expect(Page.Locator("#llm-api-key")).ToHaveValueAsync(string.Empty);
+        await Assertions.Expect(Page.GetByText("Who does what")).ToHaveCountAsync(0);
+        await Assertions.Expect(Page.Locator("#add-name")).ToHaveValueAsync("My server");
+        await Assertions.Expect(Page.Locator("#add-key")).ToHaveValueAsync(string.Empty);
 
-        // The provider works now: the same form, with the key typed again, lists the models; the user chooses one and saves it.
+        // The provider works now: the same form, with the key typed again, leads to its models.
         Llm.RefuseEverything = false;
-        await Page.Locator("#llm-api-key").FillAsync("right-key-not-a-secret");
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Get the models" }).ClickAsync();
-        await Assertions.Expect(Page.GetByText("The key works.")).ToBeVisibleAsync();
-        await Assertions.Expect(Page.Locator("#llm-model option")).ToHaveCountAsync(2);
-        html = await Page.ContentAsync();
-        html.ShouldNotContain("right-key-not-a-secret"); // Kept on the server between the two steps.
-        await Page.Locator("#llm-model").SelectOptionAsync("fake-model");
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save", Exact = true }).ClickAsync();
-        await Assertions.Expect(Page.GetByText("My model was added.")).ToBeVisibleAsync();
+        await Page.Locator("#add-key").FillAsync("right-key-not-a-secret");
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Connect and see the models" }).ClickAsync();
+        await Assertions.Expect(Page.Locator("#model-results .model")).ToHaveCountAsync(2);
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Keep fake-model" }).ClickAsync();
+        await Assertions.Expect(Page.GetByText("fake-model was kept. It now does: book analysis, chat.")).ToBeVisibleAsync();
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Keep other-model" }).ClickAsync();
+        await Assertions.Expect(Page.Locator("#model-done")).ToContainTextAsync("2 models kept");
 
         // The key is never shown again, in the page or in its source.
-        html = await Page.ContentAsync();
-        html.ShouldNotContain("right-key-not-a-secret");
+        (await Page.ContentAsync()).ShouldNotContain("right-key-not-a-secret");
+        await Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Done", Exact = true }).ClickAsync();
 
-        // It is chosen for the analysis and for the chat, and the choice is kept after a reload.
-        await Page.Locator("#llm-analysis").SelectOptionAsync(new SelectOptionValue { Label = "My model" });
-        await Page.Locator("#llm-chat").SelectOptionAsync(new SelectOptionValue { Label = "My model" });
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save the choice" }).ClickAsync();
-        await Assertions.Expect(Page.GetByText("The choice was saved.")).ToBeVisibleAsync();
+        // Another model is chosen for the chat, and the choice is kept after a reload.
+        var chat = Page.Locator(".role[data-use=chat]");
+        await chat.Locator("summary").ClickAsync();
+        await chat.Locator(".option", new LocatorLocatorOptions { HasText = "other-model" }).ClickAsync();
+        await Assertions.Expect(Page.GetByText("Chat: other-model was chosen.")).ToBeVisibleAsync();
         await Page.ReloadAsync();
-        await Assertions.Expect(Page.Locator("#llm-analysis")).ToHaveValueAsync(new Regex(".+"));
-        await Assertions.Expect(Page.Locator("#llm-chat")).ToHaveValueAsync(new Regex(".+"));
-        await Assertions.Expect(Page.GetByText("Analysis is off")).ToHaveCountAsync(0);
+        await Assertions.Expect(chat.Locator(".role__model")).ToContainTextAsync("other-model");
+        await Assertions.Expect(Page.Locator(".role[data-use=analysis] .role__model")).ToContainTextAsync("fake-model");
+        await Assertions.Expect(Page.GetByText("No model: this is off")).ToHaveCountAsync(0);
+        (await Page.ContentAsync()).ShouldNotContain("right-key-not-a-secret");
     }
 }
 
@@ -140,9 +137,10 @@ public sealed class ChatWithThePassagesOfABook : E2ETest
     {
         await AddTheFakeModelAsync();
         await Page.GotoAsync("/settings");
-        await Page.Locator("#llm-embedding").SelectOptionAsync(new SelectOptionValue { Label = "Fake model" });
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save the choice" }).ClickAsync();
-        await Assertions.Expect(Page.GetByText("The choice was saved.")).ToBeVisibleAsync();
+        var vectorization = Page.Locator(".role[data-use=embedding]");
+        await vectorization.Locator("summary").ClickAsync();
+        await vectorization.Locator(".option").ClickAsync();
+        await Assertions.Expect(Page.GetByText("Vectorization: fake-model was chosen.")).ToBeVisibleAsync();
 
         await SendTheTestBookAsync();
 

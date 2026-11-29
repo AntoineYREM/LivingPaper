@@ -129,9 +129,10 @@ Or, without building, with the published image (see [docs/how-to-run.md](docs/ho
 
 Then open <http://localhost:8080>:
 
-1. Open **Settings** and add a language model: type a name, the base URL and the API key, press **Get the models**, choose a model in
-   the list and save. The list the provider returns proves that the key works.
-   On the tab **Who does what**, choose it for the analysis and for the chat.
+1. Open **Settings**, pick a provider (OpenRouter, OpenAI, Ollama or another compatible server), paste its key and press
+   **Connect and see the models**. The list the provider returns proves that the key works.
+   Search the list and press **Keep** on the models you like. The first one that fits analyzes books and chats; **Who does
+   what**, on the settings page, lets you change that.
 2. On the home page, **Add a book**. The analysis starts by itself; the list shows where it is.
 3. Open the book, pick a character and press **Chat**.
 
@@ -140,8 +141,8 @@ published image instead of building it, run from source, change a setting or rea
 
 ### Use a model running on your computer
 
-With Ollama, add a model in **Settings** with the base URL `http://host.docker.internal:11434/v1` (from Docker; `localhost` would
-be the container itself), any text as the key, and the name of a model you pulled. Private addresses are allowed on purpose so that
+With Ollama, choose **Ollama** in **Settings** and set the address to `http://host.docker.internal:11434/v1` (from Docker;
+`localhost` would be the container itself), leave the key empty, then keep a model you pulled. Private addresses are allowed on purpose so that
 local models work. Details and LM Studio: [docs/how-to-run.md](docs/how-to-run.md#add-a-language-model).
 
 ### The passages of the book (optional)
@@ -153,7 +154,7 @@ your last message and with the ones before it: it can then give details that a s
 
 1. Choose a **multilingual** model, so that you can write in your language about a book in another. We use and recommend
    **`bge-m3`** (free on your computer: `ollama pull bge-m3`).
-2. In **Settings**, add it, then choose it as **Model for vectorization** on the tab **Who does what**.
+2. In **Settings**, keep it from its provider (on OpenRouter it is `baai/bge-m3`), then check that **Vectorization** has it.
 3. Analyze a book, or open an example and press **Index the passages**: with `bge-m3`, an example uses the vectors it comes
    with and computes nothing but one test.
 

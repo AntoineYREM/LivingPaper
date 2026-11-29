@@ -9,4 +9,7 @@ public static class LlmProviderLimits
 
     // A single person has a handful of language models; the limit only stops a runaway settings file.
     public const int MaxProviders = 20;
+
+    // The models kept from all the providers.
+    public const int MaxModels = 100;
 }

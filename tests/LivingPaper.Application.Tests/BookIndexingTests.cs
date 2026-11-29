@@ -26,7 +26,7 @@ public sealed class BookIndexingTests : IDisposable
     public BookIndexingTests()
     {
         Choose("bge-m3");
-        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog(), new PendingProviderStore(TimeProvider.System));
+        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog());
         _indexer = new BookIndexer(_index, _settings, _embeddings, _options);
         _service = new BookService(
             _books, _texts, new FakeBookTextExtractor(), _scheduler, new FixedTimeProvider(Now), _options, passages: _index, indexer: _indexer);

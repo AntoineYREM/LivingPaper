@@ -17,3 +17,4 @@ to this list. A decision is never rewritten: a later note replaces it and says s
 | [0009](0009-langfuse-tracing-over-opentelemetry.md) | Traces of the model calls go to Langfuse over OpenTelemetry, off by default | Accepted |
 | [0010](0010-character-evaluation-with-an-llm-judge.md) | Characters are evaluated by a command-line tool with an LLM judge, set up by code | Accepted |
 | [0011](0011-passages-of-the-book-in-the-chat.md) | Passages of the book in the chat, found by vector search (optional) | Accepted |
+| [0012](0012-providers-and-their-models.md) | A provider is connected once; the models kept from it serve the three uses | Accepted |

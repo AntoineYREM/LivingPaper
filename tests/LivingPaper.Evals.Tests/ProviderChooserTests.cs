@@ -12,10 +12,10 @@ public class ProviderChooserTests
     private static InMemorySettings Settings(params LlmProvider[] providers) => new(LlmSettings.Restore(providers, null, null));
 
     private static ProviderChooser Chooser(FakeTerminal terminal, InMemorySettings settings) =>
-        new(terminal, settings, new ProviderAdder(terminal, ServiceFor(settings)));
+        new(terminal, settings, new ProviderAdder(terminal, ServiceFor(settings), new NoCatalog()));
 
     private static LlmSettingsService ServiceFor(InMemorySettings settings) =>
-        new(settings, new NoTester(), new NoCatalog(), new PendingProviderStore(TimeProvider.System));
+        new(settings, new NoTester(), new NoCatalog());
 
     private sealed class NoTester : ILlmConnectionTester
     {
@@ -41,6 +41,38 @@ public class ProviderChooserTests
 
         chosen.ShouldBe(Strong);
         terminal.Output.ShouldBeEmpty();
+    }
+
+    // PAPER-109: a provider can hold several models, which then share its name.
+    private static InMemorySettings OneProviderTwoModels()
+    {
+        var settings = new LlmSettings();
+        settings.AddAccount(new ProviderAccount("acc", "OpenRouter", "https://openrouter.ai/api/v1", "key-r"));
+        settings.Keep(new KeptModel("m-1", "acc", "vendor/small"));
+        settings.Keep(new KeptModel("m-2", "acc", "vendor/big"));
+        return new InMemorySettings(settings);
+    }
+
+    [Theory]
+    [InlineData("vendor/big")]
+    [InlineData("OpenRouter: vendor/big")]
+    [InlineData("openrouter:vendor/big")]
+    public async Task ChooseAsync_FindsAModelAmongThoseOfOneProvider(string name)
+    {
+        var chosen = await Chooser(new FakeTerminal(false), OneProviderTwoModels()).ChooseAsync("chat", name, CancellationToken.None);
+
+        chosen.Id.ShouldBe("m-2");
+    }
+
+    [Fact]
+    public async Task ChooseAsync_RefusesTheNameOfAProviderWithSeveralModels_ListingThem()
+    {
+        var act = () => Chooser(new FakeTerminal(false), OneProviderTwoModels()).ChooseAsync("chat", "OpenRouter", CancellationToken.None);
+
+        var error = await Should.ThrowAsync<EvalException>(act);
+        error.Message.ShouldContain("OpenRouter: vendor/small");
+        error.Message.ShouldContain("OpenRouter: vendor/big");
+        error.Message.ShouldNotContain("key-r");
     }
 
     [Fact]

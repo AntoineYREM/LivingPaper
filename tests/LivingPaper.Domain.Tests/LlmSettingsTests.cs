@@ -55,7 +55,7 @@ public class LlmSettingsTests
     {
         var settings = new LlmSettings();
         settings.Add(Provider("a"));
-        settings.Remove("a");
+        settings.RemoveModel("a");
 
         settings.Add(Provider("b", "Second"));
 
@@ -93,7 +93,7 @@ public class LlmSettingsTests
         settings.Add(Provider("a"));
         settings.Add(Provider("b", "Second"));
 
-        settings.Remove("a").ShouldBeTrue();
+        settings.RemoveModel("a").ShouldBeTrue();
 
         settings.Providers.Select(provider => provider.Id).ShouldBe(["b"]);
         settings.AnalysisProviderId.ShouldBeNull(); // Nothing is chosen in its place.
@@ -110,7 +110,7 @@ public class LlmSettingsTests
         settings.Add(Provider("b", "Second"));
         settings.SelectForChat("b");
 
-        settings.Remove("b");
+        settings.RemoveModel("b");
 
         settings.ChatProviderId.ShouldBeNull();
         settings.AnalysisProviderId.ShouldBe("a");
@@ -125,7 +125,7 @@ public class LlmSettingsTests
         settings.Add(Provider("a"));
         settings.Add(Provider("b", "Second"));
 
-        settings.Remove("b").ShouldBeTrue();
+        settings.RemoveModel("b").ShouldBeTrue();
 
         settings.AnalysisProviderId.ShouldBe("a");
         settings.ChatProviderId.ShouldBe("a");
@@ -137,7 +137,7 @@ public class LlmSettingsTests
         var settings = new LlmSettings();
         settings.Add(Provider("a"));
 
-        settings.Remove("zzz").ShouldBeFalse();
+        settings.RemoveModel("zzz").ShouldBeFalse();
 
         settings.Providers.Count.ShouldBe(1);
         settings.AnalysisProviderId.ShouldBe("a");
@@ -307,7 +307,7 @@ public class LlmSettingsTests
         settings.Add(Provider("b", "Second"));
         settings.SelectForEmbedding("b");
 
-        settings.Remove("b");
+        settings.RemoveModel("b");
 
         settings.EmbeddingProviderId.ShouldBeNull();
         settings.ChatProviderId.ShouldBe("a");

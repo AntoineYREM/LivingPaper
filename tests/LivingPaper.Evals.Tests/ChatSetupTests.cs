@@ -29,6 +29,31 @@ public class ChatSetupTests
         settings.AnalysisProviderId.ShouldBe(SiteChoice.Id);
     }
 
+    // PAPER-109: the chat and the vectorization can be two models of one provider of the site, or a server the site never saved
+    // that has the name of one of its providers.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChatOverride_AcceptsAModelForVectorizationThatSharesTheNameOfTheChat(bool savedOnTheSite)
+    {
+        var site = new LlmSettings();
+        site.AddAccount(new ProviderAccount("acc", "OpenRouter", "https://openrouter.ai/api/v1", "key"));
+        site.Keep(new KeptModel("m-chat", "acc", "vendor/talk"));
+        if (savedOnTheSite)
+        {
+            site.Keep(new KeptModel("m-vectors", "acc", "baai/bge-m3") { Kind = ModelKind.Embedding });
+        }
+
+        var embedding = new LlmProvider("m-vectors", "OpenRouter", "https://openrouter.ai/api/v1", "key", "baai/bge-m3");
+
+        var settings = await new ChatOverrideSettings(new InMemorySettings(site), "m-chat", embedding).LoadAsync(CancellationToken.None);
+
+        settings.ChatProvider!.Model.ShouldBe("vendor/talk");
+        settings.EmbeddingProvider!.Model.ShouldBe("baai/bge-m3");
+        settings.AnalysisProviderId.ShouldBeNull();
+        settings.Providers.Count.ShouldBe(2);
+    }
+
     [Fact]
     public async Task ChatOverride_NeverWritesAnything()
     {
@@ -47,7 +72,7 @@ public class ChatSetupTests
     {
         var model = new FakeChatModel(_ => "Je suis Emma.");
         var factory = new FakeChatModelFactory(_ => model);
-        var settings = new LlmSettingsService(new ChatOverrideSettings(Site(), Chosen.Id), new NoTester(), new NoCatalog(), new PendingProviderStore(TimeProvider.System));
+        var settings = new LlmSettingsService(new ChatOverrideSettings(Site(), Chosen.Id), new NoTester(), new NoCatalog());
         var book = new Book(BookId.FromTitle("Madame Bovary", _ => false), "Madame Bovary", "x.epub", DateTimeOffset.UnixEpoch);
         var emma = new Character(1, "Emma Bovary", "short", "profile");
         var replier = new ChatServiceReplier(new CharacterChatService(settings, factory, new Prompts()), book, emma);

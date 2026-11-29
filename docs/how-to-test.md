@@ -51,9 +51,8 @@ That is the only command (a plain `dotnet test` at the root runs them too, with 
 
 What the tests cover:
 
-1. **Add a language model**: a provider that refuses the key when asked for its models saves nothing and keeps what was typed (not the
-   key); a working one gives a list of models, the chosen one is saved, chosen for the analysis and the chat, and the key is nowhere in
-   the page.
+1. **Connect a provider**: one that refuses the key when asked for its models saves nothing and keeps what was typed (not
+   the key); a working one leads to its models, two are kept, one is chosen for the chat, and the key is nowhere in the page.
 2. **Analyze a book**: the library shows the analysis running with its progress, then by itself shows it analyzed; the page of the book
    shows the summary and the characters.
 3. **Chat**: the reply is seen half written and then complete (the fake model holds its reply to prove the streaming); the model is
@@ -68,7 +67,9 @@ What the tests cover:
 8. **The end of a conversation**: a reply cut in the middle stays and is said to be interrupted, the next message does not
    carry it, and leaving a conversation asks first.
 9. **A refused form, without JavaScript**: the summary of the error is on the screen, has the focus and leads to the field.
-10. **The tabs of the settings, on a phone and without JavaScript**: they hold on one line and each opens its part.
+10. **The settings and the models of a provider**: with JavaScript, the search answers as one types and keeping a model
+    does not reload the page, and a list of the settings is walked with the keyboard; on a phone without it, a provider is
+    connected, searched and a model kept, with nothing wider than the screen.
 11. **The progress of an analysis**: the step at work moves, through the refreshes of the page; nothing moves for who asks
     for less motion, or when the page can no longer follow.
 

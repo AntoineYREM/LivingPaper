@@ -32,7 +32,7 @@ public sealed class PassageRetrievalTests : IDisposable
     public PassageRetrievalTests()
     {
         Choose("bge-m3");
-        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog(), new PendingProviderStore(TimeProvider.System));
+        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog());
         _index.Search = (_, count) => [.. new[] { Found(79, 0.3), Found(2, 0.4), Found(102, 0.5), Found(4, 0.6) }.Take(count)];
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LivingPaper.Application;
+using LivingPaper.Domain;
 using Microsoft.AspNetCore.Http;
 using Shouldly;
 
@@ -41,7 +42,7 @@ public sealed class OpenAiCompatibleModelCatalogTests : IAsyncLifetime
         var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
 
         result.Success.ShouldBeTrue();
-        result.Models.ShouldBe(["gpt-5", "gpt-5-nano"]);
+        result.Models.ShouldBe([new CatalogModel("gpt-5"), new CatalogModel("gpt-5-nano")]);
         var request = _server.Requests.ShouldHaveSingleItem();
         request.Method.ShouldBe("GET");
         request.Path.ShouldBe("/v1/models");
@@ -55,7 +56,7 @@ public sealed class OpenAiCompatibleModelCatalogTests : IAsyncLifetime
 
         var result = await _catalog.ListAsync(_server.BaseUrl + "/", string.Empty, Token);
 
-        result.Models.ShouldBe(["llama3"]);
+        result.Models.ShouldBe([new CatalogModel("llama3")]);
         _server.Requests.ShouldHaveSingleItem().Authorization.ShouldBeEmpty();
     }
 
@@ -70,17 +71,92 @@ public sealed class OpenAiCompatibleModelCatalogTests : IAsyncLifetime
 
         var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
 
-        result.Models.ShouldBe(["a", "b"]);
+        result.Models.ShouldBe([new CatalogModel("a"), new CatalogModel("b")]);
     }
 
     [Fact]
-    public async Task List_KeepsAtMostAFewHundredModels()
+    public async Task List_KeepsAtMostTwoThousandModels()
     {
-        _server.Handler = Models([.. Enumerable.Range(0, 800).Select(number => $"model-{number:D4}")]);
+        OpenAiCompatibleModelCatalog.MaxModels.ShouldBe(2000);
+        _server.Handler = Models([.. Enumerable.Range(0, 2500).Select(number => $"model-{number:D4}")]);
 
         var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
 
         result.Models.Count.ShouldBe(OpenAiCompatibleModelCatalog.MaxModels);
+    }
+
+    // ---- What a provider says of its models (PAPER-110) ----
+
+    private static Task Json(HttpContext context, string body)
+    {
+        context.Response.ContentType = "application/json";
+        return context.Response.WriteAsync(body, context.RequestAborted);
+    }
+
+    [Fact]
+    public async Task List_ReadsTheNameTheContextAndThePrices_AsOpenRouterGivesThem()
+    {
+        _server.Handler = context => Json(context, """{"data":[{"id":"vendor/talk","name":"Vendor: Talk","context_length":128000,"pricing":{"prompt":"0.00000025","completion":"0.000002"},"architecture":{"output_modalities":["text"]}}]}""");
+
+        var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
+
+        result.Models[0].ShouldBe(new CatalogModel("vendor/talk") { Label = "Vendor: Talk", Kind = ModelKind.Chat, Context = 128000, InputPrice = 0.25m, OutputPrice = 2m });
+    }
+
+    [Fact]
+    public async Task List_ReadsTheListOfEmbeddingModelsToo_WhenTheProviderSaysWhatItsModelsGiveOut()
+    {
+        _server.Handler = context => context.Request.Path == "/v1/embeddings/models"
+            ? Json(context, """{"data":[{"id":"baai/bge-m3","context_length":8194,"pricing":{"prompt":"0.00000001","completion":"0"}},{"id":"vendor/talk"}]}""")
+            : Json(context, """{"data":[{"id":"vendor/talk","architecture":{"output_modalities":["text"]}},{"id":"vendor/paint","architecture":{"output_modalities":["image"]}}]}""");
+
+        var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
+
+        result.Models.Select(model => (model.Id, model.Kind)).ShouldBe([("vendor/talk", ModelKind.Chat), ("baai/bge-m3", ModelKind.Embedding)]);
+        result.Models[1].InputPrice.ShouldBe(0.01m);
+        _server.Requests.Select(request => request.Path).ShouldBe(["/v1/models", "/v1/embeddings/models"]);
+        _server.Requests.ShouldAllBe(request => request.Authorization == "Bearer " + Key);
+    }
+
+    [Theory]
+    [InlineData(404, "")]
+    [InlineData(500, "")]
+    [InlineData(200, "not json")]
+    public async Task List_KeepsTheFirstList_WhenTheOneOfEmbeddingModelsCannotBeRead(int status, string body)
+    {
+        _server.Handler = context => context.Request.Path == "/v1/embeddings/models"
+            ? FakeReplies.Status(context, status, body)
+            : Json(context, """{"data":[{"id":"vendor/talk","architecture":{"output_modalities":["text"]}}]}""");
+
+        var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
+
+        result.Success.ShouldBeTrue();
+        result.Models.ShouldHaveSingleItem().Id.ShouldBe("vendor/talk");
+    }
+
+    [Theory]
+    [InlineData("context_length")]
+    [InlineData("context_window")]
+    [InlineData("max_context_length")]
+    public async Task List_ReadsTheContext_UnderTheNamesProvidersGiveIt(string name)
+    {
+        _server.Handler = context => Json(context, "{\"data\":[{\"id\":\"a\",\"" + name + "\":32000}]}");
+
+        var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
+
+        result.Models[0].Context.ShouldBe(32000);
+        _server.Requests.ShouldHaveSingleItem(); // No second list is asked of a provider that does not say what its models give out.
+    }
+
+    // The list is input from outside: what makes no sense is left aside, the model stays.
+    [Fact]
+    public async Task List_IgnoresFactsThatMakeNoSense()
+    {
+        _server.Handler = context => Json(context, """{"data":[{"id":"a","name":"bad\u000aname","context_length":-5,"pricing":{"prompt":"-1","completion":"free"}},{"id":"b","name":42,"context_length":"many","pricing":"none","architecture":7},{"id":"c","context_length":99999999999,"pricing":{"prompt":"1e300"}}]}""");
+
+        var result = await _catalog.ListAsync(_server.BaseUrl, Key, Token);
+
+        result.Models.ShouldBe([new CatalogModel("a"), new CatalogModel("b"), new CatalogModel("c")]);
     }
 
     [Theory]
@@ -191,7 +267,7 @@ public sealed class OpenAiCompatibleModelCatalogTests : IAsyncLifetime
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsync("{\"data\":[{\"id\":\"a\"}],\"padding\":\"", context.RequestAborted);
             var chunk = new string('x', 64 * 1024);
-            for (var count = 0; count < 64; count++)
+            for (var count = 0; count < 160; count++)
             {
                 await context.Response.WriteAsync(chunk, context.RequestAborted);
             }

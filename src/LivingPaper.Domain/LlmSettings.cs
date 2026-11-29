@@ -1,14 +1,22 @@
 namespace LivingPaper.Domain;
 
-// The user's language models and which one is used for analyzing books, which one for chatting and, optionally, which one
-// turns text into vectors (embeddings, to find passages of a book). Analysis and chat can share a model or use different
-// ones (a cheap one to read books, a better one to chat).
+// The user's providers, the models kept from them, and which model is used for analyzing books, which one for chatting and,
+// optionally, which one turns text into vectors (embeddings, to find passages of a book). Analysis and chat can share a
+// model or use different ones (a cheap one to read books, a better one to chat).
+// A kept model with the address and key of its provider is an LlmProvider: what the application calls. The ids of the three
+// uses are those of kept models.
 public sealed class LlmSettings
 {
-    private readonly List<LlmProvider> _providers = [];
-    private readonly HashSet<string> _unreadableKeyProviderIds = new(StringComparer.Ordinal);
+    private readonly List<ProviderAccount> _accounts = [];
+    private readonly List<KeptModel> _models = [];
+    private readonly HashSet<string> _unreadableAccountIds = new(StringComparer.Ordinal);
 
-    public IReadOnlyList<LlmProvider> Providers => _providers.AsReadOnly();
+    public IReadOnlyList<ProviderAccount> Accounts => _accounts.AsReadOnly();
+
+    public IReadOnlyList<KeptModel> Models => _models.AsReadOnly();
+
+    // Every kept model as the application calls it.
+    public IReadOnlyList<LlmProvider> Providers => _models.Select(Callable).ToList().AsReadOnly();
 
     public string? AnalysisProviderId { get; private set; }
 
@@ -17,9 +25,13 @@ public sealed class LlmSettings
     // null (the default): no passages of the books are looked for.
     public string? EmbeddingProviderId { get; private set; }
 
-    // Models whose key was stored but cannot be decrypted any more (the encryption keys of the application were lost, for
-    // instance a volume restored without them). They have an empty key and cannot be used until they are added again.
-    public IReadOnlyCollection<string> UnreadableKeyProviderIds => _unreadableKeyProviderIds;
+    // Providers whose key was stored but cannot be decrypted any more (the encryption keys of the application were lost, for
+    // instance a volume restored without them). They have an empty key and their models cannot be used until it is replaced.
+    public IReadOnlyCollection<string> UnreadableAccountIds => _unreadableAccountIds;
+
+    // The models of those providers.
+    public IReadOnlyCollection<string> UnreadableKeyProviderIds =>
+        _models.Where(model => _unreadableAccountIds.Contains(model.AccountId)).Select(model => model.Id).ToList();
 
     public LlmProvider? AnalysisProvider => Find(AnalysisProviderId);
 
@@ -34,11 +46,56 @@ public sealed class LlmSettings
 
     public bool IsEmbeddingEnabled => IsUsable(EmbeddingProviderId);
 
-    // A use with no model: the next model added fills it, if it can do it.
+    // A use with no model: the next model kept fills it, if it can do it.
     public bool HasEmptyChoice => AnalysisProviderId is null || ChatProviderId is null || EmbeddingProviderId is null;
 
     // Rebuilds the settings from storage. Nothing is selected by itself; a selection of a model that does not exist is
-    // dropped. Throws ArgumentException when two models share an id or a name, or when there are too many.
+    // dropped. Throws ArgumentException when two providers share an id or a name, when two models share an id, when a model
+    // has no provider, or when there are too many.
+    public static LlmSettings Restore(
+        IEnumerable<ProviderAccount> accounts,
+        IEnumerable<KeptModel> models,
+        string? analysisModelId,
+        string? chatModelId,
+        string? embeddingModelId,
+        IEnumerable<string>? unreadableAccountIds = null)
+    {
+        ArgumentNullException.ThrowIfNull(accounts);
+        ArgumentNullException.ThrowIfNull(models);
+        var settings = new LlmSettings();
+        try
+        {
+            foreach (var account in accounts)
+            {
+                settings.AddAccount(account);
+            }
+
+            foreach (var model in models)
+            {
+                settings.Keep(model, fill: false);
+            }
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new ArgumentException(exception.Message, nameof(accounts));
+        }
+
+        settings.AnalysisProviderId = settings.FindModel(analysisModelId)?.Id;
+        settings.ChatProviderId = settings.FindModel(chatModelId)?.Id;
+        settings.EmbeddingProviderId = settings.FindModel(embeddingModelId)?.Id;
+        foreach (var id in unreadableAccountIds ?? [])
+        {
+            if (settings.FindAccount(id) is not null)
+            {
+                settings._unreadableAccountIds.Add(id);
+            }
+        }
+
+        return settings;
+    }
+
+    // The same from models that each carry their own address and key: each one is a provider with one model, under the same
+    // id. unreadableKeyProviderIds are those whose key cannot be read.
     public static LlmSettings Restore(
         IEnumerable<LlmProvider> providers,
         string? analysisProviderId,
@@ -47,82 +104,115 @@ public sealed class LlmSettings
         string? embeddingProviderId = null)
     {
         ArgumentNullException.ThrowIfNull(providers);
-        var settings = new LlmSettings();
-        foreach (var provider in providers)
-        {
-            if (settings._providers.Count >= LlmProviderLimits.MaxProviders)
-            {
-                throw new ArgumentException($"There are more than {LlmProviderLimits.MaxProviders} language models.", nameof(providers));
-            }
-
-            if (settings._providers.Any(existing => existing.Id == provider.Id))
-            {
-                throw new ArgumentException("Two language models have the same id.", nameof(providers));
-            }
-
-            if (settings._providers.Any(existing => string.Equals(existing.Name.Trim(), provider.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new ArgumentException("Two language models have the same name.", nameof(providers));
-            }
-
-            settings._providers.Add(provider);
-        }
-
-        settings.AnalysisProviderId = settings.Find(analysisProviderId)?.Id;
-        settings.ChatProviderId = settings.Find(chatProviderId)?.Id;
-        settings.EmbeddingProviderId = settings.Find(embeddingProviderId)?.Id;
-        foreach (var id in unreadableKeyProviderIds ?? [])
-        {
-            if (settings.Find(id) is not null)
-            {
-                settings._unreadableKeyProviderIds.Add(id);
-            }
-        }
-
-        return settings;
+        var list = providers.ToList();
+        return Restore(
+            list.Select(AccountOf),
+            list.Select(provider => new KeptModel(provider.Id, provider.Id, provider.Model)),
+            analysisProviderId,
+            chatProviderId,
+            embeddingProviderId,
+            unreadableKeyProviderIds);
     }
 
-    // The new model is chosen at once for the uses that have none, so the application is usable: analysis and chat, or
-    // vectorization alone when it cannot chat (onlyVectorizes). A choice already made is never replaced. Throws
-    // InvalidOperationException when the id is already used or there are too many models: the caller checks the name and
-    // the limit with the validator first.
+    // Throws InvalidOperationException when the id or the name is already used, or there are too many providers: the caller
+    // checks with the validator first.
+    public void AddAccount(ProviderAccount account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        if (_accounts.Count >= LlmProviderLimits.MaxProviders)
+        {
+            throw new InvalidOperationException($"There cannot be more than {LlmProviderLimits.MaxProviders} providers.");
+        }
+
+        if (FindAccount(account.Id) is not null)
+        {
+            throw new InvalidOperationException("Two providers have the same id.");
+        }
+
+        if (_accounts.Any(existing => string.Equals(existing.Name.Trim(), account.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException("Two providers have the same name.");
+        }
+
+        _accounts.Add(account);
+    }
+
+    // Keeps a model of a provider. fill: it is chosen at once for the uses that have none and that it fits, so the
+    // application is usable; an embedding model fills vectorization alone, and a model of unknown kind is taken for one that
+    // chats. A choice already made is never replaced.
+    public void Keep(KeptModel model, bool fill = true)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (FindAccount(model.AccountId) is null)
+        {
+            throw new InvalidOperationException("A model has no provider.");
+        }
+
+        if (_models.Count >= LlmProviderLimits.MaxModels)
+        {
+            throw new InvalidOperationException($"There cannot be more than {LlmProviderLimits.MaxModels} models.");
+        }
+
+        if (FindModel(model.Id) is not null)
+        {
+            throw new InvalidOperationException("Two models have the same id.");
+        }
+
+        if (_models.Any(existing => existing.AccountId == model.AccountId && existing.Model == model.Model))
+        {
+            throw new InvalidOperationException("This model is already kept.");
+        }
+
+        _models.Add(model);
+        if (!fill)
+        {
+            return;
+        }
+
+        if (model.Kind == ModelKind.Embedding)
+        {
+            if (ModelRequirements.Fits(model, ModelUse.Embedding))
+            {
+                EmbeddingProviderId ??= model.Id;
+            }
+
+            return;
+        }
+
+        if (ModelRequirements.Fits(model, ModelUse.Analysis))
+        {
+            AnalysisProviderId ??= model.Id;
+        }
+
+        if (ModelRequirements.Fits(model, ModelUse.Chat))
+        {
+            ChatProviderId ??= model.Id;
+        }
+    }
+
+    // A provider with one model, under the same id. onlyVectorizes: the model fills vectorization alone.
     public void Add(LlmProvider provider, bool onlyVectorizes = false)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        if (_providers.Any(existing => existing.Id == provider.Id))
+        if (FindModel(provider.Id) is not null || _models.Count >= LlmProviderLimits.MaxModels)
         {
-            throw new InvalidOperationException("A language model with this id already exists.");
+            throw new InvalidOperationException("A language model with this id already exists, or there are too many.");
         }
 
-        if (_providers.Count >= LlmProviderLimits.MaxProviders)
-        {
-            throw new InvalidOperationException($"There cannot be more than {LlmProviderLimits.MaxProviders} language models.");
-        }
-
-        _providers.Add(provider);
-        if (onlyVectorizes)
-        {
-            EmbeddingProviderId ??= provider.Id;
-        }
-        else
-        {
-            AnalysisProviderId ??= provider.Id;
-            ChatProviderId ??= provider.Id;
-        }
+        AddAccount(AccountOf(provider));
+        Keep(new KeptModel(provider.Id, provider.Id, provider.Model) { Kind = onlyVectorizes ? ModelKind.Embedding : ModelKind.Unknown });
     }
 
-    // A deleted model that was chosen is unchosen. Nothing is chosen in its place: the user picks another one, or the next
-    // model added fills it.
-    public bool Remove(string id)
+    // A removed model that was chosen is unchosen. Nothing is chosen in its place: the user picks another one, or the next
+    // model kept fills it. Its provider stays.
+    public bool RemoveModel(string id)
     {
-        var provider = Find(id);
-        if (provider is null)
+        if (FindModel(id) is not { } model)
         {
             return false;
         }
 
-        _providers.Remove(provider);
-        _unreadableKeyProviderIds.Remove(id);
+        _models.Remove(model);
         if (AnalysisProviderId == id)
         {
             AnalysisProviderId = null;
@@ -141,6 +231,38 @@ public sealed class LlmSettings
         return true;
     }
 
+    // The provider, its key and its models.
+    public bool RemoveAccount(string id)
+    {
+        if (FindAccount(id) is not { } account)
+        {
+            return false;
+        }
+
+        foreach (var model in _models.Where(model => model.AccountId == id).ToList())
+        {
+            RemoveModel(model.Id);
+        }
+
+        _accounts.Remove(account);
+        _unreadableAccountIds.Remove(id);
+        return true;
+    }
+
+    public bool ReplaceKey(string accountId, string apiKey)
+    {
+        ArgumentNullException.ThrowIfNull(apiKey);
+        var index = _accounts.FindIndex(account => account.Id == accountId);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        _accounts[index] = _accounts[index] with { ApiKey = apiKey };
+        _unreadableAccountIds.Remove(accountId);
+        return true;
+    }
+
     // null: no model, which disables that use. Throws ArgumentException for a model that does not exist.
     public void SelectForAnalysis(string? id) => AnalysisProviderId = ResolveSelection(id);
 
@@ -155,10 +277,22 @@ public sealed class LlmSettings
             return null;
         }
 
-        return Find(id)?.Id ?? throw new ArgumentException("There is no such language model.", nameof(id));
+        return FindModel(id)?.Id ?? throw new ArgumentException("There is no such language model.", nameof(id));
     }
 
-    private LlmProvider? Find(string? id) => id is null ? null : _providers.Find(provider => provider.Id == id);
+    private static ProviderAccount AccountOf(LlmProvider provider) => new(provider.Id, provider.Name, provider.BaseUrl, provider.ApiKey);
 
-    private bool IsUsable(string? id) => Find(id) is not null && !_unreadableKeyProviderIds.Contains(id!);
+    private LlmProvider Callable(KeptModel model)
+    {
+        var account = FindAccount(model.AccountId)!;
+        return new LlmProvider(model.Id, account.Name, account.BaseUrl, account.ApiKey, model.Model);
+    }
+
+    private ProviderAccount? FindAccount(string? id) => id is null ? null : _accounts.Find(account => account.Id == id);
+
+    private KeptModel? FindModel(string? id) => id is null ? null : _models.Find(model => model.Id == id);
+
+    private LlmProvider? Find(string? id) => FindModel(id) is { } model ? Callable(model) : null;
+
+    private bool IsUsable(string? id) => FindModel(id) is { } model && !_unreadableAccountIds.Contains(model.AccountId);
 }

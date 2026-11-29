@@ -94,31 +94,33 @@ development it is ignored (Docker Compose reads it on its own). The application 
 
 ## Add a language model
 
-Open **Settings**, tab **Add a model**, type a name, a base URL and an API key, then press **Get the models**: the application asks
-the provider for its list of models, which also checks the key. Choose a model in the list and save. Then, on the tab **Who does
-what**, choose which model analyzes books and which one chats. The tab **My models** lists them and deletes them.
+Open **Settings**, choose a provider (**OpenRouter**, **OpenAI**, **Ollama** or **Other**), give its key (and its address
+for a server of your own), then press **Connect and see the models**: the application asks the provider for its list of
+models, which also checks the key. Search the list and press **Keep** on the models you want. On the settings page, **Who
+does what** says which model analyzes books (it needs a context of 64,000 tokens or more) and which one chats (8,192 or
+more). Under **Providers**, you remove a model, replace a key or delete a provider.
 
-A third choice, **Model for vectorization**, is optional and set to None. It takes an embedding model, which turns text into
+A third use, **Vectorization**, is optional and set to None. It takes an embedding model, which turns text into
 vectors; the model is tried when you choose it. Prefer a **multilingual** one, so that a question in your language finds the
-passages of a book in another: `bge-m3` (`ollama pull bge-m3`) is the one measured here, and the examples come with its
-vectors. With it, the analysis of a book
-keeps its passages and turns them into vectors (about a minute and a half for a long novel with `bge-m3` on a 4 GB graphics
-card). The chat then gives the character the passages that answer your message in place of the whole story.
+passages of a book in another: `bge-m3` is the one measured here (`ollama pull bge-m3`, or `baai/bge-m3` on OpenRouter),
+and the examples come with its vectors, which are reused when your model has that very name. With it, the analysis of a
+book keeps its passages and turns them into vectors (about a minute and a half for a long novel with `bge-m3` on a 4 GB
+graphics card). The chat then gives the character the passages that answer your message in place of the whole story.
 
 **A local model for the chat needs a context of at least 8,192 tokens** with passages. Some servers start with less (Ollama
 uses 4,096 on a 4 GB graphics card): set `OLLAMA_CONTEXT_LENGTH=8192` for Ollama.
 
-A model you add **fills the choices that are empty**: analysis and chat, or vectorization alone when it refuses to chat and can
-vectorize. While a choice is empty, the new model is tried once to know which; this can take a minute or two with a slow local
-model. A choice already made is never replaced, and deleting a model leaves its choices empty.
+A model you keep **fills the uses that are empty**: analysis and chat, or vectorization alone for an embedding model.
+A model whose kind the provider does not say is tried once to know which; this can take a minute or two with a slow local
+model. A choice already made is never replaced.
 
-If the provider has no list of models (some local servers), the page says so and asks you to type the model name; it is then tested
-with a short request (a chat, else a vectorization) before it is saved. The key is kept in memory between the two steps (15 minutes at most, forgotten when the
-application restarts) and is never shown again.
+If the provider has no list of models (some local servers), its page says so and asks you to type the model name; it is
+then tested with a short request (a chat, else a vectorization) before it is kept.
 
 | Provider | Base URL | Key |
 |---|---|---|
-| OpenAI | `https://api.openai.com/v1` | yours |
+| OpenRouter | `https://openrouter.ai/api/v1` (filled in) | yours |
+| OpenAI | `https://api.openai.com/v1` (filled in) | yours |
 | A model on this computer (Ollama) | `http://host.docker.internal:11434/v1` from Docker, `http://localhost:11434/v1` from source | any text, or empty |
 | A model on this computer (LM Studio) | `http://host.docker.internal:1234/v1` from Docker, `http://localhost:1234/v1` from source | any text, or empty |
 

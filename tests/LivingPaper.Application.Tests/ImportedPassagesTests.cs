@@ -25,7 +25,7 @@ public sealed class ImportedPassagesTests : IDisposable
     {
         Choose("bge-m3");
         _examples = new InMemoryExampleCatalog(_example);
-        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog(), new PendingProviderStore(TimeProvider.System));
+        _settings = new LlmSettingsService(_settingsRepository, new FakeConnectionTester(), new FakeModelCatalog());
         var options = new AnalysisOptions { PassagesPerEmbeddingCall = 2 };
         _service = new BookService(
             _books, new InMemoryBookTextStore(), new FakeBookTextExtractor(), _scheduler, new FixedTimeProvider(Now), options, _examples, _archive,

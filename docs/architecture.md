@@ -49,7 +49,7 @@ contain no data access: a page model calls the Application layer.
 | `IBookTextExtractor` | Reads the text of an EPUB or a PDF, checked on content, with bounds | Infrastructure |
 | `ISecretProtector` | Encrypts API keys with ASP.NET Core Data Protection | Infrastructure |
 | `IBookRepository`, `IAnalysisStepStore`, `IBookTextStore` | One JSON file per book, steps file, text file | Persistence |
-| `ILlmSettingsRepository`, `IPromptProvider` | `data/settings.json`, `data/prompts.json` | Persistence |
+| `ILlmSettingsRepository`, `IPromptProvider` | `data/settings.json` (providers, kept models, choices), `data/prompts.json` | Persistence |
 | `IPassageIndex` | The passages of the books and their vectors in `data/rag.db` (SQLite and the sqlite-vec extension) | Persistence |
 | `IExampleCatalog`, `IBookArchive` | `examples/*.json`, export and import of a book | Persistence |
 | `IChatModel` (decorator `TracingChatModel`) | Records each model call as an OpenTelemetry activity (`LlmTelemetry.Source`); the Web project exports them to Langfuse only when configured | Infrastructure, Web |
