@@ -136,8 +136,7 @@ public partial class ChatTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         Regex.Count(html, @"<h1\b").ShouldBe(1);
-        html.ShouldContain("<h1>Chat with Toinette</h1>");
-        html.ShouldContain("Spoilers");
+        html.ShouldContain("<title>Chat with Toinette</title>");
         html.ShouldContain($"data-endpoint=\"/books/{book.Id}/characters/2/chat?handler=Message\"");
         html.ShouldContain("data-max-length=\"4000\"");
         html.ShouldContain("maxlength=\"4000\"");
@@ -153,11 +152,51 @@ public partial class ChatTests
         html.ShouldNotContain("class=\"lead\"");
         html.ShouldContain("<noscript>");
         html.ShouldContain("This page needs JavaScript");
-        html.ShouldContain("This conversation is not saved");
         var texts = JsonDocument.Parse(Regex.Match(raw, @"<script type=""application/json"" id=""chat-texts"">(.*?)</script>", RegexOptions.Singleline).Groups[1].Value).RootElement;
         texts.GetProperty("you").GetString().ShouldBe("You");
         texts.GetProperty("name").GetString().ShouldBe("Toinette");
         texts.GetProperty("maxMessages").GetInt32().ShouldBe(100);
+    }
+
+    // PAPER-43: one line of head instead of the crumb, the large title and the note.
+    [Fact]
+    public async Task TheHead_IsOneLine_WithTheWayBack_TheNameAsTitle_AndTheBook()
+    {
+        using var factory = NewFactory(new StreamingChatFactory());
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory);
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync(ChatPath(book), Token));
+
+        html.ShouldContain($"<a class=\"chat-head__back\" href=\"/books/{book.Id}/characters/2\" aria-label=\"Back to the sheet of Toinette\">Back</a>");
+        html.ShouldContain("<h1 class=\"chat-head__name\" id=\"chat-name\">Toinette</h1>");
+        html.ShouldContain("<p class=\"chat-head__book\">Le Malade imaginaire</p>");
+        html.ShouldNotContain("class=\"crumb\"");
+        html[..html.IndexOf("class=\"chat__window\"", StringComparison.Ordinal)].ShouldNotContain("class=\"chat-note\""); // The warning moved into the window.
+    }
+
+    // PAPER-43: what an empty conversation says, inside the window of the conversation.
+    [Fact]
+    public async Task AnEmptyConversation_WarnsOfSpoilers_PresentsTheCharacter_OffersThreeOpenings_AndSaysItIsNotSaved()
+    {
+        using var factory = NewFactory(new StreamingChatFactory());
+        using var client = NewClient(factory);
+        var book = await SeedAsync(factory);
+
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync(ChatPath(book), Token));
+
+        var window = Regex.Match(html, @"<div class=""chat__window"".*?</ol>", RegexOptions.Singleline).Value;
+        var spoilers = window.IndexOf("Characters know the whole book, ending included.", StringComparison.Ordinal);
+        var description = window.IndexOf("<p class=\"chat__description\">The maid.</p>", StringComparison.Ordinal);
+        var notSaved = window.IndexOf("This conversation is not saved: it disappears when you leave this page.", StringComparison.Ordinal);
+        spoilers.ShouldBeGreaterThan(0);
+        description.ShouldBeGreaterThan(spoilers);
+        notSaved.ShouldBeGreaterThan(description);
+        Regex.Matches(window, @"<button type=""button"" class=""button button--quiet chat__starter"">([^<]+)</button>")
+            .Select(match => match.Groups[1].Value)
+            .ShouldBe(["Who are you, in your own words?", "What do you want most?", "Tell me about someone you love."]);
+        html.ShouldContain("Enter sends, Shift+Enter starts a new line.</p>");
+        html.ShouldContain("rows=\"1\"");
     }
 
     [Fact]
@@ -205,6 +244,10 @@ public partial class ChatTests
 
         html.ShouldContain("Chat is off");
         Regex.IsMatch(html, @"<a[^>]*href=""/settings""").ShouldBeTrue();
+        // With nothing to talk to, the page reads as any other: its title, its way back and the menu.
+        html.ShouldContain("<h1>Chat with Toinette</h1>");
+        html.ShouldContain("class=\"crumb\"");
+        html.ShouldNotContain("class=\"is-chat\"");
         html.ShouldNotContain("id=\"chat-form\"");
         html.ShouldNotContain("chat-texts");
     }

@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **The chat fits a small screen** (PAPER-43): one line of head instead of the menu, the large title and the warning; a field of
+  one line that grows with the text. The conversation went from 160 to about 450 px high at 360×640, and Send stays on the screen.
+- **An empty conversation says where to start** (PAPER-43): the spoiler warning, the description of the character, three openings
+  that fill the field without sending anything, and the fact that nothing is saved.
+
 ### Added
 
 - **A comparison of nine inexpensive models** (PAPER-97): 135 questions each on the three examples (staying in role, facts, traps), one try,

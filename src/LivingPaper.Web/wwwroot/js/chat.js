@@ -11,6 +11,8 @@
   }
 
   const texts = JSON.parse(textsNode.textContent);
+  const view = document.getElementById('chat-window');
+  const intro = document.getElementById('chat-intro');
   const log = document.getElementById('chat-log');
   const form = document.getElementById('chat-form');
   const field = document.getElementById('chat-message');
@@ -48,19 +50,55 @@
   // The conversation scrolls inside its own window (PAPER-42). It follows the end of the talk while the reader is at the
   // end; a reader who went up to read is left alone, and a button takes them back to the latest message.
   let follow = true;
-  const atEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 48;
+  const empty = () => log.childElementCount === 0;
+  const atEnd = () => view.scrollHeight - view.scrollTop - view.clientHeight < 48;
+  const showJump = () => {
+    jump.hidden = follow || empty();
+  };
   const reveal = () => {
-    if (follow) {
-      log.scrollTop = log.scrollHeight;
+    if (follow && !empty()) {
+      view.scrollTop = view.scrollHeight;
     }
 
-    jump.hidden = follow;
+    showJump();
   };
 
-  log.addEventListener('scroll', () => {
+  view.addEventListener('scroll', () => {
     follow = atEnd();
-    jump.hidden = follow;
+    showJump();
   });
+
+  // The introduction of an empty conversation (PAPER-43) is there as long as no message is.
+  const showIntro = () => {
+    intro.hidden = !empty();
+  };
+
+  // The field is one line high and grows with its text (PAPER-43). Where the style sheet cannot do it (field-sizing), the
+  // height is measured here; the style sheet still caps it, and the text then scrolls inside the field.
+  const sizesItself = CSS.supports('field-sizing', 'content');
+  const fit = () => {
+    if (!sizesItself) {
+      field.style.height = 'auto';
+      field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+    }
+  };
+
+  const write = (text) => {
+    field.value = text;
+    fit();
+  };
+
+  field.addEventListener('input', () => {
+    fit();
+    reveal(); // The window got shorter: keep its end in view.
+  });
+
+  for (const starter of intro.querySelectorAll('.chat__starter')) {
+    starter.addEventListener('click', () => {
+      write(starter.textContent); // An opening is only written in the field: the reader sends it, or changes it.
+      field.focus();
+    });
+  }
 
   jump.textContent = texts.jump;
   jump.addEventListener('click', () => {
@@ -80,6 +118,7 @@
     setText(box, text);
     item.append(name, box);
     log.append(item);
+    showIntro();
     reveal();
     return { item, box };
   };
@@ -157,8 +196,10 @@
       theirs.item.remove();
       mine.item.remove();
       messages.pop();
+      showIntro();
+      showJump();
       if (field.value.trim() === '') {
-        field.value = text;
+        write(text);
       }
 
       showError(texts.errors[failure] || texts.errors.unexpected);
@@ -197,7 +238,7 @@
       return;
     }
 
-    field.value = '';
+    write('');
     send(text);
   });
 

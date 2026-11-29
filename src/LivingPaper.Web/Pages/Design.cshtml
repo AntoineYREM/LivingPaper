@@ -306,6 +306,27 @@
 <section aria-labelledby="chat">
     <h2 id="chat">Chat</h2>
     <div class="chat">
+        <p class="specimen-label">The head of a chat, in place of the running head</p>
+        <div class="chat-head">
+            <a class="chat-head__back" href="#character" aria-label="Back to the sheet of Toinette">Back</a>
+            <div class="chat-head__who">
+                <p class="chat-head__name">Toinette</p>
+                <p class="chat-head__book">Le Malade imaginaire</p>
+            </div>
+        </div>
+
+        <p class="specimen-label">An empty conversation</p>
+        <div class="chat__intro">
+            <p class="chat-note"><strong class="chat-note__title">Spoilers</strong> Characters know the whole book, ending included.</p>
+            <p class="chat__description">Argan’s quick-witted maid, who refuses to indulge his illness and takes his daughter’s side.</p>
+            <div class="chat__starters">
+                <button type="button" class="button button--quiet chat__starter">Who are you, in your own words?</button>
+                <button type="button" class="button button--quiet chat__starter">What do you want most?</button>
+                <button type="button" class="button button--quiet chat__starter">Tell me about someone you love.</button>
+            </div>
+            <p class="field__hint">This conversation is not saved: it disappears when you leave this page.</p>
+        </div>
+
         <p class="specimen-label">Sample conversation, in French, with Toinette</p>
         <ol class="chat__log" role="log" aria-live="polite" aria-label="Conversation with Toinette" lang="fr">
             <li class="message message--user">
@@ -340,7 +361,7 @@
         <form class="chat__composer" action="#chat" method="get">
             <div class="field">
                 <label class="field__label" for="composer-message">Your message</label>
-                <textarea class="textarea" id="composer-message" name="message" rows="2"></textarea>
+                <textarea class="textarea" id="composer-message" name="message" rows="1"></textarea>
             </div>
             <button type="submit" class="button">Send</button>
         </form>

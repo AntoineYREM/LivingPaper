@@ -63,6 +63,7 @@
   --rule-width: 1px;
   --rule-thick: 3px;              /* the heavy rule of a running head */
   --control-height: 2.875rem;     /* 46px: a finger can hit it */
+  --tap-min: 2.75rem;             /* 44px: the smallest thing a finger is asked to hit */
 
   /* ---- Motion: feedback only, never decoration ---- */
   --duration-quick: 120ms;

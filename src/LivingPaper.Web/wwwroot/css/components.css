@@ -478,16 +478,8 @@
   max-width: var(--measure);
 }
 
-.chat__log {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  margin: 0;
-  padding: var(--space-5) 0;
-  list-style: none;
-  max-width: none;
-
-  /* The conversation scrolls inside its own window, so the page keeps its height however long the talk gets (PAPER-42). */
+/* The conversation scrolls inside its own window, so the page keeps its height however long the talk gets (PAPER-42). */
+.chat__window {
   flex: 1 1 auto;
   min-height: 10rem;
   padding-inline-end: var(--space-3);
@@ -497,8 +489,57 @@
   scrollbar-color: var(--color-rule-strong) transparent;
 }
 
+.chat__log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-5) 0;
+  list-style: none;
+  max-width: none;
+}
+
 .chat__log:empty {
   padding: 0;
+}
+
+/* An empty conversation (PAPER-43): the warning, the character, three ways to begin, and that nothing is saved. */
+.chat__intro {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+}
+
+.chat__intro[hidden] {
+  display: none;
+}
+
+.chat__intro p {
+  margin: 0;
+}
+
+.chat__description {
+  color: var(--color-ink-soft);
+  font-style: italic;
+  hyphens: manual;
+}
+
+.chat__starters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* An opening is a sentence one might write, not the label of an action: set in the case of a sentence. */
+.chat__starter {
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  font-variant-caps: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: var(--leading-ui);
+  text-align: start;
 }
 
 /* The page of a chat is as high as the screen: a compact head, the conversation that scrolls, and the field at the foot.
@@ -522,22 +563,61 @@
   min-height: 0;
 }
 
-.is-chat h1 {
-  margin-block: var(--space-3) var(--space-3);
-  font-size: var(--text-xl);
-  letter-spacing: 0;
+/* The running head of the application gives its room to the conversation (PAPER-43). Without JavaScript there is no chat,
+   and the menu stays. */
+.js .is-chat .masthead {
+  display: none;
+}
+
+/* One line of head: the way back, who is talking, from which book, over the heavy rule of a running head. */
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--measure);
+  padding-block: var(--space-2);
+  border-block-end: var(--rule-thick) solid var(--color-ink);
+}
+
+.chat-head__back {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+}
+
+.chat-head__who {
+  min-width: 0;
+}
+
+.chat-head .chat-head__name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-ui);
+}
+
+.chat-head__book {
+  margin: 0;
+  color: var(--color-ink-faint);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-ui);
 }
 
 /* ".js .js-only" (further down) sets display: revert; this selector is a little stronger so the chat stays a flex column. */
 .js .is-chat .chat {
   flex: 1;
-  margin-block-start: var(--space-3);
+  width: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-/* The warning of spoilers, in one line under the title: the full note is on the page of the book. */
+/* The warning of spoilers, in one line: the full note is on the page of the book. */
 .chat-note {
   margin: 0;
   color: var(--color-ink-soft);
@@ -629,13 +709,33 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: end;
-  padding-block: var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   border-block-start: var(--rule-width) solid var(--color-rule);
   background: var(--color-paper);
 }
 
 .chat__composer .field {
   margin-block-end: 0;
+}
+
+/* One line high, then as high as its text up to about five lines, then it scrolls. chat.js does the same where the browser
+   does not know field-sizing. */
+.chat__composer .textarea {
+  min-height: var(--control-height);
+  height: var(--control-height);
+  max-height: 9rem;
+  resize: none;
+  field-sizing: content;
+}
+
+@supports (field-sizing: content) {
+  .chat__composer .textarea {
+    height: auto;
+  }
+}
+
+.chat__hint {
+  margin-block-end: var(--space-1);
 }
 
 /* ---- Short texts of the interface are never hyphenated: a word broken in a two-line note reads badly ---- */
@@ -713,6 +813,21 @@
 
   .chat__composer .button {
     padding-inline: var(--space-4);
+  }
+
+  /* A phone: no hint about a keyboard, and a smaller introduction so more of it is seen at once (PAPER-43). */
+  .chat__hint {
+    display: none;
+  }
+
+  .chat__intro {
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+  }
+
+  .chat__description {
+    font-size: var(--text-sm);
+    line-height: var(--leading-ui);
   }
 }
 
