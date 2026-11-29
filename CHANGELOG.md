@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
+A clearer interface: a shorter way to the first conversation, a chat that fits a phone, settings in three tabs, an analysis
+that shows where it is, and errors that are seen. Books analyzed with 0.5.0 or 0.6.0 need nothing: no new analysis, no new
+indexing.
+
 ### Fixed
 
 - **"Add a book" no longer says the text is not kept when it is** (PAPER-105): with a model for vectorization, the
@@ -389,7 +395,8 @@ no new analysis, no new indexing. A prompt you never edited is updated by itself
 - The tests of the web application no longer reach the limit of file watchers (inotify) of Linux machines, and the test of a
   connection cut in the middle of a reply no longer depends on timing.
 
-[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.3.0...v0.4.0
