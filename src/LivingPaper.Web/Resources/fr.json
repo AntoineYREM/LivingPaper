@@ -133,6 +133,7 @@
   "books.delete.confirm": "Confirmer la suppression",
   "books.add.title": "Ajouter un livre",
   "books.add.lead": "Un EPUB ou un PDF, jusqu’à {max} Mo. Le livre est lu dès que vous l’envoyez. Son texte n’est conservé que jusqu’à la fin de son analyse.",
+  "books.add.leadPassages": "Un EPUB ou un PDF, jusqu’à {max} Mo. Le livre est lu dès que vous l’envoyez. Son texte est conservé avec le livre, découpé en passages, et inclus dans son export.",
   "books.add.file": "Fichier du livre",
   "books.add.fileHint": "EPUB ou PDF. Le format est vérifié sur le contenu du fichier, pas sur son nom.",
   "books.add.titleLabel": "Titre (facultatif)",

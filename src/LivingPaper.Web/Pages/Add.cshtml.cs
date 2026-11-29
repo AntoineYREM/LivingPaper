@@ -22,8 +22,9 @@ public class AddModel(BookService books, LlmSettingsService settings, IPassageIn
     // False when no model is chosen to analyze books (or it cannot be told): the page warns that the book will wait.
     public bool AnalysisOff { get; private set; }
 
-    // The names of the models the text of a book will be sent to, said before it is sent (PAPER-102). Null when analysis
-    // is off, and for vectorization when no model does it or the passages cannot be kept here.
+    // The names of the models the text of a book will be sent to, said before it is sent (PAPER-102). The analysis model is
+    // null when analysis is off. The one for vectorization is null when no model does it or the passages cannot be kept
+    // here; it does not depend on the analysis, since it also tells whether the text of the book will be kept (PAPER-105).
     public string? AnalysisModel { get; private set; }
 
     public string? VectorizationModel { get; private set; }
@@ -84,9 +85,10 @@ public class AddModel(BookService books, LlmSettingsService settings, IPassageIn
             if (view.IsAnalysisEnabled)
             {
                 AnalysisModel = view.Providers.First(provider => provider.Id == view.AnalysisProviderId).Name;
-                var vectorization = view.Providers.FirstOrDefault(provider => provider.Id == view.EmbeddingProviderId && !provider.KeyUnreadable);
-                VectorizationModel = passages.Check() is null ? vectorization?.Name : null;
             }
+
+            var vectorization = view.Providers.FirstOrDefault(provider => provider.Id == view.EmbeddingProviderId && !provider.KeyUnreadable);
+            VectorizationModel = passages.Check() is null ? vectorization?.Name : null;
         }
         catch (SettingsFileException)
         {

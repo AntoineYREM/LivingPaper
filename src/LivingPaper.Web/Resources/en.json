@@ -133,6 +133,7 @@
   "books.delete.confirm": "Confirm the deletion",
   "books.add.title": "Add a book",
   "books.add.lead": "An EPUB or a PDF, up to {max} MB. The book is read as soon as you send it. Its text is kept only until its analysis is finished.",
+  "books.add.leadPassages": "An EPUB or a PDF, up to {max} MB. The book is read as soon as you send it. Its text is kept with the book, cut into passages, and goes into its export.",
   "books.add.file": "Book file",
   "books.add.fileHint": "EPUB or PDF. The format is checked on the content of the file, not on its name.",
   "books.add.titleLabel": "Title (optional)",

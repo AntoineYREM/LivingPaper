@@ -98,6 +98,48 @@ public class AddBookConsequencesTests
         html.ShouldContain("It is also sent to your model for vectorization, <em>My vectors</em>.");
     }
 
+    // PAPER-105: the introduction says what is kept of the text, and it is not the same with a model for vectorization.
+    [Fact]
+    public async Task WithNoModelForVectorization_TheLeadSaysTheTextIsKeptOnlyUntilTheAnalysisEnds()
+    {
+        using var factory = NewFactory();
+        await AddModelAsync(factory, "My reader");
+        await factory.Services.GetRequiredService<LlmSettingsService>().SelectForEmbeddingAsync(null, Token);
+
+        var html = await PageAsync(factory);
+
+        html.ShouldContain("Its text is kept only until its analysis is finished.");
+        html.ShouldNotContain("cut into passages");
+    }
+
+    // Analysis on or off: the model for vectorization is chosen, so the passages will be kept.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WithAModelForVectorization_TheLeadSaysPassagesOfTheTextAreKept(bool analysisOn)
+    {
+        using var factory = LivingPaperFactory.With(configureServices: services =>
+        {
+            services.AddSingleton<IAnalysisScheduler>(new RecordingScheduler());
+            services.AddSingleton<IChatModelFactory>(new PongChatModelFactory());
+            services.AddSingleton<IEmbeddingModelFactory>(new OneVectorFactory());
+        });
+        await AddModelAsync(factory, "My reader");
+        await AddModelAsync(factory, "My vectors");
+        var settings = factory.Services.GetRequiredService<LlmSettingsService>();
+        var vectors = (await settings.GetAsync(Token)).Providers.Single(provider => provider.Name == "My vectors");
+        await settings.SelectForEmbeddingAsync(vectors.Id, Token);
+        if (!analysisOn)
+        {
+            await settings.SelectForAnalysisAsync(null, Token);
+        }
+
+        var html = await PageAsync(factory);
+
+        html.ShouldContain("Its text is kept with the book, cut into passages, and goes into its export.");
+        html.ShouldNotContain("kept only until");
+    }
+
     [Fact]
     public async Task TheHintOfReplace_SaysEverythingThatIsDeleted_AndWhen()
     {

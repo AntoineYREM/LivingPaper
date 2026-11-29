@@ -10,7 +10,7 @@
 
 <p class="crumb"><a href="~/">@T["nav.backToLibrary"]</a></p>
 <h1>@T["books.add.title"]</h1>
-<p class="lead">@T.Format("books.add.lead", new { max = AddModel.MaxMegabytes })</p>
+<p class="lead">@T.Format(Model.VectorizationModel is null ? "books.add.lead" : "books.add.leadPassages", new { max = AddModel.MaxMegabytes })</p>
 
 @if (Model.AnalysisOff)
 {
