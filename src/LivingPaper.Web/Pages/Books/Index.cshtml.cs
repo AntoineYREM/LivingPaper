@@ -10,7 +10,7 @@ namespace LivingPaper.Web.Pages.Books;
 // runs, and what went wrong, with Retry, when it failed. The chat button comes with the chat. When a model for vectorization
 // is chosen, a finished book also says where its passages are, with a button to index them (PAPER-85); for an example, when
 // it is shipped with passages. A book whose export holds passages warns about it (PAPER-88).
-public class IndexModel(BookService books, BookPresenter presenter, ITextLocalizer texts) : PageModel
+public class IndexModel(BookService books, CharacterChatService chat, BookPresenter presenter, ITextLocalizer texts) : PageModel
 {
     public BookPresenter.Row Row { get; private set; } = null!;
 
@@ -34,6 +34,9 @@ public class IndexModel(BookService books, BookPresenter presenter, ITextLocaliz
 
     public bool IsDone => Row.Book.Status == BookStatus.Done;
 
+    // False when no model can chat: the cast then offers no chat button, and one note says why (PAPER-100).
+    public bool ChatAvailable { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(string? id)
     {
         if (!await LoadAsync(id))
@@ -45,6 +48,7 @@ public class IndexModel(BookService books, BookPresenter presenter, ITextLocaliz
         if (IsDone)
         {
             Export = await books.DescribeExportAsync(Book.Id, HttpContext.RequestAborted);
+            ChatAvailable = await chat.IsAvailableAsync(HttpContext.RequestAborted);
         }
 
         return Page();

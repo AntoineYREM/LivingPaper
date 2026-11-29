@@ -34,7 +34,8 @@
 }
 
 <section aria-labelledby="books">
-    <h2 id="books">@T["library.books"]</h2>
+    @* With nothing to list, the invitation speaks for itself: the heading is kept for screen readers only. *@
+    <h2 id="books" class="@(Model.HasExamples ? "visually-hidden" : null)">@T["library.books"]</h2>
     <div id="book-list" data-refresh-url="@Url.Page("/Index", "List")">
         <partial name="_BookList" model="Model" />
     </div>

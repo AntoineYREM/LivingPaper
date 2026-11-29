@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **A shorter way to the first conversation** (PAPER-100): an empty library proposes the examples; the page of a book opens on
+  its characters, with quiet "Chat" buttons and a "Profile" link; the sheet of a character offers the chat under its title.
+  With no model to chat, a note with a link to the settings replaces the chat buttons.
 - **The chat fits a small screen** (PAPER-43): one line of head instead of the menu, the large title and the warning; a field of
   one line that grows with the text. The conversation went from 160 to about 450 px high at 360×640, and Send stays on the screen.
 - **An empty conversation says where to start** (PAPER-43): the spoiler warning, the description of the character, three openings

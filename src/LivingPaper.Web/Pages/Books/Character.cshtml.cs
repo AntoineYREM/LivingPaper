@@ -9,7 +9,7 @@ namespace LivingPaper.Web.Pages.Books;
 // The sheet of a character: what the analysis wrote (a short description, a personality profile) and a form to change it.
 // The chat always uses the texts saved here. The texts are validated on the server, and a form that is refused is shown
 // again with what was typed and the errors beside their fields.
-public class CharacterModel(BookService books, ITextLocalizer texts) : PageModel
+public class CharacterModel(BookService books, CharacterChatService chat, ITextLocalizer texts) : PageModel
 {
     public Book Book { get; private set; } = null!;
 
@@ -25,6 +25,9 @@ public class CharacterModel(BookService books, ITextLocalizer texts) : PageModel
 
     // The sheet of an example: it can be read and chatted with, not changed.
     public bool IsExample { get; private set; }
+
+    // False when no model can chat: the sheet then says why in place of its chat buttons (PAPER-100).
+    public bool ChatAvailable { get; private set; }
 
     // The profile as paragraphs: one per line of text.
     public IReadOnlyList<string> Paragraphs => [.. Character.ChatProfile.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
@@ -82,6 +85,7 @@ public class CharacterModel(BookService books, ITextLocalizer texts) : PageModel
 
         Book = book;
         Character = character;
+        ChatAvailable = await chat.IsAvailableAsync(HttpContext.RequestAborted);
         return true;
     }
 

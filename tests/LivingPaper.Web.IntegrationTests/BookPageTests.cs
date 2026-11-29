@@ -24,6 +24,12 @@ public partial class BookPageTests
     private static HttpClient NewClient(LivingPaperFactory factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
 
+    private static LivingPaperFactory NewFactoryWithAChatModel() => LivingPaperFactory.With(configureServices: services =>
+    {
+        services.AddSingleton<IAnalysisScheduler>(new RecordingScheduler());
+        services.AddSingleton<IChatModelFactory>(new PongChatModelFactory());
+    });
+
     private static string Decoded(string html) => WebUtility.HtmlDecode(html);
 
     private static async Task<(HttpStatusCode Status, string Html)> GetAsync(HttpClient client, string path, string? acceptLanguage = null)
@@ -104,7 +110,7 @@ public partial class BookPageTests
         html.ShouldContain("The imaginary invalid.");
         html.ShouldContain($"href=\"/books/{book.Id}/characters/1\"");
         html.ShouldContain($"href=\"/books/{book.Id}/characters/2\"");
-        html.ShouldContain("aria-label=\"Read the sheet of Argan\"");
+        html.ShouldContain("aria-label=\"Profile of Argan\"");
         html.ShouldContain("gpt-5-nano (OpenAI)");
         html.ShouldContain("2 min 14 s");
         html.ShouldContain("12,345 in (2,000 cached), 678 out");
@@ -160,14 +166,15 @@ public partial class BookPageTests
     [Fact]
     public async Task EveryCharacter_HasAChatButton_HiddenWithoutJavaScript()
     {
-        using var factory = NewFactory();
+        using var factory = NewFactoryWithAChatModel();
         using var client = NewClient(factory);
         var book = await SeedDoneAsync(factory);
+        await PongChatModelFactory.ChooseAChatModelAsync(factory);
 
         var cast = (await GetAsync(client, "/books/" + book.Id)).Html;
         var sheet = (await GetAsync(client, SheetPath(book))).Html;
 
-        Regex.IsMatch(cast, $@"<a[^>]*class=""button button--small js-only""[^>]*href=""/books/{book.Id}/characters/1/chat""").ShouldBeTrue();
+        Regex.IsMatch(cast, $@"<a[^>]*class=""button button--small button--quiet js-only""[^>]*href=""/books/{book.Id}/characters/1/chat""").ShouldBeTrue();
         Regex.IsMatch(cast, $@"href=""/books/{book.Id}/characters/2/chat""").ShouldBeTrue();
         Regex.IsMatch(sheet, $@"<a[^>]*class=""button js-only""[^>]*href=""/books/{book.Id}/characters/1/chat""[^>]*>Chat with Argan</a>").ShouldBeTrue();
         cast.ShouldContain("/js/js-flag.js");
@@ -338,7 +345,7 @@ public partial class BookPageTests
 
         html.ShouldContain("Divulgâcheurs");
         html.ShouldContain("Les personnages");
-        html.ShouldContain("Lire la fiche");
+        html.ShouldContain("Profil de ");
         raw.ShouldNotContain("<script>alert(1)</script>");
     }
 

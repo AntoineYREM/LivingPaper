@@ -381,11 +381,15 @@
   max-width: none;
 }
 
+/* The name and what can be done on one line, the description under them on the whole width (PAPER-100). */
 .cast__entry {
   display: grid;
-  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name actions"
+    "note note";
   gap: var(--space-2) var(--space-5);
-  align-items: baseline;
+  align-items: center;
   margin: 0;
   padding-block: var(--space-4);
   border-block-end: var(--rule-width) solid var(--color-rule);
@@ -396,6 +400,8 @@
 }
 
 .cast__name {
+  grid-area: name;
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
   font-variant-caps: all-small-caps;
@@ -404,10 +410,36 @@
 }
 
 .cast__note {
-  max-width: none;
+  grid-area: note;
+  max-width: var(--measure);
   margin: 0;
   color: var(--color-ink-soft);
   font-style: italic;
+}
+
+.cast__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+/* The characters come right after the title: the large space above a heading would push them off a phone. */
+.cast-title {
+  margin-block-start: var(--space-5);
+}
+
+/* The button that starts a chat, set a little apart from the description under it. */
+.start {
+  margin-block-end: var(--space-5);
+}
+
+.cast__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
 }
 
 /* ---- Entry: one thing in a list of settings, with what is known about it ---- */
@@ -753,6 +785,15 @@
   color: var(--color-ink-soft);
 }
 
+.empty .form__actions {
+  justify-content: center;
+}
+
+/* The other ways in, under the one that is proposed. */
+.empty .empty__more {
+  margin-block-start: var(--space-3);
+}
+
 /* ---- Narrow screens ---- */
 
 @media (max-width: 40rem) {
@@ -768,14 +809,17 @@
     flex-basis: 100%;
   }
 
+  /* On a phone: the name, the description, then what can be done. */
   .cast__entry {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    grid-template-areas:
+      "name"
+      "note"
+      "actions";
   }
 
-  .cast__entry .button {
-    justify-self: start;
-    margin-block-start: var(--space-2);
+  .cast__actions {
+    justify-content: flex-start;
   }
 
   .entry__facts {
@@ -913,9 +957,3 @@
   display: inline-flex;
 }
 
-.cast__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: flex-end;
-}

@@ -145,7 +145,7 @@ public partial class ExamplesTests
         var html = Decoded((await GetAsync(client, "/")).Html);
 
         html.ShouldNotContain("Alice in Wonderland");
-        html.ShouldContain("Your library is empty");
+        html.ShouldContain("Meet a character first."); // An empty library that leads to the examples (PAPER-100).
     }
 
     [Fact]

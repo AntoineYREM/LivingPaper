@@ -63,6 +63,8 @@ What the tests cover:
    inside the screen.
 6. **The chat on a small screen** (390 × 844 and 360 × 640): the page never scrolls, an opening fills the field without sending,
    and the field grows with its text, also in a browser without `field-sizing`.
+7. **The way to a conversation**: from an empty library, the first chat button is on the first screen of the book and of the
+   character; the way back is easy to touch.
 
 When a test fails it keeps a **screenshot and a trace** in `e2e-artifacts` next to the test program (or in the folder of `E2E_ARTIFACTS`);
 the CI uploads them as the artifact `e2e-failures`. Open a trace with the `playwright.ps1 show-trace trace.zip` script that the build
