@@ -42,6 +42,10 @@ public sealed class Book(BookId id, string title, string fileName, DateTimeOffse
 
     public int StoryTries { get; set; }
 
+    // True while the analysis runs once the story and the summary of the book are written (they are written along with the
+    // profiles), so the page can say that step is done. False the rest of the time.
+    public bool StoryWritten { get; set; }
+
     // Set when Status is Failed. ErrorCode is a stable key the interface translates; ErrorDetail is a short technical
     // text in English, never containing a secret or a passage of the book.
     public string? ErrorCode { get; set; }

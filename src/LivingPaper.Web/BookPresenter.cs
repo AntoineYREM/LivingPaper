@@ -97,6 +97,69 @@ public sealed class BookPresenter(BookService books, ITextLocalizer texts)
         };
     }
 
+    // A chapter as the page shows it. Share: how far its dots are inked, from 0 to 1, written as the style sheet reads it.
+    public sealed record ChapterLine(string Numeral, string Title, string State, string Kind, string Share, string? Note);
+
+    // The progress on the page of a book: what is said of the book, then its steps.
+    public sealed record ProgressPanel(Row Row, IReadOnlyList<ChapterLine> Chapters);
+
+    private static readonly string[] Numerals = ["I", "II", "III", "IV", "V"];
+
+    public ProgressPanel Progress(Book book, bool withPassages)
+    {
+        var row = Describe(book);
+        var stopped = book.Status == BookStatus.Failed || books.IsInterrupted(book);
+        var chapters = AnalysisContents.Of(book, stopped, withPassages || book.IndexTotal > 0)
+            .Select((chapter, index) => new ChapterLine(
+                Numerals[index],
+                ChapterTitle(chapter.Step),
+                ChapterStateText(chapter),
+                chapter.State.ToString().ToLowerInvariant(),
+                Share(chapter),
+                chapter.State == ChapterState.Now ? ChapterNote(chapter.Step, book) : null))
+            .ToList();
+        return new ProgressPanel(row, chapters);
+    }
+
+    private static string Share(AnalysisChapter chapter)
+    {
+        var share = chapter.State == ChapterState.Done ? 1d : chapter.Total > 0 ? (double)chapter.Done / chapter.Total : 0d;
+        return share.ToString("0.###", CultureInfo.InvariantCulture);
+    }
+
+    private string ChapterTitle(AnalysisStep step) => step switch
+    {
+        AnalysisStep.Reading => texts["books.chapter.reading"],
+        AnalysisStep.Meeting => texts["books.chapter.meeting"],
+        AnalysisStep.Profiles => texts["books.chapter.profiles"],
+        AnalysisStep.Story => texts["books.chapter.story"],
+        _ => texts["books.chapter.passages"],
+    };
+
+    // What a step at work does, in a sentence. A story written again says why.
+    private string ChapterNote(AnalysisStep step, Book book) => step switch
+    {
+        AnalysisStep.Reading => texts["books.chapter.reading.note"],
+        AnalysisStep.Meeting => texts["books.chapter.meeting.note"],
+        AnalysisStep.Profiles => texts["books.chapter.profiles.note"],
+        AnalysisStep.Story => book.StoryTry > 1
+            ? texts.Format("books.progress.storyAgain", new { current = book.StoryTry, tries = book.StoryTries })
+            : texts["books.chapter.story.note"],
+        _ => texts["books.chapter.passages.note"],
+    };
+
+    private string ChapterStateText(AnalysisChapter chapter) => chapter.State switch
+    {
+        ChapterState.Done => texts["books.chapter.done"],
+        ChapterState.Waiting => texts["books.chapter.waiting"],
+        ChapterState.Stopped => chapter.Total > 0
+            ? texts.Format("books.chapter.stoppedAt", new { done = chapter.Done, total = chapter.Total })
+            : texts["books.chapter.stopped"],
+        _ => chapter.Total > 0
+            ? texts.Format("books.chapter.count", new { done = chapter.Done, total = chapter.Total })
+            : texts["books.chapter.now"],
+    };
+
     // What the analysis cost, for the page of a finished book.
     public IReadOnlyList<(string Label, string Value)> Facts(Book book)
     {

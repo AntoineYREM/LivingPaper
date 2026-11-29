@@ -194,7 +194,8 @@ public partial class BooksPageTests
         var books = await factory.Services.GetRequiredService<BookService>().ListAsync(Token);
         var book = books.Books.ShouldHaveSingleItem();
         response.Headers.Location!.OriginalString.ShouldBe("/books/" + book.Id);
-        page.ShouldContain("Le Malade imaginaire was added");
+        // The notice does not say the book waits: the page under it may already say the analysis runs (PAPER-104).
+        page.ShouldContain("Le Malade imaginaire was added. Its analysis starts by itself.");
         page.ShouldContain("Waiting for analysis");
         library.ShouldContain("Waiting for analysis");
         library.ShouldNotContain("malade.epub"); // PAPER-61: the name of the file is never shown.

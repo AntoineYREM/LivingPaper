@@ -65,6 +65,8 @@
   --control-height: 2.875rem;     /* 46px: a finger can hit it */
   --tap-min: 2.75rem;             /* 44px: the smallest thing a finger is asked to hit */
 
+  --share: 0;                     /* how far a chapter of an analysis is done, from 0 to 1: each chapter sets its own */
+
   /* ---- Motion: feedback only, never decoration ---- */
   --duration-quick: 120ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

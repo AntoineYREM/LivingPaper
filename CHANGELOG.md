@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The analysis of a book reads like a table of contents** (PAPER-104): one chapter per step, whose dotted line fills as it
+  advances and moves while it is at work, with where it stopped when it fails.
 - **"Add a book" says what happens** (PAPER-102): before the button, which model receives the text of the book (and which one
   vectorizes it), that the analysis takes minutes and uses tokens; "Replace" says that edited profiles are deleted too, even
   if the new analysis fails.

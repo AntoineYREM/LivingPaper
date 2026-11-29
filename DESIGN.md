@@ -131,7 +131,7 @@ components:
 
 The interface is the page of a printed novel, and the software steps back like the margins of a book. Black ink on white paper, one serif family, one centered column, hairline rules, square corners, no shadow. The owner imposed this look; it refuses the category default of cards, rounded tiles, an accent color and an icon on everything. The reader should forget the software and remember the book.
 
-The system borrows the apparatus of print. A list of books is a table of contents with dot leaders; a list of characters is the cast of a play; a text that begins something opens with a drop cap and the printer's ornament; a page ends on a folio. Nothing moves for decoration. Hierarchy comes from size, weight, italic and true small capitals, never from color or depth.
+The system borrows the apparatus of print. A list of books is a table of contents with dot leaders; a list of characters is the cast of a play; a text that begins something opens with a drop cap and the printer's ornament; a page ends on a folio. Nothing moves for decoration (the only motion says that an analysis is at work, PAPER-104). Hierarchy comes from size, weight, italic and true small capitals, never from color or depth.
 
 The build chose white paper by decision: there is no dark mode. Words stand in for icons. Everything is served by the application itself (font, ornament), with no CDN.
 
@@ -252,6 +252,10 @@ In the running head, at the right of the brand: one small-capital button per lan
 
 ### Before a book is sent (PAPER-102)
 - On "Add a book", a plain note (`.alert`, no state color) titled "Before you add it" sits above the button: the name of the analysis model in italic, that the analysis takes minutes and uses tokens, and, when one is chosen, the model for vectorization that receives the text too. With analysis off, the warning at the top stands instead. The hint of "Replace" says everything that is deleted, and when.
+
+### The analysis as a table of contents (`.toc`, PAPER-104)
+- On the page of a book that is not done: the status as the h2, then one chapter per step (roman numeral, title, state in small capitals): Reading the book (n of m), Meeting the characters, Writing their profiles (n of m), Telling the story (at work along with the profiles), and Preparing the passages with a model for vectorization. The dotted leader is the progress: faint dots for the step, ink dots for what is done (red where it stopped). The step at work has a bold title and a note in italic. Under 40rem the leader takes its own line. A failed or interrupted book shows what went wrong and Retry above the list; a waiting one says that books are analyzed one at a time.
+- **The one motion of the application**: the dots of a step at work walk towards its figure (`toc-walk`, 900ms, linear). It says that the analysis goes on, it is not decoration. Only under `.js` and `prefers-reduced-motion: no-preference`; it stops when the page cannot be refreshed (`.is-stale`). A test allows this animation and no other. The refresh updates the nodes in place so the motion never starts again.
 
 ### Tabs of the settings (`.tabs`, PAPER-103)
 - Three links under the title, in small capitals over a hairline, each with a 44px target: "Who does what", "My models", "Add a model". The current one has a thick ink rule under it and `aria-current="page"`. Each tab is a page of its own (`?tab=`), so it works without script; a section keeps its heading for screen readers only. The page opens on "Who does what", or on "Add a model" when there is no model; adding a model stays on its tab until it is saved, deleting one comes back to the list.

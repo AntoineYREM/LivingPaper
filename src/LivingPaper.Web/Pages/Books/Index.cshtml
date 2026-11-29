@@ -114,9 +114,8 @@
 @if (!Model.IsDone)
 {
     <section aria-labelledby="progress">
-        <h2 id="progress">@T["book.progress.title"]</h2>
         <div id="book-progress" data-refresh-url="@(Model.Row.Active ? Url.Page("/Books/Index", "Progress", new { id = Model.Book.Id.ToString() }) : null)">
-            <partial name="_BookProgress" model="Model.Row" />
+            <partial name="_BookProgress" model="Model.Progress" />
         </div>
     </section>
 }

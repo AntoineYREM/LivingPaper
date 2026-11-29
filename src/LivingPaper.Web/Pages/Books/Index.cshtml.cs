@@ -10,11 +10,16 @@ namespace LivingPaper.Web.Pages.Books;
 // runs, and what went wrong, with Retry, when it failed. The chat button comes with the chat. When a model for vectorization
 // is chosen, a finished book also says where its passages are, with a button to index them (PAPER-85); for an example, when
 // it is shipped with passages. A book whose export holds passages warns about it (PAPER-88).
-public class IndexModel(BookService books, CharacterChatService chat, BookPresenter presenter, ITextLocalizer texts) : PageModel
+public class IndexModel(
+    BookService books, CharacterChatService chat, LlmSettingsService settings, IPassageIndex passageIndex, BookPresenter presenter, ITextLocalizer texts)
+    : PageModel
 {
     public BookPresenter.Row Row { get; private set; } = null!;
 
     public Book Book => Row.Book;
+
+    // The steps of the analysis, for a book that is not done.
+    public BookPresenter.ProgressPanel? Progress { get; private set; }
 
     public IReadOnlyList<(string Label, string Value)> Facts { get; private set; } = [];
 
@@ -56,7 +61,7 @@ public class IndexModel(BookService books, CharacterChatService chat, BookPresen
 
     // Only the progress, for the page to refresh it while the analysis runs (see wwwroot/js/book.js).
     public async Task<IActionResult> OnGetProgressAsync(string? id) =>
-        await LoadAsync(id) ? Partial("_BookProgress", Row) : NotFound();
+        await LoadAsync(id) ? Partial("_BookProgress", Progress ?? await ProgressAsync(Book)) : NotFound();
 
     // Only the passages, for the page to refresh them while they are indexed.
     public async Task<IActionResult> OnGetPassagesAsync(string? id) =>
@@ -90,6 +95,22 @@ public class IndexModel(BookService books, CharacterChatService chat, BookPresen
         return RedirectToPage(new { id });
     }
 
+    // The chapter of the passages is only announced when they will be made: a model vectorizes, and they can be kept.
+    private async Task<BookPresenter.ProgressPanel> ProgressAsync(Book book)
+    {
+        var withPassages = false;
+        try
+        {
+            withPassages = passageIndex.Check() is null && await settings.GetEmbeddingProviderAsync(HttpContext.RequestAborted) is not null;
+        }
+        catch (SettingsFileException)
+        {
+            // The settings page says what is wrong with the file; this page does not repeat it.
+        }
+
+        return presenter.Progress(book, withPassages);
+    }
+
     private async Task<bool> LoadAsync(string? id)
     {
         if (!BookId.TryParse(id, out var bookId))
@@ -107,6 +128,7 @@ public class IndexModel(BookService books, CharacterChatService chat, BookPresen
         IsExample = found.IsExample;
         Row = presenter.Describe(book);
         Facts = book.Status == BookStatus.Done ? presenter.Facts(book) : [];
+        Progress = book.Status == BookStatus.Done ? null : await ProgressAsync(book);
         var view = IsExample
             ? await books.DescribeExamplePassagesAsync(book, HttpContext.RequestAborted)
             : await books.DescribePassagesAsync(book, HttpContext.RequestAborted);

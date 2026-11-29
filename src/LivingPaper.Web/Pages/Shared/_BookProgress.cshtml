@@ -1,27 +1,49 @@
-@model LivingPaper.Web.BookPresenter.Row
-@* Where the analysis of a book is: its status, its progress bar, what went wrong and the retry button. It is part of the page
-   of the book and is also served alone (?handler=Progress), for the page to refresh it while the analysis runs. The script
-   reloads the page as soon as the state is no longer "active": the characters, or the error, are then shown. *@
-<div data-state="@(Model.Active ? "active" : "stopped")">
-    <p><span class="tag">@Model.Status</span> @Model.Progress</p>
-    @if (Model.ProgressValue is not null)
+@model LivingPaper.Web.BookPresenter.ProgressPanel
+@using LivingPaper.Domain
+@* Where the analysis of a book is (PAPER-104): its status, what went wrong and the retry button, then its steps as a table
+   of contents whose dotted leaders ink as they advance. It is part of the page of the book and is also served alone
+   (?handler=Progress): the script updates what changed while the analysis runs, and reloads the page as soon as the state
+   is no longer "active", to show the characters or the error. *@
+@{
+    var row = Model.Row;
+}
+<div data-state="@(row.Active ? "active" : "stopped")">
+    <h2 id="progress">@row.Status</h2>
+    @if (row.Problem is not null)
     {
-        <progress class="progress" value="@Model.ProgressValue" max="@Model.ProgressMax" aria-label="@T.Format("books.progress.label", new { title = Model.Book.Title })">@Model.Progress</progress>
+        <p class="entry__problem">@row.Problem</p>
     }
-    @if (Model.Active)
+    @if (row.CanRetry)
     {
-        <p class="field__hint">@T["book.progress.leave"]</p>
-    }
-    @if (Model.Problem is not null)
-    {
-        <p class="entry__problem">@Model.Problem</p>
-    }
-    @if (Model.CanRetry)
-    {
-        <form class="form" method="post" asp-page="/Books/Index" asp-page-handler="Retry" asp-route-id="@Model.Book.Id.ToString()">
+        <form class="form" method="post" asp-page="/Books/Index" asp-page-handler="Retry" asp-route-id="@row.Book.Id.ToString()">
             <div class="form__actions">
                 <button type="submit" class="button">@T["books.retry"]</button>
             </div>
         </form>
+    }
+    <ol class="toc">
+        @foreach (var chapter in Model.Chapters)
+        {
+            <li class="toc__item toc__item--@chapter.Kind" style="--share: @chapter.Share">
+                <span class="toc__numeral">@chapter.Numeral</span>
+                <div class="toc__row">
+                    <span class="toc__title">@chapter.Title</span>
+                    <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                    <span class="toc__state">@chapter.State</span>
+                </div>
+                @if (chapter.Note is not null)
+                {
+                    <p class="toc__note">@chapter.Note</p>
+                }
+            </li>
+        }
+    </ol>
+    @if (row.Active)
+    {
+        @if (row.Book.Status == BookStatus.Waiting)
+        {
+            <p class="toc__turn">@T["books.chapter.turn"]</p>
+        }
+        <p class="field__hint">@T["book.progress.leave"]</p>
     }
 </div>

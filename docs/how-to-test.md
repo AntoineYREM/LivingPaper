@@ -69,6 +69,8 @@ What the tests cover:
    carry it, and leaving a conversation asks first.
 9. **A refused form, without JavaScript**: the summary of the error is on the screen, has the focus and leads to the field.
 10. **The tabs of the settings, on a phone and without JavaScript**: they hold on one line and each opens its part.
+11. **The progress of an analysis**: the step at work moves, through the refreshes of the page; nothing moves for who asks
+    for less motion, or when the page can no longer follow.
 
 When a test fails it keeps a **screenshot and a trace** in `e2e-artifacts` next to the test program (or in the folder of `E2E_ARTIFACTS`);
 the CI uploads them as the artifact `e2e-failures`. Open a trace with the `playwright.ps1 show-trace trace.zip` script that the build

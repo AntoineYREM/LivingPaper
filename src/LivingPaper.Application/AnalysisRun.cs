@@ -131,6 +131,7 @@ internal sealed class AnalysisRun(
                 current.ProfilesDone = 0;
                 current.ProfilesTotal = 0;
                 current.StoryTry = current.StoryTries = 0;
+                current.StoryWritten = false;
                 current.IndexDone = current.IndexTotal = 0;
                 current.IndexErrorCode = null;
             },
@@ -166,9 +167,24 @@ internal sealed class AnalysisRun(
         var work = Enumerable.Range(0, chosen.Count).Where(index => profiles[index] is null)
             .Select<int, Func<CancellationToken, Task>>(index => async token => profiles[index] = await WriteProfileAsync(index, chosen[index], allNotes, token).ConfigureAwait(false))
             .ToList();
+        // The summary and the story run along with the profiles: the book says when both are written.
+        var telling = 0;
+        async Task ToldAsync()
+        {
+            if (Interlocked.Decrement(ref telling) == 0)
+            {
+                await UpdateAsync(current => current.StoryWritten = true, CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+
         if (summary is null)
         {
-            work.Add(async token => summary = await WriteSummaryAsync(allNotes, token).ConfigureAwait(false));
+            telling++;
+            work.Add(async token =>
+            {
+                summary = await WriteSummaryAsync(allNotes, token).ConfigureAwait(false);
+                await ToldAsync().ConfigureAwait(false);
+            });
         }
 
         // The story is told from the scenes the parts gave. With none, there is nothing to tell: the book has no story, which the
@@ -176,11 +192,19 @@ internal sealed class AnalysisRun(
         // The short summary of the plot is written from the story, so after it.
         if ((story is null || plot is null) && AnalysisNotes.HasScenes(partNotes))
         {
+            telling++;
             work.Add(async token =>
             {
                 story ??= await WriteStoryAsync(partNotes, text!.Length, token).ConfigureAwait(false);
                 plot ??= await WritePlotSummaryAsync(story, token).ConfigureAwait(false);
+                await ToldAsync().ConfigureAwait(false);
             });
+        }
+
+        // A previous try may have written them all.
+        if (telling == 0)
+        {
+            await UpdateAsync(current => current.StoryWritten = true, cancellationToken).ConfigureAwait(false);
         }
 
         await RunAllAsync(work, cancellationToken).ConfigureAwait(false);
@@ -460,6 +484,7 @@ internal sealed class AnalysisRun(
                 current.PartsDone = current.PartsTotal;
                 current.ProfilesDone = current.ProfilesTotal;
                 current.StoryTry = current.StoryTries = 0;
+                current.StoryWritten = false;
                 current.FinishedAt = clock.GetUtcNow();
                 AddUsage(current);
             },

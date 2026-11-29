@@ -483,6 +483,152 @@
   min-height: var(--tap-min);
 }
 
+/* ---- The analysis as a table of contents that fills itself (PAPER-104): one chapter per step, whose dotted leader is
+   its progress ---- */
+
+.toc {
+  max-width: var(--measure);
+  margin: var(--space-5) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc__item {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+  margin: 0;
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.toc__item:first-child {
+  border-block-start: var(--rule-width) solid var(--color-ink);
+}
+
+.toc__numeral {
+  grid-row: 1 / span 2;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  line-height: var(--leading-ui);
+}
+
+.toc__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  line-height: var(--leading-ui);
+}
+
+.toc__title {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.toc__leader {
+  position: relative;
+  flex: 1;
+  align-self: flex-end;
+  min-width: var(--space-6);
+  height: 0.5rem;
+  margin-block-end: 0.3em;
+}
+
+/* Two rows of dots, one on the other: the faint ones are the whole step, the inked ones what is done of it. */
+.toc__dots,
+.toc__ink {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background-repeat: repeat-x;
+  background-size: 10px 100%;
+}
+
+.toc__dots {
+  inset-inline-end: 0;
+  background-image: radial-gradient(circle, var(--color-rule-strong) 1.4px, transparent 1.8px);
+}
+
+.toc__ink {
+  width: calc(var(--share) * 100%);
+  background-image: radial-gradient(circle, var(--color-ink) 2.6px, transparent 3px);
+  transition: width 600ms var(--ease-out);
+}
+
+.toc__state {
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: var(--tracking-caps);
+}
+
+.toc__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-ui);
+}
+
+.toc__turn {
+  color: var(--color-ink-soft);
+  font-style: italic;
+}
+
+.toc__item--waiting .toc__numeral,
+.toc__item--waiting .toc__title,
+.toc__item--waiting .toc__state {
+  color: var(--color-ink-faint);
+}
+
+.toc__item--waiting .toc__state {
+  font-weight: 600;
+}
+
+.toc__item--now .toc__title {
+  font-weight: 700;
+}
+
+.toc__item--now .toc__dots {
+  background-image: radial-gradient(circle, var(--color-ink) 1.5px, transparent 1.9px);
+}
+
+.toc__item--done .toc__state {
+  color: var(--color-success);
+}
+
+.toc__item--stopped .toc__state {
+  color: var(--color-error);
+}
+
+.toc__item--stopped .toc__ink {
+  background-image: radial-gradient(circle, var(--color-error) 2.6px, transparent 3px);
+}
+
+/* The one motion of the application: the dots of a step at work walk towards its figure. It is not decoration: it says
+   that the analysis goes on. Only with JavaScript, which keeps the page up to date, never for who asks for less motion,
+   and not while the page cannot follow (book.js). */
+@media (prefers-reduced-motion: no-preference) {
+  .js .toc__item--now .toc__dots {
+    animation: toc-walk 900ms linear infinite;
+  }
+
+  .js .is-stale .toc__item--now .toc__dots {
+    animation: none;
+  }
+}
+
+@keyframes toc-walk {
+  from {
+    background-position-x: 0;
+  }
+
+  to {
+    background-position-x: 10px;
+  }
+}
+
 /* ---- Entry: one thing in a list of settings, with what is known about it ---- */
 
 .entries {
@@ -913,6 +1059,22 @@
 
   .chat__composer .button {
     padding-inline: var(--space-4);
+  }
+
+  /* The leader of a chapter takes its own line, under its title and its figure. */
+  .toc__row {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .toc__title {
+    flex: 1;
+  }
+
+  .toc__leader {
+    order: 3;
+    flex-basis: 100%;
+    margin-block-end: 0;
   }
 
   /* The three tabs of the settings hold on one line of a phone. */

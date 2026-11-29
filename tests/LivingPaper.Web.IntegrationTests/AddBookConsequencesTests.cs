@@ -122,7 +122,7 @@ public class AddBookConsequencesTests
         html.ShouldNotContain("Before you add it");
     }
 
-    private sealed class OneVectorFactory : IEmbeddingModelFactory
+    internal sealed class OneVectorFactory : IEmbeddingModelFactory
     {
         public IEmbeddingModel Create(LlmProvider provider, bool retryPassingFailures = true) => new Model();
 
