@@ -222,6 +222,47 @@
   margin-block-start: var(--space-6);
 }
 
+/* ---- Tabs: the parts of a page, each at its own address (PAPER-103) ---- */
+
+.tabs {
+  margin-block-end: var(--space-5);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs li + li {
+  margin-block-start: 0;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  border-block-end: var(--rule-thick) solid transparent;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  border-block-end-color: var(--color-rule-strong);
+}
+
+.tabs a[aria-current="page"] {
+  border-block-end-color: var(--color-ink);
+}
+
 /* ---- Alerts: a note in the margin, with its word ---- */
 
 .alert {
@@ -872,6 +913,15 @@
 
   .chat__composer .button {
     padding-inline: var(--space-4);
+  }
+
+  /* The three tabs of the settings hold on one line of a phone. */
+  .tabs ul {
+    gap: 0 var(--space-3);
+  }
+
+  .tabs a {
+    font-size: 0.9375rem;
   }
 
   /* A phone: no hint about a keyboard, and a smaller introduction so more of it is seen at once (PAPER-43). */

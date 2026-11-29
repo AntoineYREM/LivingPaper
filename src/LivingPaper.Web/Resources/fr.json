@@ -27,8 +27,12 @@
   "settings.chatOff.none": "Aucun modèle n’est choisi pour discuter. Choisissez-en un ci-dessous, ou ajoutez-en un.",
   "settings.chatOff.unreadable": "La clé du modèle choisi pour discuter ne peut plus être lue. Choisissez un autre modèle, ou ajoutez de nouveau celui-ci.",
 
+  "settings.tabs.label": "Parties des paramètres",
+  "settings.tabs.choose": "Qui fait quoi",
+  "settings.tabs.models": "Mes modèles",
+  "settings.tabs.add": "Ajouter un modèle",
   "settings.models.title": "Modèles de langage",
-  "settings.models.empty": "Aucun modèle de langage n’est enregistré pour l’instant. Ajoutez-en un ci-dessous : LivingPaper en a besoin pour analyser les livres et pour discuter.",
+  "settings.models.empty": "Aucun modèle de langage n’est enregistré pour l’instant. Ajoutez-en un : LivingPaper en a besoin pour analyser les livres et pour discuter.",
   "settings.model.forAnalysis": "Pour l’analyse",
   "settings.model.forChat": "Pour le chat",
   "settings.model.forEmbedding": "Pour la vectorisation",

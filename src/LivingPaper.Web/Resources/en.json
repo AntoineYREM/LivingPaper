@@ -27,8 +27,12 @@
   "settings.chatOff.none": "No model is chosen to chat. Choose one below, or add one.",
   "settings.chatOff.unreadable": "The model chosen to chat has a key that can no longer be read. Choose another model, or add this one again.",
 
+  "settings.tabs.label": "Parts of the settings",
+  "settings.tabs.choose": "Who does what",
+  "settings.tabs.models": "My models",
+  "settings.tabs.add": "Add a model",
   "settings.models.title": "Language models",
-  "settings.models.empty": "No language model is saved yet. Add one below: LivingPaper needs one to analyze books and to chat.",
+  "settings.models.empty": "No language model is saved yet. Add one: LivingPaper needs one to analyze books and to chat.",
   "settings.model.forAnalysis": "For analysis",
   "settings.model.forChat": "For chat",
   "settings.model.forEmbedding": "For vectorization",

@@ -98,8 +98,10 @@
 
   for (const starter of intro.querySelectorAll('.chat__starter')) {
     starter.addEventListener('click', () => {
-      write(starter.textContent); // An opening is only written in the field: the reader sends it, or changes it.
-      field.focus();
+      // An opening is sent at once; what was being written in the field stays there.
+      if (!busy) {
+        send(starter.textContent);
+      }
     });
   }
 

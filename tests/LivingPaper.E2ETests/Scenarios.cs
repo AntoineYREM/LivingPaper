@@ -21,7 +21,8 @@ public sealed class AddALanguageModel : E2ETest
         await Page.Locator("#llm-api-key").FillAsync("wrong-key-not-a-secret");
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Get the models" }).ClickAsync();
         await Assertions.Expect(Page.GetByText("The key was refused (HTTP 401)")).ToBeVisibleAsync();
-        await Assertions.Expect(Page.GetByText("No language model is saved yet")).ToBeVisibleAsync();
+        var list = await Page.Context.APIRequest.GetAsync(AppUrl + "/settings?tab=models"); // The list is on its own tab.
+        (await list.TextAsync()).ShouldContain("No language model is saved yet");
         await Assertions.Expect(Page.Locator("#llm-name")).ToHaveValueAsync("My model");
         await Assertions.Expect(Page.Locator("#llm-api-key")).ToHaveValueAsync(string.Empty);
 

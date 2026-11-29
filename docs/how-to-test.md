@@ -61,13 +61,14 @@ What the tests cover:
 4. **Examples**: an example opens read only and you chat with one of its characters.
 5. **On a phone** (390 × 844, touch): settings, library, examples, a book and the chat never scroll sideways and the Send button is
    inside the screen.
-6. **The chat on a small screen** (390 × 844 and 360 × 640): the page never scrolls, an opening fills the field without sending,
+6. **The chat on a small screen** (390 × 844 and 360 × 640): the page never scrolls, an opening is sent at once,
    and the field grows with its text, also in a browser without `field-sizing`.
 7. **The way to a conversation**: from an empty library, the first chat button is on the first screen of the book and of the
    character; the way back is easy to touch.
 8. **The end of a conversation**: a reply cut in the middle stays and is said to be interrupted, the next message does not
    carry it, and leaving a conversation asks first.
 9. **A refused form, without JavaScript**: the summary of the error is on the screen, has the focus and leads to the field.
+10. **The tabs of the settings, on a phone and without JavaScript**: they hold on one line and each opens its part.
 
 When a test fails it keeps a **screenshot and a trace** in `e2e-artifacts` next to the test program (or in the folder of `E2E_ARTIFACTS`);
 the CI uploads them as the artifact `e2e-failures`. Open a trace with the `playwright.ps1 show-trace trace.zip` script that the build

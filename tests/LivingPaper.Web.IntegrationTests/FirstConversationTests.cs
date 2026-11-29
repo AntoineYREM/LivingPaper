@@ -116,6 +116,23 @@ public class FirstConversationTests
         html.ShouldNotContain("href=\"/examples\"");
     }
 
+    // With books, what adds one is at the top of the page, not under a list that grows.
+    [Fact]
+    public async Task ALibraryWithBooks_OffersToAddAndImport_AtTheTop_Once()
+    {
+        using var factory = NewFactory();
+        await SeedAsync(factory);
+        using var client = NewClient(factory);
+
+        var html = await MainAsync(client, "/");
+
+        At(html, ">Add a book</a>").ShouldBeLessThan(At(html, "id=\"book-list\""));
+        At(html, ">Import a book</a>").ShouldBeLessThan(At(html, "id=\"book-list\""));
+        Regex.Count(html, "href=\"/add\"").ShouldBe(1);
+        Regex.Count(html, "href=\"/import\"").ShouldBe(1);
+        InkButtons(html).Count.ShouldBe(1);
+    }
+
     // ---- The page of a book ----
 
     [Fact]

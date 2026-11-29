@@ -43,23 +43,31 @@ public sealed class TheChatOnASmallScreen : E2ETest
     }
 
     [Fact]
-    public async Task AnOpening_FillsTheField_AndSendsNothing_ThenTheIntroductionLeavesAtTheFirstMessage()
+    public async Task AnOpening_IsSentAtOnce_AndTheIntroductionLeaves()
     {
         await OpenTheChatAsync();
         var asked = Llm.ChatRequests;
 
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Starter }).TapAsync();
 
-        await Assertions.Expect(Field).ToHaveValueAsync(Starter);
-        await Assertions.Expect(Field).ToBeFocusedAsync();
-        await Assertions.Expect(Intro).ToBeVisibleAsync();
-        await Assertions.Expect(Page.Locator(".message")).ToHaveCountAsync(0);
-        Llm.ChatRequests.ShouldBe(asked);
-
-        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Send" }).TapAsync();
-
-        await Assertions.Expect(Intro).ToBeHiddenAsync();
+        await Assertions.Expect(Page.Locator(".message--user")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(System.Text.RegularExpressions.Regex.Escape(Starter)));
         await Assertions.Expect(Page.Locator("#chat-log")).ToContainTextAsync(FakeLlm.Reply);
+        await Assertions.Expect(Intro).ToBeHiddenAsync();
+        await Assertions.Expect(Field).ToHaveValueAsync(string.Empty);
+        Llm.ChatRequests.ShouldBe(asked + 1);
+        Llm.Bodies[^1].ShouldContain(Starter);
+    }
+
+    [Fact]
+    public async Task AnOpening_LeavesWhatWasBeingWrittenInTheField()
+    {
+        await OpenTheChatAsync();
+        await Field.FillAsync("My own words");
+
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = Starter }).TapAsync();
+
+        await Assertions.Expect(Page.Locator("#chat-log")).ToContainTextAsync(FakeLlm.Reply);
+        await Assertions.Expect(Field).ToHaveValueAsync("My own words");
     }
 
     [Fact]

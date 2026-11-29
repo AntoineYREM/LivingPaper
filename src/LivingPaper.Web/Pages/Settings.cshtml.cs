@@ -18,6 +18,21 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
     private const string NoticeKind = "Notice";
     private const string NoticeName = "NoticeName";
 
+    // The parts of the page, one tab each (PAPER-103).
+    public const string ChooseTab = "choose";
+    public const string ModelsTab = "models";
+    public const string AddTab = "add";
+
+    // The tab the address asks for, or the one where what was just done is shown.
+    private string? _tab;
+
+    // A model being added keeps its tab. Else the tab asked for, or else what comes next: choosing, once there is a model.
+    public string Tab =>
+        Draft is not null || DraftExpired ? AddTab
+        : _tab is ChooseTab or ModelsTab or AddTab ? _tab
+        : View.Providers.Count > 0 ? ChooseTab
+        : AddTab;
+
     // What the user typed in the form that was refused, to show it again. The key is not among them.
     public sealed record TypedModel(string? Name, string? BaseUrl, string? Model);
 
@@ -47,8 +62,9 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
     // The address carried an identifier of a draft that is gone (15 minutes, or the application restarted).
     public bool DraftExpired { get; private set; }
 
-    public Task<IActionResult> OnGetAsync(string? draft) => GuardAsync(async token =>
+    public Task<IActionResult> OnGetAsync(string? draft, string? tab) => GuardAsync(async token =>
     {
+        _tab = tab;
         View = await settings.GetAsync(token);
         Notice = TakeNotice();
         if (draft is not null)
@@ -66,9 +82,10 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
         var result = await settings.FetchModelsAsync(new LlmProviderDraft(name, baseUrl, apiKey, null), token);
         if (result.Succeeded)
         {
-            return RedirectToPage(null, null, new { draft = result.Pending!.Id }, "add");
+            return RedirectToPage(new { draft = result.Pending!.Id });
         }
 
+        _tab = AddTab;
         View = await settings.GetAsync(token);
         FormRefused = true;
         Typed = new TypedModel(name, baseUrl, null);
@@ -92,6 +109,7 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
             return RedirectWithNotice("added", result.Added!.Name);
         }
 
+        _tab = AddTab;
         View = await settings.GetAsync(token);
         Draft = settings.GetPending(draft);
         ShowErrors(result.Errors, result.Connection is { Success: false } connection ? connection : null);
@@ -106,7 +124,7 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
             return NotFound();
         }
 
-        return RedirectWithNotice("deleted", name);
+        return RedirectWithNotice("deleted", name, ModelsTab);
     });
 
     // An empty choice is "none": that use is turned off. A choice that is no model of the list changes nothing.
@@ -129,6 +147,7 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
         var vectorization = await settings.SelectForEmbeddingAsync(embedding!.Length > 0 ? embedding : null, token);
         if (vectorization is { Success: false })
         {
+            _tab = ChooseTab;
             View = await settings.GetAsync(token);
             var name = providers.First(provider => provider.Id == embedding).Name;
             var refusal = texts.Format("settings.choose.embeddingRefused", new { name, reason = DescribeEmbeddingFailure(vectorization) });
@@ -220,11 +239,12 @@ public class SettingsModel(LlmSettingsService settings, IPassageIndex passages, 
 
     private string Prefixed(string message) => texts.Format("settings.error.prefix", new { message });
 
-    private RedirectToPageResult RedirectWithNotice(string kind, string name)
+    // tab: where the page comes back to; null lets it choose.
+    private RedirectToPageResult RedirectWithNotice(string kind, string name, string? tab = null)
     {
         TempData[NoticeKind] = kind;
         TempData[NoticeName] = name;
-        return RedirectToPage();
+        return RedirectToPage(new { tab });
     }
 
     private string? TakeNotice()
