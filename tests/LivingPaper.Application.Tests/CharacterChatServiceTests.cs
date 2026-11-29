@@ -195,7 +195,7 @@ public sealed class CharacterChatServiceTests : IDisposable
     [Theory]
     [InlineData(ChatFailureKind.Unreachable, null, ChatFailure.ModelUnreachable)]
     [InlineData(ChatFailureKind.TimedOut, null, ChatFailure.ModelUnreachable)]
-    [InlineData(ChatFailureKind.StreamCut, null, ChatFailure.ModelUnreachable)]
+    [InlineData(ChatFailureKind.StreamCut, null, ChatFailure.ReplyCut)]
     [InlineData(ChatFailureKind.Http, 503, ChatFailure.ModelUnreachable)]
     [InlineData(ChatFailureKind.Http, 429, ChatFailure.ModelUnreachable)]
     [InlineData(ChatFailureKind.Http, 401, ChatFailure.ModelRefused)]
@@ -229,7 +229,7 @@ public sealed class CharacterChatServiceTests : IDisposable
         });
 
         pieces.ShouldBe(["First ", "second "]);
-        failure.Failure.ShouldBe(ChatFailure.ModelUnreachable);
+        failure.Failure.ShouldBe(ChatFailure.ReplyCut);
     }
 
     [Fact]

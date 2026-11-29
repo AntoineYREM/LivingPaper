@@ -10,6 +10,9 @@ public enum ChatFailure
     // The model cannot be reached, or kept failing after the retries.
     ModelUnreachable,
 
+    // The connection to the model was lost before the end of its reply.
+    ReplyCut,
+
     // The provider refused for good: a wrong key, an unknown model (HTTP 400, 401, 403, 404).
     ModelRefused,
 

@@ -25,7 +25,7 @@ The shipped examples, in the interface. Black ink on white paper, like a printed
 
 | The examples | The characters of a book | Chat with a character |
 |---|---|---|
-| ![The Examples page: public-domain books already analyzed](docs/images/examples.png) | ![The characters of Alice's Adventures in Wonderland, each with a short description](docs/images/characters.png) | ![The chat page of Alice, with the field to write a message](docs/images/chat.png) |
+| ![The Examples page: public-domain books already analyzed](docs/images/examples.png) | ![The characters of Alice's Adventures in Wonderland, each with a short description](docs/images/characters.png) | ![The chat page of Alice before the first message: her description, three questions to start with, and the field to write a message](docs/images/chat.png) |
 
 On a phone, the same pages fit the screen:
 

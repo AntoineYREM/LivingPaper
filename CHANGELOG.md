@@ -7,8 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
+A clearer interface: a shorter way to the first conversation, a chat that fits a phone, settings in three tabs, an analysis
+that shows where it is, and errors that are seen. Books analyzed with 0.5.0 or 0.6.0 need nothing: no new analysis, no new
+indexing.
+
 ### Fixed
 
+- **"Add a book" no longer says the text is not kept when it is** (PAPER-105): with a model for vectorization, the
+  introduction says that the text is kept with the book, cut into passages, and goes into its export.
+- **A cut reply says the connection was lost** (PAPER-106): it said that the model "could not be reached", although it had
+  started to answer.
 - **A form sent too late says so** (PAPER-37): it showed "Page not found". An unexpected error now has a page of its own,
   with no detail of the exception, instead of an empty answer.
 - **A refused form is seen** (PAPER-37): a summary at the top of the settings and of a character's sheet says what is wrong and
@@ -43,6 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   with the same passages. DeepSeek V4.1 Flash came first in staying in role and was the cheapest; the judge, Claude Haiku 5.5, is
   one of the nine. Table and chart in the README, details and limits in [evals/README.md](evals/README.md), runs and the script
   that draws the chart in the repository.
+- **New screenshots in the README** (PAPER-107), of the pages as they are now.
 - **Graphify as an optional tool for contributors**: how to install it on your own machine, in
   [CONTRIBUTING.md](CONTRIBUTING.md); its output is ignored by git.
 
@@ -384,7 +395,8 @@ no new analysis, no new indexing. A prompt you never edited is updated by itself
 - The tests of the web application no longer reach the limit of file watchers (inotify) of Linux machines, and the test of a
   connection cut in the middle of a reply no longer depends on timing.
 
-[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.3.0...v0.4.0
