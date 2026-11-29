@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings are kept as providers and their models** (PAPER-109): an address and a key are saved once for all the models of a
+  provider. `data/settings.json` is converted when the settings are first saved; the old file is copied to
+  `data/settings.v1.json`. To go back to 0.7.0, put that copy back as `settings.json` (it is deleted as soon as you delete a
+  provider or replace a key, so that no key you removed stays on disk).
+
 ## [0.7.0] - 2026-11-29
 
 A clearer interface: a shorter way to the first conversation, a chat that fits a phone, settings in three tabs, an analysis

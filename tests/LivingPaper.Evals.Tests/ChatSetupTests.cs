@@ -29,6 +29,31 @@ public class ChatSetupTests
         settings.AnalysisProviderId.ShouldBe(SiteChoice.Id);
     }
 
+    // PAPER-109: the chat and the vectorization can be two models of one provider of the site, or a server the site never saved
+    // that has the name of one of its providers.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChatOverride_AcceptsAModelForVectorizationThatSharesTheNameOfTheChat(bool savedOnTheSite)
+    {
+        var site = new LlmSettings();
+        site.AddAccount(new ProviderAccount("acc", "OpenRouter", "https://openrouter.ai/api/v1", "key"));
+        site.Keep(new KeptModel("m-chat", "acc", "vendor/talk"));
+        if (savedOnTheSite)
+        {
+            site.Keep(new KeptModel("m-vectors", "acc", "baai/bge-m3") { Kind = ModelKind.Embedding });
+        }
+
+        var embedding = new LlmProvider("m-vectors", "OpenRouter", "https://openrouter.ai/api/v1", "key", "baai/bge-m3");
+
+        var settings = await new ChatOverrideSettings(new InMemorySettings(site), "m-chat", embedding).LoadAsync(CancellationToken.None);
+
+        settings.ChatProvider!.Model.ShouldBe("vendor/talk");
+        settings.EmbeddingProvider!.Model.ShouldBe("baai/bge-m3");
+        settings.AnalysisProviderId.ShouldBeNull();
+        settings.Providers.Count.ShouldBe(2);
+    }
+
     [Fact]
     public async Task ChatOverride_NeverWritesAnything()
     {

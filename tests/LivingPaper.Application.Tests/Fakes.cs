@@ -53,11 +53,7 @@ internal sealed class FakePromptProvider(string text = "Reply with the single wo
 // Keeps the settings like a file would: what is loaded is a copy, so a change only counts once it is saved.
 internal sealed class InMemoryLlmSettingsRepository : ILlmSettingsRepository
 {
-    private List<LlmProvider> _providers = [];
-    private string? _analysisId;
-    private string? _chatId;
-    private string? _embeddingId;
-    private List<string> _unreadable = [];
+    private LlmSettings _stored = new();
 
     public int Saves { get; private set; }
 
@@ -66,9 +62,7 @@ internal sealed class InMemoryLlmSettingsRepository : ILlmSettingsRepository
     public Func<Task>? BeforeSave { get; set; }
 
     public Task<LlmSettings> LoadAsync(CancellationToken cancellationToken) =>
-        LoadFailure is null
-            ? Task.FromResult(LlmSettings.Restore(_providers, _analysisId, _chatId, _unreadable, _embeddingId))
-            : Task.FromException<LlmSettings>(LoadFailure);
+        LoadFailure is null ? Task.FromResult(Copy(_stored)) : Task.FromException<LlmSettings>(LoadFailure);
 
     public async Task SaveAsync(LlmSettings settings, CancellationToken cancellationToken)
     {
@@ -77,22 +71,14 @@ internal sealed class InMemoryLlmSettingsRepository : ILlmSettingsRepository
             await BeforeSave();
         }
 
-        _providers = [.. settings.Providers];
-        _analysisId = settings.AnalysisProviderId;
-        _chatId = settings.ChatProviderId;
-        _embeddingId = settings.EmbeddingProviderId;
-        _unreadable = [.. settings.UnreadableKeyProviderIds];
+        _stored = Copy(settings);
         Saves++;
     }
 
-    public void Seed(LlmSettings settings)
-    {
-        _providers = [.. settings.Providers];
-        _analysisId = settings.AnalysisProviderId;
-        _chatId = settings.ChatProviderId;
-        _embeddingId = settings.EmbeddingProviderId;
-        _unreadable = [.. settings.UnreadableKeyProviderIds];
-    }
+    public void Seed(LlmSettings settings) => _stored = Copy(settings);
+
+    private static LlmSettings Copy(LlmSettings settings) => LlmSettings.Restore(
+        settings.Accounts, settings.Models, settings.AnalysisProviderId, settings.ChatProviderId, settings.EmbeddingProviderId, settings.UnreadableAccountIds);
 }
 
 internal sealed class FakeConnectionTester(

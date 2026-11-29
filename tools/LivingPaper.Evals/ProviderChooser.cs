@@ -70,18 +70,34 @@ internal sealed class ProviderChooser(ITerminal terminal, ILlmSettingsRepository
     private async Task<LlmProvider> FindByNameAsync(string name, CancellationToken cancellationToken)
     {
         var settings = await repository.LoadAsync(cancellationToken).ConfigureAwait(false);
-        var provider = settings.Providers.FirstOrDefault(candidate => string.Equals(candidate.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (provider is null)
+        // By the name of the model, by "provider: model", or by the name of a provider that has one model only.
+        var asked = Compact(name);
+        var found = settings.Providers.Where(candidate => Compact(candidate.Model) == asked || Compact($"{candidate.Name}:{candidate.Model}") == asked).ToList();
+        if (found.Count != 1)
         {
-            var names = settings.Providers.Count == 0 ? "none saved yet" : string.Join(", ", settings.Providers.Select(candidate => candidate.Name));
-            throw new EvalException($"No language model has that name. Available: {names}.");
+            found = [.. settings.Providers.Where(candidate => Compact(candidate.Name) == asked)];
         }
 
+        if (found.Count != 1)
+        {
+            var names = settings.Providers.Count == 0
+                ? "none saved yet"
+                : string.Join(", ", settings.Providers.Select(candidate => FullName(candidate, settings.Providers)));
+            throw new EvalException($"No language model, or more than one, has that name. Available: {names}.");
+        }
+
+        var provider = found[0];
         if (settings.UnreadableKeyProviderIds.Contains(provider.Id))
         {
-            throw new EvalException($"The key of {provider.Name} cannot be read (the encryption keys of the application changed). Add the model again.");
+            throw new EvalException($"The key of {provider.Name} cannot be read (the encryption keys of the application changed). Replace the key on the Settings page.");
         }
 
         return provider;
+
+        static string Compact(string text) => text.Replace(" ", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
     }
+
+    // The name that designates this model alone: that of its provider, or "provider: model" when the provider has several.
+    private static string FullName(LlmProvider provider, IReadOnlyList<LlmProvider> all) =>
+        all.Count(other => other.Name == provider.Name) > 1 ? $"{provider.Name}: {provider.Model}" : provider.Name;
 }

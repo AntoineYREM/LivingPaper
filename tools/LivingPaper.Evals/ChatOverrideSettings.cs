@@ -18,9 +18,33 @@ internal sealed class ChatOverrideSettings(ILlmSettingsRepository site, string c
             return settings;
         }
 
-        var chat = settings.ChatProvider!;
-        return LlmSettings.Restore(
-            chat.Id == embedding.Id ? [chat] : [chat, embedding], null, chat.Id, settings.UnreadableKeyProviderIds, embedding.Id);
+        var chat = settings.Models.Single(model => model.Id == chatProviderId);
+        var models = new List<KeptModel> { chat };
+        var accounts = new List<ProviderAccount> { AccountOf(chat) };
+        if (embedding.Id != chat.Id)
+        {
+            if (settings.Models.FirstOrDefault(model => model.Id == embedding.Id) is { } saved)
+            {
+                models.Add(saved);
+                if (saved.AccountId != chat.AccountId)
+                {
+                    accounts.Add(AccountOf(saved));
+                }
+            }
+            else
+            {
+                // A server of this run only. Two providers cannot share a name.
+                var name = string.Equals(accounts[0].Name, embedding.Name, StringComparison.OrdinalIgnoreCase)
+                    ? embedding.Name + " (vectorization)"
+                    : embedding.Name;
+                accounts.Add(new ProviderAccount(embedding.Id, name, embedding.BaseUrl, embedding.ApiKey));
+                models.Add(new KeptModel(embedding.Id, embedding.Id, embedding.Model));
+            }
+        }
+
+        return LlmSettings.Restore(accounts, models, null, chat.Id, embedding.Id, settings.UnreadableAccountIds);
+
+        ProviderAccount AccountOf(KeptModel model) => settings.Accounts.Single(account => account.Id == model.AccountId);
     }
 
     // The tool never writes the settings of the site through this door.

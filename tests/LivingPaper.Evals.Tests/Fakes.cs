@@ -50,7 +50,8 @@ internal sealed class InMemorySettings(LlmSettings settings) : ILlmSettingsRepos
     public LlmSettings Current { get; private set; } = settings;
 
     public Task<LlmSettings> LoadAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(LlmSettings.Restore(Current.Providers, Current.AnalysisProviderId, Current.ChatProviderId, Current.UnreadableKeyProviderIds));
+        Task.FromResult(LlmSettings.Restore(
+            Current.Accounts, Current.Models, Current.AnalysisProviderId, Current.ChatProviderId, Current.EmbeddingProviderId, Current.UnreadableAccountIds));
 
     public Task SaveAsync(LlmSettings settings, CancellationToken cancellationToken)
     {

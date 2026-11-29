@@ -139,9 +139,26 @@ public sealed class LlmSettingsService(
         return result;
     }
 
-    // False when there is no such model. A deleted model that was chosen is unchosen; nothing is chosen in its place.
+    // False when there is no such model. A deleted model that was chosen is unchosen; nothing is chosen in its place. Its
+    // provider goes with it, key included, when it has no other model.
     public Task<bool> DeleteAsync(string id, CancellationToken cancellationToken) =>
-        ChangeAsync(settings => settings.Remove(id), cancellationToken);
+        ChangeAsync(
+            settings =>
+            {
+                var account = settings.Models.FirstOrDefault(model => model.Id == id)?.AccountId;
+                if (account is null || !settings.RemoveModel(id))
+                {
+                    return false;
+                }
+
+                if (settings.Models.All(model => model.AccountId != account))
+                {
+                    settings.RemoveAccount(account);
+                }
+
+                return true;
+            },
+            cancellationToken);
 
     // id null: no model, which disables that use. False when there is no such model.
     public Task<bool> SelectForAnalysisAsync(string? id, CancellationToken cancellationToken) =>
@@ -263,9 +280,9 @@ public sealed class LlmSettingsService(
     }
 
     private static IReadOnlyList<FieldError> Validate(LlmProviderDraft normalized, LlmSettings settings, bool includeModel = true) =>
-        settings.Providers.Count >= LlmProviderLimits.MaxProviders
+        settings.Accounts.Count >= LlmProviderLimits.MaxProviders || settings.Models.Count >= LlmProviderLimits.MaxModels
             ? [new FieldError(string.Empty, LlmProviderErrors.TooMany)]
-            : LlmProviderValidator.Validate(normalized, settings.Providers.Select(provider => provider.Name), includeModel);
+            : LlmProviderValidator.Validate(normalized, settings.Accounts.Select(account => account.Name), includeModel);
 
     private static LlmProviderSummary Summarize(LlmProvider provider, LlmSettings settings) => new(
         provider.Id,

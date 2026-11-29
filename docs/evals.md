@@ -65,7 +65,7 @@ The tool does not need the web application to be running. What it reads:
 | Option | Meaning |
 |---|---|
 | `--repeats <n>` | Times each question is asked, 1 to 20 (default 3). |
-| `--chat <name>`, `--judge <name>` | The models, by their name on the Settings page. No question is asked. |
+| `--chat <name>`, `--judge <name>` | The models of the Settings page, by `provider: model` (or the model alone, or the provider when it has one model only). No question is asked. |
 | `--questions <file>`, `--judge-prompt <file>` | Other files than `evals/bovary/questions.json` and `evals/judge.json`. `--questions evals/cyrano/questions.json` plays the second character. |
 | `--prompts-file <file>` | Another prompts file for the chat, to try a change of prompt without touching the `prompts.json` of your data folder. |
 | `--label <text>` | A short name for the run (`rule-no-ai`), kept in the run file and shown by `compare`. |
