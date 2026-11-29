@@ -498,3 +498,6 @@ data/
 
 # Runs of the evaluation tool (tools/LivingPaper.Evals): they hold the text of the replies. A run worth sharing is copied to evals/published/.
 evals/runs/
+
+# Graphify (optional tool, see CONTRIBUTING.md): the knowledge graph it builds on your machine.
+graphify-out/

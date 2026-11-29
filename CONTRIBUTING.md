@@ -46,6 +46,25 @@ They are welcome under one rule: **you must have read and understood every line 
 review, and be sure that it holds no text you have no right to share. A pull request that looks generated and not read (large,
 generic, unrelated to an issue, tests that test nothing) is closed.
 
+### Optional: Graphify
+
+[Graphify](https://github.com/Graphify-Labs/graphify) builds a knowledge graph of a repository that you and your AI assistant
+can query. **You do not need it**: the application, the build and the tests never use it. It is a third-party tool that you
+install on your own machine (Python 3.11.5 to 3.14 and [uv](https://docs.astral.sh/uv/)):
+
+```bash
+uv tool install graphifyy     # two "y": the README of Graphify says other graphify* packages are not affiliated
+graphify install              # registers the /graphify skill for your assistant, in your user profile
+```
+
+Then run `/graphify .` in your assistant.
+
+- **Do not commit what it writes.** `graphify-out/` is ignored by git. Do not use `graphify install --project`, which copies
+  the skill into the repository, and check `git status` for other new files before you commit.
+- **Know what leaves your machine.** Graphify parses the code locally, but sends documents, PDFs and images to a language
+  model, unless you configure a local one or skip them (`graphify extract . --code-only`). It honors `.gitignore`, so `.env`,
+  `data/` and `/books/` stay out: never point it at a book under copyright or at a secret kept elsewhere.
+
 ### What will not be accepted
 
 - A secret, an API key, or personal data in any file, in the history or in a test.
