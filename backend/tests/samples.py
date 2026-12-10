@@ -32,3 +32,24 @@ def complete_book() -> Book:
     book.characters.append(Character(1, "Argan", "A hypochondriac.", "I am Argan, and I am ill."))
     book.characters.append(Character(2, "Toinette", "A sharp-tongued maid.", "I am Toinette."))
     return book
+
+
+class FakeQueue:
+    """The queue of the analysis, which only remembers what it was asked."""
+
+    def __init__(self, *queued: BookId) -> None:
+        self.queued = set(queued)
+        self.enqueued: list[BookId] = []
+        self.cancelled: list[BookId] = []
+
+    def is_queued(self, book_id: BookId) -> bool:
+        return book_id in self.queued
+
+    def enqueue(self, book_id: BookId) -> bool:
+        self.enqueued.append(book_id)
+        self.queued.add(book_id)
+        return True
+
+    def cancel(self, book_id: BookId) -> None:
+        self.cancelled.append(book_id)
+        self.queued.discard(book_id)

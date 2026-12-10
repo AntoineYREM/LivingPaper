@@ -9,14 +9,7 @@ from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from tests.samples import EXAMPLES, NOW, complete_book, new_book
-
-
-class Queue:
-    def __init__(self, *queued: BookId) -> None:
-        self.queued = set(queued)
-
-    def is_queued(self, book_id: BookId) -> bool:
-        return book_id in self.queued
+from tests.samples import FakeQueue as Queue
 
 
 def library(tmp_path: Path, queue: Queue | None = None, minutes_later: int = 0) -> Library:

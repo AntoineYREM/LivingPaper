@@ -3,12 +3,14 @@ page of a book is book.py. The list is also served alone (?handler=List), for th
 
 from typing import Any
 
-from fastapi import APIRouter, Request
-from starlette.responses import Response
+from fastapi import APIRouter, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import RedirectResponse, Response
 
+from livingpaper.domain.book import BookId
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.page_notice import forget_notice, read_notice
-from livingpaper.web.pages.common import is_handler, library_of, model_choices_of, presenter_of
+from livingpaper.web.page_notice import DELETED, forget_notice, read_notice, set_notice
+from livingpaper.web.pages.common import book_service_of, is_handler, library_of, model_choices_of, presenter_of
 from livingpaper.web.templating import templates_of
 
 router = APIRouter()
@@ -39,3 +41,19 @@ def _load(request: Request) -> dict[str, Any]:
         "holding_passages": set(),
         "analysis_off": not model_choices_of(request).analysis_enabled(),
     }
+
+
+@router.post("/")
+async def library_post(request: Request, handler: str | None = None) -> Response:
+    """Delete. Retry comes with the analysis (PAPER-122)."""
+    if not is_handler(handler, "Delete"):
+        raise HTTPException(status_code=400)
+    form = await request.form()
+    sent = form.get("id")
+    book_id = BookId.try_parse(sent if isinstance(sent, str) else None)
+    book = next((candidate for candidate in library_of(request).list().books if candidate.id == book_id), None)
+    if book is None or not await run_in_threadpool(book_service_of(request).delete, book.id):
+        raise HTTPException(status_code=404)
+    response = RedirectResponse("/", status_code=302)
+    set_notice(response, DELETED, book.title)
+    return response

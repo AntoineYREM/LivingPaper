@@ -1,5 +1,5 @@
-"""What the pages read of the books: the library, the examples, and whether an analysis was cut. The changes (add, delete,
-retry, copy an example) come with the tickets of the pages that make them."""
+"""What the pages read of the books: the library, the examples, and whether an analysis was cut. Adding and deleting a book is
+book_service.py."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -13,16 +13,34 @@ INTERRUPTED_AFTER = timedelta(minutes=10)
 
 
 class AnalysisQueue(Protocol):
+    """The books waiting to be analyzed, one at a time, by a background task."""
+
     def is_queued(self, book_id: BookId) -> bool:
         """True while the book waits for its turn or is being analyzed by this application."""
         ...
 
+    def enqueue(self, book_id: BookId) -> bool:
+        """Adds the book to the queue. False when it is already waiting or running."""
+        ...
+
+    def cancel(self, book_id: BookId) -> None:
+        """Takes the book out of the queue and, when it is being analyzed, stops that analysis and waits until it has stopped, so
+        nothing is written for a book that is about to be deleted."""
+        ...
+
 
 class NoAnalysisQueue:
-    """Until the analysis runs in this application, no book is ever in its queue."""
+    """Until the analysis runs in this application (PAPER-122), no book is ever in its queue: a book sent waits, and its page says
+    the analysis was interrupted, with Retry."""
 
     def is_queued(self, book_id: BookId) -> bool:
         return False
+
+    def enqueue(self, book_id: BookId) -> bool:
+        return False
+
+    def cancel(self, book_id: BookId) -> None:
+        return None
 
 
 class Library:
