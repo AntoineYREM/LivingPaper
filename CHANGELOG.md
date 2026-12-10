@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   written by one version opens in the other), and the renaming of the oldest book addresses.
   Third step (PAPER-119): the pages that read, the same HTML as before: My library, Examples, the page of a book with its
   progress, the error pages, the language switch and the design page in development.
+  Fourth step (PAPER-120): the settings, the same pages as before. Providers are connected and their models searched, kept
+  and chosen for each use; the calls go through LangChain, with the same rules (no redirect followed, time limits, no error
+  body shown). The keys are encrypted with a key of the Python version (`data/keys/settings.fernet.key`): a key saved by the
+  .NET version cannot be read by it and must be entered again on the settings page.
 
 ## [0.8.0] - 2026-11-29
 

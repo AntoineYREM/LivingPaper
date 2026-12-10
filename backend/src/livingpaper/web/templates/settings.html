@@ -1,0 +1,230 @@
+{#- The settings page (Settings.cshtml in .NET). The key of a provider is never written into this page. The names of providers and
+    models are only ever written as text. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("settings.title") }}{% endblock %}
+{% macro field_error(id) %}{% if id in errors %} aria-invalid="true" aria-describedby="{{ id }}-hint {{ id }}-error"{% else %} aria-describedby="{{ id }}-hint"{% endif %}{% endmacro %}
+{% macro error_line(id) %}
+{% if id in errors %}
+                    <p class="field__error" id="{{ id }}-error">{{ errors[id] }}</p>
+{% endif %}
+{% endmacro %}
+{% block content %}
+<h1>{{ t("settings.title") }}</h1>
+{% if page.summary %}
+{% with summary = page.summary %}{% include "partials/error_summary.html" %}{% endwith %}
+{% endif %}
+
+{% if page.file_problem is not none %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("settings.alert.error") }}</strong>
+    <p>{{ page.file_problem }}</p>
+</div>
+{% else %}
+{% if page.notice is not none %}
+<div class="alert alert--success" role="status">
+    <strong class="alert__title">{{ t("settings.alert.done") }}</strong>
+    <p>{{ page.notice }}</p>
+</div>
+{% endif %}
+
+{% if not connected %}
+<p class="lead">{{ t("settings.lead") }}</p>
+{% endif %}
+
+{% if connected %}
+<section aria-labelledby="roles">
+    <h2 id="roles">{{ t("settings.roles.title") }}</h2>
+    {% if passage_problem %}
+    <div class="alert alert--warning" role="status">
+        <strong class="alert__title">{{ t("settings.passages.title") }}</strong>
+        <p>{{ t("settings.passages.extensionMissing" if passage_problem == "ExtensionMissing" else "settings.passages.fileUnusable") }}</p>
+    </div>
+    {% endif %}
+    <ul class="roles">
+        {% for use in uses %}
+        {% set name = use_names[use] %}
+        {% set chosen_model = chosen(use) %}
+        {% set choices = candidates(use) %}
+        {% set kind = "embedding" if use == embedding else "chat" %}
+        <li class="role" data-use="{{ name }}">
+            <div class="role__line">
+                <h3 class="role__name" id="use-{{ name }}">{{ use_name(use) }}</h3>
+                <span class="role__leader" aria-hidden="true"></span>
+                <p class="role__model">
+                    {% if chosen_model %}
+                    <b>{{ chosen_model.display_name }}</b>
+                    <span>{{ t("settings.roles.through", name=chosen_model.name) }}</span>
+                    {% if chosen_model.key_unreadable %}
+                    <span class="role__off">{{ t("settings.roles.unreadable") }}</span>
+                    {% endif %}
+                    {% elif use == embedding %}
+                    <span>{{ t("settings.choose.none") }}</span>
+                    {% else %}
+                    <b class="role__off">{{ t("settings.roles.off") }}</b>
+                    {% endif %}
+                </p>
+            </div>
+            <p class="role__why">{{ t("settings.roles.why.analysis") if name == "analysis" else t("settings.roles.why.chat") if name == "chat" else t("settings.roles.why.embedding") }}</p>
+            <details class="picker"{% if page.open_use == use %} open="open"{% endif %}>
+                <summary class="button button--small button--quiet"><span class="picker__closed">{{ t("settings.roles.change" if chosen_model else "settings.roles.choose") }}</span><span class="picker__open">{{ t("settings.roles.close") }}</span><span class="visually-hidden">: {{ use_name(use) }}</span></summary>
+                <div class="picker__body">
+                    {% if not choices %}
+                    <p>{{ t("settings.roles.noCandidate") }}</p>
+                    {% endif %}
+                    <form method="post" action="/settings?handler=Select">
+                        {{ csrf_input() }}
+                        <input type="hidden" name="use" value="{{ name }}" />
+                        {% if choices %}
+                        <div class="field js-only">
+                            <label class="field__label" for="pick-{{ name }}">{{ t("settings.roles.search") }}</label>
+                            <input class="input" id="pick-{{ name }}" type="search" autocomplete="off" spellcheck="false" data-picker-search />
+                        </div>
+                        <ul class="picker__list">
+                            {% for item in choices %}
+                            <li data-option="{{ item.display_name }} {{ item.model }} {{ item.name }}">
+                                <button type="submit" class="option" name="model" value="{{ item.id }}"{% if chosen_model and item.id == chosen_model.id %} aria-current="true"{% endif %}><span>{{ item.display_name }}</span> <small>{{ item.name }}, {{ price(item) }}</small></button>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        <p class="picker__nothing" hidden>{{ t("settings.roles.noMatch") }}</p>
+                        {% endif %}
+                        {% if chosen_model %}
+                        <button type="submit" class="button button--small button--quiet" name="model" value="">{{ t("settings.roles.useNone") }}</button>
+                        {% endif %}
+                    </form>
+                    <p class="picker__more">{{ t("settings.roles.findMore") }}
+                        {% for account in accounts %}
+                        <a href="/settings/providers/{{ account.id }}?kind={{ kind }}">{{ account.name }}</a>
+                        {% endfor %}
+                    </p>
+                </div>
+            </details>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section aria-labelledby="providers">
+    <h2 id="providers">{{ t("settings.providers.title") }}</h2>
+    <ul class="providers">
+        {% for account in accounts %}
+        {% set kept = models_of(account.id) %}
+        {% set field = "key-" ~ account.id %}
+        <li class="provider">
+            <div class="provider__head">
+                <h3 class="provider__name">{{ account.name }}</h3>
+                <a class="button button--small button--quiet" href="/settings/providers/{{ account.id }}">{{ t("settings.providers.browse") }}<span class="visually-hidden">: {{ account.name }}</span></a>
+            </div>
+            <p class="provider__meta">{{ account.base_url }} · {{ t("settings.providers.keyUnreadable" if account.key_unreadable else "settings.providers.keySaved" if account.has_key else "settings.providers.keyNone") }}</p>
+            {% if account.key_unreadable %}
+            <div class="alert alert--warning">
+                <p>{{ t("settings.providers.replaceUnreadable") }}</p>
+            </div>
+            {% endif %}
+            {% if not kept %}
+            <p>{{ t("settings.providers.noModel") }}</p>
+            {% endif %}
+            <ul class="kept">
+                {% for item in kept %}
+                <li>
+                    <span>{{ item.display_name }}
+                        {% for use in uses_of(item.id) %}
+                        <span class="tag">{{ use_name(use) }}</span>
+                        {% endfor %}
+                    </span>
+                    <form method="post" action="/settings?handler=Drop">
+                        {{ csrf_input() }}
+                        <input type="hidden" name="model" value="{{ item.id }}" />
+                        <button type="submit" class="button button--small button--quiet">{{ t("settings.providers.remove") }}<span class="visually-hidden">: {{ item.display_name }}</span></button>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="provider__actions">
+                <details class="confirm"{% if page.key_form_of == account.id %} open="open"{% endif %}>
+                    <summary class="button button--small button--quiet">{{ t("settings.providers.replaceKey") }}<span class="visually-hidden">: {{ account.name }}</span></summary>
+                    <form class="form" method="post" action="/settings?handler=Key">
+                        {{ csrf_input() }}
+                        <input type="hidden" name="id" value="{{ account.id }}" />
+                        <div class="field">
+                            <label class="field__label" for="{{ field }}">{{ t("settings.providers.newKey") }}</label>
+                            <input class="input" id="{{ field }}" name="apiKey" type="password" autocomplete="new-password" spellcheck="false"{{ field_error(field) }} />
+                            <p class="field__hint" id="{{ field }}-hint">{{ t("settings.providers.newKeyHint") }}</p>
+                            {{- error_line(field) }}
+                        </div>
+                        <div class="form__actions">
+                            <button type="submit" class="button button--small button--quiet">{{ t("settings.providers.replaceConfirm") }}</button>
+                        </div>
+                    </form>
+                </details>
+                <details class="confirm">
+                    <summary class="button button--small button--danger">{{ t("settings.providers.delete") }}<span class="visually-hidden">: {{ account.name }}</span></summary>
+                    <form class="form" method="post" action="/settings?handler=Delete">
+                        {{ csrf_input() }}
+                        <input type="hidden" name="id" value="{{ account.id }}" />
+                        <p>{{ t("settings.delete.warning", name=account.name) }}</p>
+                        <div class="form__actions">
+                            <button type="submit" class="button button--small button--danger">{{ t("settings.delete.confirm") }}</button>
+                        </div>
+                    </form>
+                </details>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if page.adding is none %}
+<p class="provider-add"><a class="button" href="/settings?add=openrouter#add-provider">{{ t("settings.add.title") }}</a></p>
+{% else %}
+{% set adding = page.adding %}
+<section id="add-provider" aria-labelledby="add-title">
+    <h2 id="add-title"{% if not connected %} class="visually-hidden"{% endif %}>{{ t("settings.add.title") }}</h2>
+    <nav class="presets" aria-label="{{ t("settings.add.provider") }}">
+        <ul>
+            {% for preset in presets %}
+            <li><a href="/settings?add={{ preset.id }}#add-provider"{% if preset.id == adding.id %} aria-current="true"{% endif %}>{{ t("settings.add.custom") if preset.asks_name else preset.name }}</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+    <form class="form" method="post" action="/settings?handler=Connect">
+        {{ csrf_input() }}
+        <input type="hidden" name="preset" value="{{ adding.id }}" />
+        {% if adding.asks_name %}
+        <div class="field">
+            <label class="field__label" for="add-name">{{ t("settings.add.name") }}</label>
+            <input class="input" id="add-name" name="name" type="text"{% if page.typed_name is not none %} value="{{ page.typed_name }}"{% endif %} autocomplete="off"{{ field_error("add-name") }} />
+            <p class="field__hint" id="add-name-hint">{{ t("settings.add.nameHint") }}</p>
+            {{- error_line("add-name") }}
+        </div>
+        {% endif %}
+        {% if adding.asks_address %}
+        <div class="field">
+            <label class="field__label" for="add-url">{{ t("settings.add.baseUrl") }}</label>
+            <input class="input" id="add-url" name="baseUrl" type="text" inputmode="url"{% if page.typed_url is not none %} value="{{ page.typed_url }}"{% endif %} autocomplete="off" spellcheck="false"{{ field_error("add-url") }} />
+            <p class="field__hint" id="add-url-hint">{{ t("settings.add.baseUrlHint") }}</p>
+            {{- error_line("add-url") }}
+        </div>
+        {% endif %}
+        <div class="field">
+            <label class="field__label" for="add-key">{{ t("settings.add.apiKey" if adding.needs_key else "settings.add.apiKeyOptional") }}</label>
+            <input class="input" id="add-key" name="apiKey" type="password" autocomplete="new-password" spellcheck="false"{{ field_error("add-key") }} />
+            <p class="field__hint" id="add-key-hint">{{ t("settings.add.apiKeyHint" if adding.needs_key else "settings.add.apiKeyHintOptional") }}</p>
+            {{- error_line("add-key") }}
+        </div>
+        <div class="form__actions">
+            <button type="submit" class="button" aria-describedby="add-wait">{{ t("settings.add.connect") }}</button>
+            {% if connected %}
+            <a class="button button--quiet" href="/settings">{{ t("settings.add.cancel") }}</a>
+            {% endif %}
+        </div>
+        <p class="field__hint" id="add-wait">{{ t("settings.add.wait") }}</p>
+    </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+    <script src="{{ asset('js/settings.js') }}" defer></script>
+{% endblock %}

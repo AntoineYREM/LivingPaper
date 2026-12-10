@@ -8,10 +8,16 @@ readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12"
 dependencies = [
+    # Encrypts the API keys before they are written to data/settings.json (Fernet), in place of ASP.NET Data Protection.
+    "cryptography>=51.0.1",
     # The web framework: routes, forms, streamed responses (Starlette underneath).
     "fastapi>=0.166.0",
+    # The HTTP client of the calls to providers (the list of models); the one the OpenAI client uses too.
+    "httpx2>=2.18.1",
     # The templates of the pages (the Razor views copied into Jinja2).
     "jinja2>=3.1.6",
+    # The calls to the models (chat and embeddings) through the OpenAI-compatible API: ChatOpenAI and OpenAIEmbeddings.
+    "langchain-openai>=1.8.8",
     # The configuration read from environment variables (and from .env in development).
     "pydantic-settings>=2.16.4",
     # Reading the forms of the pages (FastAPI needs it for form fields and uploads).
@@ -29,7 +35,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",

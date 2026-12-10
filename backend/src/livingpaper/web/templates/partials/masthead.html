@@ -1,13 +1,15 @@
 {#- The running head: the name of the application, the links to the pages and the language switcher. The switcher is a form that
     works without JavaScript; each button carries its language's own name. #}
+{#- An error page is no page of the menu, whatever its address. #}
+{% set current = "" if is_error_page is defined else path %}
 <header class="masthead">
     <div class="page masthead__inner">
         <a class="masthead__brand" href="/">{{ t("app.name") }}</a>
         <nav aria-label="{{ t('nav.label') }}">
             <ul class="nav">
-                <li><a href="/"{% if path == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
-                <li><a href="/examples"{% if path == "/examples" or path.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
-                <li><a href="/settings"{% if path == "/settings" or path.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
+                <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
+                <li><a href="/examples"{% if current == "/examples" or current.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
+                <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
             </ul>
         </nav>
         {% if offered.can_switch %}

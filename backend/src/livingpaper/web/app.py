@@ -6,12 +6,18 @@ from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
+from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.library import Library, NoAnalysisQueue
-from livingpaper.application.model_choices import NoModelChosen
+from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.prompts import PromptFileError
+from livingpaper.application.settings_service import SettingsService
+from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
+from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
+from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
+from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
 from livingpaper.web.canonical import CanonicalAddressMiddleware
@@ -20,7 +26,8 @@ from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
-from livingpaper.web.pages import book, design, errors, examples, language, library
+from livingpaper.web.pages import book, design, errors, examples, language, library, provider
+from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
 from livingpaper.web.version import app_version
 
@@ -67,11 +74,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         books_directory, settings.data_directory / "uploads", [str(example.id) for example in example_catalog.list().books]
     ):
         logger.info("The address of a book changed from %s to %s.", old, new)
-    # The analysis comes with PAPER-122 (its queue) and the choice of models with PAPER-120.
+    # The analysis comes with PAPER-122 (its queue).
     app.state.library = Library(JsonBookRepository(books_directory), example_catalog, NoAnalysisQueue())
-    app.state.model_choices = NoModelChosen()
+    # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
+    repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
+    tester = LlmConnectionTester(LangChainChatModelFactory(), LangChainEmbeddingModelFactory(), app.state.prompts)
+    app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
+    app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
 
-    for page in (library, examples, book, language, design):
+    for page in (library, examples, book, language, design, settings_page, provider):
         app.include_router(page.router)
 
     app.add_exception_handler(HTTPException, errors.http_error)
