@@ -16,6 +16,12 @@ Version 0 is under construction. Commands below marked *(planned)* do not exist 
 project grows. Docs for humans: `README.md`, `docs/how-to-run.md`, `docs/how-to-test.md`, `docs/architecture.md` and the
 decision records in `docs/decisions/`.
 
+**Move to Python in progress** (epic PAPER-116, tickets PAPER-117 to 129): the server is being rewritten in `backend/`
+(FastAPI, Jinja2 templates with the same HTML/CSS/JS, Pydantic, LangChain, LangGraph for the analysis and the chat, pytest),
+step by step, with the same data format. The .NET code stays the version that runs until the Python one does everything the same,
+then it is removed (PAPER-128) and this file is rewritten. Until then the Python version reads the style sheets, scripts and
+translation files of `src/LivingPaper.Web` (`wwwroot`, `Resources`): change them there.
+
 ## V0 scope
 
 - Settings page: the user connects **providers** (any OpenAI-compatible API) and keeps **models** from them. A provider is
@@ -127,6 +133,12 @@ dotnet build                                  # build the solution
 dotnet test                                   # run all tests
 docker compose up --build                     # run the app in a container (http://localhost:8080)
 python3 .github/scripts/check-licenses.py     # check the licenses of the dependencies (after dotnet restore)
+
+# The Python version, from backend/
+uv sync                                       # install the dependencies
+uv run pytest                                 # run its tests
+uv run ruff check && uv run ruff format --check && uv run mypy   # style, layout, types
+uv run livingpaper                            # start it (http://127.0.0.1:8080)
 ```
 
 Configuration comes from environment variables. Copy `.env.example` to `.env` for local development; `.env` is

@@ -19,6 +19,20 @@ licenses (`.github/scripts/check-licenses.py`).
 The Docker image is built on the Microsoft .NET images (`mcr.microsoft.com/dotnet/aspnet`), which hold Debian packages under
 their own licenses.
 
+## The Python version (in progress, `backend/`)
+
+The server is being rewritten in Python (epic PAPER-116); it is not shipped yet. Its direct dependencies:
+
+| Component | License | Use |
+|---|---|---|
+| [FastAPI](https://github.com/fastapi/fastapi) and [Starlette](https://github.com/encode/starlette) | MIT, BSD-3-Clause | Web framework |
+| [Jinja2](https://github.com/pallets/jinja) and MarkupSafe | BSD-3-Clause | Templates of the pages |
+| [Pydantic](https://github.com/pydantic/pydantic) and [pydantic-settings](https://github.com/pydantic/pydantic-settings) | MIT | Validation, configuration from environment variables |
+| [python-multipart](https://github.com/Kludex/python-multipart) | Apache-2.0 | Reading forms |
+| [Uvicorn](https://github.com/encode/uvicorn) | BSD-3-Clause | Server |
+
+For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), httpx2 (BSD-3-Clause).
+
 ## For development and tests only (not shipped)
 
 | Component | License |

@@ -482,6 +482,12 @@ $RECYCLE.BIN/
 *.swp
 
 # --- LivingPaper ---
+# Python (backend/): the environment uv creates and the caches of the tools.
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
 # User data (books, settings with encrypted API keys, prompts): never committed.
 # Everything the application stores (prompts, books, settings, encryption keys). It lands in ./data next to where the
 # application runs, so it can also appear under src/LivingPaper.Web/ when started from there.
