@@ -70,8 +70,9 @@ ignored by git). Set `DATA_DIRECTORY` to put it elsewhere.
 
 ### The Python version (in progress)
 
-The server is being rewritten in Python in `backend/` (epic PAPER-116). It does not have its pages yet: use the .NET version
-above to use LivingPaper. To start what exists, you need [uv](https://docs.astral.sh/uv/):
+The server is being rewritten in Python in `backend/` (epic PAPER-116). For now it shows the pages that read (My library,
+Examples, the page of a book) from the same `data/` folder; adding, analyzing a book and the chat are still in the .NET version
+above, which is the one to use. To start what exists, you need [uv](https://docs.astral.sh/uv/):
 
 ```bash
 cd backend
@@ -80,7 +81,7 @@ ENVIRONMENT=development uv run livingpaper
 ```
 
 It listens on <http://127.0.0.1:8080> (`HOST` and `PORT` change it), reads the same variables as the .NET version (`DATA_DIRECTORY`,
-`LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too.
+`EXAMPLES_DIRECTORY`, `LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too.
 
 ## Configuration
 

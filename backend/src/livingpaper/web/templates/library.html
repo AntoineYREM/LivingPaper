@@ -1,0 +1,45 @@
+{#- My library: the books, set like the contents of a book. (Index.cshtml in .NET.) #}
+{% extends "layout.html" %}
+{% block title %}{{ t("library.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("library.title") }}</h1>
+<p class="lead">{{ t("home.tagline") }}</p>
+
+{#- What adds a book is at the top, in reach however long the list is. An empty library has its own invitation. #}
+{% if rows %}
+<p class="form__actions"><a class="button" href="/add">{{ t("library.add") }}</a> <a class="button button--quiet" href="/import">{{ t("library.import") }}</a></p>
+{% endif %}
+
+{% if notice is not none %}
+<div class="alert alert--success" role="status">
+    <strong class="alert__title">{{ t("books.alert.done") }}</strong>
+    <p>{{ notice }}</p>
+</div>
+{% endif %}
+
+{% if analysis_off %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("home.analysisOff.title") }}</strong>
+    <p>{{ t("home.analysisOff.body") }}</p>
+    <p><a href="/settings">{{ t("home.analysisOff.link") }}</a></p>
+</div>
+{% endif %}
+
+{% if unreadable %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ t.plural("books.unreadable", unreadable | length, names=unreadable | map(attribute="storage_name") | join(", ")) }}</p>
+</div>
+{% endif %}
+
+<section aria-labelledby="books">
+    {#- With nothing to list, the invitation speaks for itself: the heading is kept for screen readers only. #}
+    <h2 id="books"{% if has_examples %} class="visually-hidden"{% endif %}>{{ t("library.books") }}</h2>
+    <div id="book-list" data-refresh-url="/?handler=List">
+        {% include "partials/book_list.html" %}
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+    <script src="/js/books.js" defer></script>
+{% endblock %}

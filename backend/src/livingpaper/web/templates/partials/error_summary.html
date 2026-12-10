@@ -1,0 +1,11 @@
+{#- At the top of a page whose form was refused (PAPER-37). It takes the focus by itself, with no script, so it is on the screen
+    and read out first. Takes "summary": a title, the sentences of what is wrong, and the id of the first field to correct. #}
+<div class="alert alert--error" id="error-summary" role="alert" tabindex="-1" autofocus>
+    <strong class="alert__title">{{ summary.title }}</strong>
+    {% for message in summary.messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% if summary.field_id %}
+    <p><a href="#{{ summary.field_id }}">{{ t("form.error.goToField") }}</a></p>
+    {% endif %}
+</div>

@@ -1,0 +1,93 @@
+{#- The page of a book. (Books/Index.cshtml in .NET.) #}
+{% extends "layout.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ '/examples' if is_example else '/' }}">{{ t("nav.backToExamples") if is_example else t("nav.backToLibrary") }}</a></p>
+<h1>{{ book.title }}</h1>
+{% if is_done %}
+{% include "partials/spoilers.html" %}
+{% endif %}
+
+{% if notice is not none %}
+<div class="alert alert--success" role="status">
+    <strong class="alert__title">{{ t("books.alert.done") }}</strong>
+    <p>{{ notice }}</p>
+</div>
+{% endif %}
+
+{#- The characters come first: they are what the page is for (PAPER-100). What the book is about follows. #}
+{% if is_done %}
+{% if row.warning is not none %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("books.alert.attention") }}</strong>
+    <p>{{ row.warning }}</p>
+</div>
+{% endif %}
+
+{% if not chat_available %}
+{% include "partials/chat_off.html" %}
+{% endif %}
+
+<section aria-labelledby="cast">
+    <h2 id="cast" class="cast-title">{{ t("book.cast.title") }}</h2>
+    <ul class="cast">
+        {% for character in characters %}
+        <li class="cast__entry">
+            <h3 class="cast__name">{{ character.name }}</h3>
+            <p class="cast__note" lang="en">{{ character.short_description }}</p>
+            <div class="cast__actions">
+                {% if chat_available %}
+                <a class="button button--small button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat" aria-label="{{ t('chat.start', name=character.name) }}">{{ t("chat.cast") }}</a>
+                {% endif %}
+                <a class="cast__link" href="/books/{{ book.id }}/characters/{{ character.position }}" aria-label="{{ t('book.cast.profileLabel', name=character.name) }}">{{ t("book.cast.profile") }}</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+<hr class="ornament" />
+
+<section aria-labelledby="about">
+    <h2 id="about">{{ t("book.about.title") }}</h2>
+    {% if book.summary %}
+    <p class="lead" lang="en">{{ book.summary }}</p>
+    {% endif %}
+    <dl class="entry__facts">
+        {% for label, value in facts %}
+        <dt>{{ label }}</dt><dd>{{ value }}</dd>
+        {% endfor %}
+    </dl>
+    <p><a class="button button--small button--quiet" href="/books/{{ book.id }}/export" download>{{ t("books.export") }}</a></p>
+    <p class="field__hint">{{ t("books.export.hintPassages") if export_has_passages else t("books.export.hint") }}</p>
+    {% if export_has_passages %}
+    <p class="field__hint">{{ t("books.export.passages") }}</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if is_example %}
+<div class="alert" role="note">
+    <strong class="alert__title">{{ t("book.example.tag") }}</strong>
+    <p>{{ t("book.example.note") }}</p>
+    <form class="form" method="post" action="/examples?handler=Add">
+        <input type="hidden" name="id" value="{{ book.id }}" />
+        <div class="form__actions">
+            <button type="submit" class="button button--small button--quiet">{{ t("examples.add") }}</button>
+        </div>
+        {{ csrf_input() }}
+    </form>
+</div>
+{% endif %}
+
+{% if not is_done %}
+<section aria-labelledby="progress">
+    <div id="book-progress"{% if row.active %} data-refresh-url="/books/{{ book.id }}?handler=Progress"{% endif %}>
+        {% include "partials/book_progress.html" %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+    <script src="/js/book.js" defer></script>
+{% endblock %}
