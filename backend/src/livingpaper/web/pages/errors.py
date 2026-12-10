@@ -17,7 +17,7 @@ def error_page(request: Request, status_code: int, kind: str, reload_address: st
     done) or other (a refused request, or an error nobody foresaw)."""
     if request.method == "HEAD":
         return Response(status_code=status_code)
-    context = {"kind": kind, "reload_address": reload_address}
+    context = {"kind": kind, "reload_address": reload_address, "is_error_page": True}
     return templates_of(request).response(request, "error.html", context, status_code=status_code)
 
 

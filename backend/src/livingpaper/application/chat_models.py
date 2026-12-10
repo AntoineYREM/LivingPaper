@@ -1,0 +1,85 @@
+"""The ports through which the application talks to an AI: a chat model and an embedding model, reached through an OpenAI-compatible
+API. Faked in tests, which never call a real provider."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Protocol
+
+from livingpaper.domain.providers import LlmProvider
+
+
+class ChatFailureKind(StrEnum):
+    """Why a call to a model failed. The settings page uses it to tell the user what to fix, and the retry policy to know whether
+    trying again can help."""
+
+    # The provider could not be reached (DNS, connection refused or reset).
+    UNREACHABLE = "Unreachable"
+    # The provider did not answer, or stopped sending, within the time limit.
+    TIMED_OUT = "TimedOut"
+    # The provider answered with an HTTP error status (see status_code).
+    HTTP = "Http"
+    # The connection ended before the end of the reply: what arrived is only its start.
+    STREAM_CUT = "StreamCut"
+    # The provider answered, but not in the format of the API.
+    INVALID_RESPONSE = "InvalidResponse"
+    # The reply ended without any text.
+    EMPTY_REPLY = "EmptyReply"
+    # The reply went over a limit: reading stopped.
+    REPLY_TOO_LONG = "ReplyTooLong"
+    # The provider's content filter stopped the reply.
+    CONTENT_FILTERED = "ContentFiltered"
+
+
+class ChatProviderError(Exception):
+    """A call to a model failed. The message is in English and never holds the body of an HTTP error (it could echo secrets), the
+    address (it may carry credentials), the key, or any text of a book or a conversation."""
+
+    def __init__(self, kind: ChatFailureKind, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.status_code = status_code
+
+    @property
+    def is_transient(self) -> bool:
+        """Trying again can help: the provider is busy (429), failing (5xx) or slow (408, time limit), or the network dropped. A
+        refusal (400, 401, 403, 404...), an unreadable answer and a content filter would answer the same again."""
+        if self.kind in (
+            ChatFailureKind.UNREACHABLE,
+            ChatFailureKind.TIMED_OUT,
+            ChatFailureKind.STREAM_CUT,
+            ChatFailureKind.EMPTY_REPLY,
+        ):
+            return True
+        status = self.status_code
+        return self.kind == ChatFailureKind.HTTP and status is not None and (status in (408, 429) or status >= 500)
+
+
+@dataclass(frozen=True)
+class ChatMessage:
+    # "system", "user" or "assistant".
+    role: str
+    content: str
+
+
+class ChatModel(Protocol):
+    async def complete(self, messages: list[ChatMessage]) -> str:
+        """The whole reply. Raises ChatProviderError."""
+        ...
+
+
+class EmbeddingModel(Protocol):
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        """One vector for each text, in their order; all of the same size, finite and not all zeros. No text: no call. Raises
+        ChatProviderError."""
+        ...
+
+
+class ChatModelFactory(Protocol):
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ChatModel:
+        """The settings can change at any time, so a client is asked for when needed instead of kept. retry_passing_failures: False
+        where the answer must come at once (the connection test): a wrong address would make the user wait through the retries."""
+        ...
+
+
+class EmbeddingModelFactory(Protocol):
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> EmbeddingModel: ...

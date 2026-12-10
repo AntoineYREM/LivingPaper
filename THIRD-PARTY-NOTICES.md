@@ -30,8 +30,13 @@ The server is being rewritten in Python (epic PAPER-116); it is not shipped yet.
 | [Pydantic](https://github.com/pydantic/pydantic) and [pydantic-settings](https://github.com/pydantic/pydantic-settings) | MIT | Validation, configuration from environment variables |
 | [python-multipart](https://github.com/Kludex/python-multipart) | Apache-2.0 | Reading forms |
 | [Uvicorn](https://github.com/encode/uvicorn) | BSD-3-Clause | Server |
+| [cryptography](https://github.com/pyca/cryptography) | Apache-2.0 OR BSD-3-Clause | Encrypting the API keys (Fernet) |
+| [LangChain](https://github.com/langchain-ai/langchain) (`langchain-openai`, `langchain-core`, with `langsmith`) | MIT | Calls to the models |
+| [OpenAI Python library](https://github.com/openai/openai-python) | Apache-2.0 | The OpenAI-compatible API, under LangChain |
+| [tiktoken](https://github.com/openai/tiktoken) | MIT | Brought by `langchain-openai`; not used to cut texts |
+| [httpx2](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client of the calls to providers |
 
-For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), httpx2 (BSD-3-Clause).
+For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0).
 
 ## For development and tests only (not shipped)
 

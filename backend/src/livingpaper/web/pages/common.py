@@ -4,6 +4,7 @@ from fastapi import HTTPException, Request
 
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import ModelChoices
+from livingpaper.application.settings_service import SettingsService
 from livingpaper.domain.book import BookId
 from livingpaper.web.book_presenter import BookPresenter
 from livingpaper.web.localization.middleware import localizer_of
@@ -34,3 +35,8 @@ def parse_book_id(text: str | None) -> BookId:
 def is_handler(handler: str | None, name: str) -> bool:
     """?handler=List, as Razor Pages names the parts of a page served alone; the case does not matter."""
     return handler is not None and handler.lower() == name.lower()
+
+
+def llm_settings_of(request: Request) -> SettingsService:
+    settings: SettingsService = request.app.state.llm_settings
+    return settings

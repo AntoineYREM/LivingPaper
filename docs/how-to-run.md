@@ -81,7 +81,9 @@ ENVIRONMENT=development uv run livingpaper
 ```
 
 It listens on <http://127.0.0.1:8080> (`HOST` and `PORT` change it), reads the same variables as the .NET version (`DATA_DIRECTORY`,
-`EXAMPLES_DIRECTORY`, `LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too.
+`EXAMPLES_DIRECTORY`, `LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too. It uses the same data folder, but
+it encrypts the API keys with a key of its own (`keys/settings.fernet.key`): the providers saved by the .NET version show a key
+that cannot be read, until you replace it on the settings page. The .NET version cannot read the keys the Python one saves.
 
 ## Configuration
 
