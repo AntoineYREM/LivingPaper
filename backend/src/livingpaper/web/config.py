@@ -11,6 +11,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 # While the .NET code is in the repository, both versions share its style sheets, scripts and texts. They move next to the
 # Python code when the .NET code is removed (PAPER-128).
 DOTNET_WEB = REPOSITORY_ROOT / "src" / "LivingPaper.Web"
+DOTNET_PERSISTENCE = REPOSITORY_ROOT / "src" / "LivingPaper.Persistence"
 
 
 class Settings(BaseSettings):
@@ -25,6 +26,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "production"] = "production"
     static_directory: Path = DOTNET_WEB / "wwwroot"
     translations_directory: Path = DOTNET_WEB / "Resources"
+    # The prompts shipped with the application, copied to data/prompts.json at the first start.
+    default_prompts_file: Path = DOTNET_PERSISTENCE / "prompts.default.json"
 
 
 def load_settings() -> Settings:
