@@ -41,12 +41,20 @@ class FakeQueue:
         self.queued = set(queued)
         self.enqueued: list[BookId] = []
         self.cancelled: list[BookId] = []
+        self.indexing: list[BookId] = []
 
     def is_queued(self, book_id: BookId) -> bool:
         return book_id in self.queued
 
     def enqueue(self, book_id: BookId) -> bool:
         self.enqueued.append(book_id)
+        self.queued.add(book_id)
+        return True
+
+    def enqueue_indexing(self, book_id: BookId) -> bool:
+        if book_id in self.queued:
+            return False
+        self.indexing.append(book_id)
         self.queued.add(book_id)
         return True
 

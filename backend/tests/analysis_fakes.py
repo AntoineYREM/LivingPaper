@@ -4,16 +4,26 @@ asked for), books and texts in memory, and a language model that plays the provi
 import asyncio
 import inspect
 import json
-from collections.abc import Awaitable, Callable, Mapping
+from array import array
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from livingpaper.application.books import BookListing
 from livingpaper.application.chat_models import ChatMessage, UsageMeter
+from livingpaper.application.passages import (
+    BookKey,
+    FoundPassage,
+    PassageIndexProblem,
+    PassageIndexState,
+    PassageIndexUnusableError,
+    StoredPassage,
+)
 from livingpaper.domain.book import Book, BookId
 from livingpaper.domain.providers import LlmProvider
 
 PROVIDER = LlmProvider("p1", "OpenAI", "https://api.openai.com/v1", "sk-secret-key-123", "gpt-5-nano")
+EMBEDDING = LlmProvider("p2", "Ollama", "http://localhost:11434/v1", "", "bge-m3")
 PART_STEPS = ("analysis.readPart", "analysis.readPartSimple")
 
 
@@ -64,11 +74,15 @@ class MemoryTexts:
 
 
 class ChosenModel:
-    def __init__(self, provider: LlmProvider | None = PROVIDER) -> None:
+    def __init__(self, provider: LlmProvider | None = PROVIDER, embedding: LlmProvider | None = None) -> None:
         self.provider = provider
+        self.embedding = embedding
 
     def analysis_provider(self) -> LlmProvider | None:
         return self.provider
+
+    def embedding_provider(self) -> LlmProvider | None:
+        return self.embedding
 
 
 class ManualClock:
@@ -183,3 +197,92 @@ class ScriptedModels:
             return await reply if inspect.isawaitable(reply) else reply
         finally:
             self.running -= 1
+
+
+class MemoryPassageIndex:
+    """The index of the passages in memory, with what SqlitePassageIndex checks. problem: what check() reports, and then every
+    other call fails as the real index would."""
+
+    def __init__(self) -> None:
+        self.passages: dict[BookKey, list[StoredPassage]] = {}
+        self.vectors: dict[BookKey, list[list[float]]] = {}
+        self.models: dict[BookKey, tuple[str, bool]] = {}
+        self.problem: PassageIndexProblem | None = None
+
+    def check(self) -> PassageIndexProblem | None:
+        return self.problem
+
+    def _usable(self) -> None:
+        if self.problem is not None:
+            raise PassageIndexUnusableError("unusable")
+
+    def save_passages(self, book: BookKey, passages: Sequence[StoredPassage]) -> None:
+        self._usable()
+        self.delete(book)
+        if passages:
+            self.passages[book] = list(passages)
+
+    def save_vectors(self, book: BookKey, embedding_model: str, vectors: Sequence[Sequence[float]], checked: bool = True) -> None:
+        self._usable()
+        if len(vectors) != len(self.passages.get(book, [])) or len({len(vector) for vector in vectors}) != 1:
+            raise ValueError("There must be one vector for each passage, all of the same size.")
+        self.vectors[book] = [list(vector) for vector in vectors]
+        self.models[book] = (embedding_model, not checked)
+
+    def mark_checked(self, book: BookKey) -> None:
+        self._usable()
+        if book in self.models:
+            self.models[book] = (self.models[book][0], False)
+
+    def get_vectors(self, book: BookKey) -> list[array]:  # type: ignore[type-arg]
+        self._usable()
+        return [array("f", vector) for vector in self.vectors.get(book, [])]
+
+    def get_state(self, book: BookKey) -> PassageIndexState | None:
+        self._usable()
+        if book not in self.passages:
+            return None
+        model, unchecked = self.models.get(book, (None, False))
+        size = len(self.vectors[book][0]) if book in self.vectors else 0
+        return PassageIndexState(len(self.passages[book]), model, size, unchecked)
+
+    def get_passages(self, book: BookKey) -> list[StoredPassage]:
+        self._usable()
+        return list(self.passages.get(book, []))
+
+    def search(self, book: BookKey, query: Sequence[float], count: int) -> list[FoundPassage]:
+        self._usable()
+        return [FoundPassage(passage, 0.0) for passage in self.passages.get(book, [])[:count]]
+
+    def delete(self, book: BookKey) -> None:
+        self._usable()
+        self.passages.pop(book, None)
+        self.vectors.pop(book, None)
+        self.models.pop(book, None)
+
+
+def vector_of(text: str) -> list[float]:
+    """A vector that depends on the text, as a model gives."""
+    return [float(len(text) % 7 + 1), 1.0, float(text.count("P") + 1)]
+
+
+class FakeEmbeddings:
+    """Plays a model for vectorization: one vector per text (vector_of), 10 tokens a call. failure: raised by every call from the
+    one numbered fail_from (from 1). turned: the vectors point elsewhere, as another model's would."""
+
+    def __init__(self) -> None:
+        self.calls: list[list[str]] = []
+        self.failure: Exception | None = None
+        self.fail_from = 1
+        self.turned = False
+
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> "FakeEmbeddings":
+        return self
+
+    async def embed(self, texts: list[str], usage: UsageMeter | None = None) -> list[list[float]]:
+        self.calls.append(list(texts))
+        if self.failure is not None and len(self.calls) >= self.fail_from:
+            raise self.failure
+        if usage is not None:
+            usage.add(10, 0, 0)
+        return [[-value for value in vector_of(text)] if self.turned else vector_of(text) for text in texts]

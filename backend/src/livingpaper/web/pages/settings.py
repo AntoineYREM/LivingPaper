@@ -57,7 +57,7 @@ def _chosen_id(view: SettingsView, use: ModelUse) -> str | None:
     return {ModelUse.ANALYSIS: view.analysis_model_id, ModelUse.CHAT: view.chat_model_id}.get(use, view.embedding_model_id)
 
 
-def _context(page: _Page, t: Localizer) -> dict[str, Any]:
+def _context(page: _Page, t: Localizer, passage_problem: str | None) -> dict[str, Any]:
     view = page.view
 
     def chosen(use: ModelUse) -> ModelSummary | None:
@@ -84,8 +84,8 @@ def _context(page: _Page, t: Localizer) -> dict[str, Any]:
         "embedding": ModelUse.EMBEDDING,
         "presets": PRESETS,
         "errors": page.field_errors or {},
-        # The passages of the books come with PAPER-123: until then nothing can prevent keeping them.
-        "passage_problem": None,
+        # Why the passages of the books cannot be kept here (the extension or the file), as .NET says it.
+        "passage_problem": passage_problem,
         "chosen": chosen,
         "candidates": candidates,
         "models_of": models_of,
@@ -97,7 +97,9 @@ def _context(page: _Page, t: Localizer) -> dict[str, Any]:
 
 def _render(request: Request, page: _Page, status_code: int = 200) -> Response:
     t = localizer_of(request)
-    return templates_of(request).response(request, "settings.html", _context(page, t), status_code=status_code)
+    problem = request.app.state.passages.check()
+    context = _context(page, t, None if problem is None else str(problem))
+    return templates_of(request).response(request, "settings.html", context, status_code=status_code)
 
 
 async def _guard(request: Request, handler: Callable[[SettingsService, Localizer], Awaitable[Response]]) -> Response:

@@ -80,6 +80,18 @@
 </div>
 {% endif %}
 
+{% if is_done and passages %}
+<hr class="ornament" />
+
+<section aria-labelledby="passages">
+    <h2 id="passages">{{ t("book.passages.title") }}</h2>
+    {#- The same box and script as the progress of an analysis: a done book has only this one. #}
+    <div id="book-progress"{% if passages.active %} data-refresh-url="/books/{{ book.id }}?handler=Passages"{% endif %}>
+        {% include "partials/book_passages.html" %}
+    </div>
+</section>
+{% endif %}
+
 {% if not is_done %}
 <section aria-labelledby="progress">
     <div id="book-progress"{% if row.active %} data-refresh-url="/books/{{ book.id }}?handler=Progress"{% endif %}>

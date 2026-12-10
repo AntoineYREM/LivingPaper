@@ -132,6 +132,14 @@ def test_vectors_that_cannot_be_used_are_an_invalid_response(answer: httpx2.Resp
     assert raised.value.kind == ChatFailureKind.INVALID_RESPONSE
 
 
+def test_the_tokens_of_an_embedding_call_are_added_to_the_meter_as_input() -> None:
+    meter = UsageMeter()
+    with served(lambda request: vectors([0.1, 0.2])):  # type: ignore[attr-defined]
+        asyncio.run(LangChainEmbeddingModel(PROVIDER).embed(["one"], meter))
+
+    assert (meter.input_tokens, meter.cached_input_tokens, meter.output_tokens) == (2, 0, 0)
+
+
 def test_the_tokens_reported_by_the_provider_are_added_to_the_meter() -> None:
     def handle(request: httpx2.Request) -> httpx2.Response:
         reply = completion("pong")

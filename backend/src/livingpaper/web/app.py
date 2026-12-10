@@ -14,12 +14,15 @@ from starlette.exceptions import HTTPException
 
 from livingpaper.application.analysis_options import read_analysis_options
 from livingpaper.application.book_analyzer import BookAnalyzer
+from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import BookService
+from livingpaper.application.chat_models import EmbeddingModel
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
+from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
 from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
@@ -31,6 +34,8 @@ from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
+from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
+from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
 from livingpaper.web.analysis_worker import AnalysisWorker
 from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
 from livingpaper.web.canonical import CanonicalAddressMiddleware
@@ -95,24 +100,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The books are analyzed in the background, one at a time; the worker starts with the application (_run_analyses).
     queue = AnalysisWorker()
     app.state.analysis_worker = queue
-    app.state.library = Library(books, example_catalog, queue)
+    # The passages of the books and their vectors (data/rag.db, made at the first save only).
+    passages = SqlitePassageIndex(settings.data_directory / PASSAGES_FILE_NAME)
+    app.state.passages = passages
+    app.state.library = Library(books, example_catalog, queue, passages=passages)
     texts = FileBookTextStore(settings.data_directory / "uploads")
     steps = SqliteAnalysisSteps(settings.data_directory)
-    app.state.book_service = BookService(books, texts, FileBookTextExtractor(), example_catalog, queue, steps)
+    indexer = BookIndexer(passages, _ChosenEmbeddingModel(app), _EmbeddingModels(app))
+    app.state.book_service = BookService(
+        books, texts, FileBookTextExtractor(), example_catalog, queue, steps, passages=passages, indexer=indexer
+    )
     # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
     repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
     chat_models = LangChainChatModelFactory()
-    tester = LlmConnectionTester(chat_models, LangChainEmbeddingModelFactory(), app.state.prompts)
+    embedding_models = LangChainEmbeddingModelFactory()
+    tester = LlmConnectionTester(chat_models, embedding_models, app.state.prompts)
     app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
     app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
 
     def analyzer(checkpointer: BaseCheckpointSaver[Any]) -> BookAnalyzer:
         return BookAnalyzer(
-            books, texts, app.state.llm_settings, app.state.chat_models, app.state.prompts, checkpointer, analysis_options
+            books,
+            texts,
+            app.state.llm_settings,
+            app.state.chat_models,
+            app.state.prompts,
+            checkpointer,
+            analysis_options,
+            passages=passages,
+            indexer=indexer,
         )
 
-    # Replaced in the tests by a fake model, which never calls a real provider.
+    # Replaced in the tests by fake models, which never call a real provider.
     app.state.chat_models = chat_models
+    app.state.embedding_models = embedding_models
     app.state.make_analyzer = analyzer
 
     for page in (library, add, examples, book, language, design, settings_page, provider):
@@ -141,13 +162,34 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
     async with open_checkpointer(settings.data_directory) as checkpointer:
         analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
         worker: AnalysisWorker = app.state.analysis_worker
-        serving = asyncio.create_task(worker.run(analyzer.analyze, app.state.book_service.recover))
+        service: BookService = app.state.book_service
+        serving = asyncio.create_task(worker.run(analyzer.analyze, service.recover, service.index))
         try:
             yield
         finally:
             serving.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await serving
+
+
+class _ChosenEmbeddingModel:
+    """The model chosen for vectorization, read from the settings of the application when asked (the tests replace them)."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def embedding_provider(self) -> LlmProvider | None:
+        provider: LlmProvider | None = self.app.state.llm_settings.embedding_provider()
+        return provider
+
+
+class _EmbeddingModels:
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> EmbeddingModel:
+        model: EmbeddingModel = self.app.state.embedding_models.create(provider, retry_passing_failures)
+        return model
 
 
 def _load_examples(catalog: JsonExampleCatalog) -> None:

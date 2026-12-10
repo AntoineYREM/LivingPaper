@@ -224,3 +224,30 @@ def test_a_page_not_found_under_the_settings_marks_no_page_of_the_menu(make_app:
     page = TestClient(make_app()).get("/settings/providers/abc").text
 
     assert 'aria-current="page"' not in page
+
+
+def test_the_page_says_when_the_passages_of_books_cannot_be_kept(make_app: AppFactory, tmp_path: Path) -> None:
+    page = site(make_app)
+    page.connect()
+    assert "Passages of books cannot be used" not in page.client.get("/settings").text
+
+    rag = page.app.state.passages.path
+    rag.parent.mkdir(parents=True, exist_ok=True)
+    rag.write_bytes(b"not a database at all" * 100)
+
+    assert "The file rag.db of the data folder cannot be used" in page.client.get("/settings").text
+    assert rag.read_bytes() == b"not a database at all" * 100
+
+
+def test_the_add_page_says_the_text_is_kept_in_passages_once_a_model_vectorizes(make_app: AppFactory) -> None:
+    web = site(make_app)
+    address = f"/settings/providers/{web.connect()}"
+    assert "cut into passages" not in web.client.get("/add").text
+
+    web.post(f"{address}?handler=Keep", model="baai/bge-m3")
+    assert "cut into passages" in web.client.get("/add").text
+
+    rag = web.app.state.passages.path
+    rag.parent.mkdir(parents=True, exist_ok=True)
+    rag.write_bytes(b"not a database at all" * 100)
+    assert "cut into passages" not in web.client.get("/add").text

@@ -41,7 +41,7 @@ The server is being rewritten in Python (epic PAPER-116); it is not shipped yet.
 | [aiosqlite](https://github.com/omnilib/aiosqlite) | MIT | SQLite on the event loop, under the checkpointer |
 | [ormsgpack](https://github.com/aviramha/ormsgpack) | Apache-2.0 or MIT | Brought by LangGraph: the format of the steps kept |
 | [meteorjson](https://pypi.org/project/meteorjson/) | Apache-2.0, MIT or MPL-2.0 | Brought by LangGraph; not used directly |
-| [sqlite-vec](https://github.com/asg017/sqlite-vec) | MIT or Apache-2.0 | Brought by the SQLite checkpointer; the passages of books will use it (PAPER-123) |
+| [sqlite-vec](https://github.com/asg017/sqlite-vec) | MIT or Apache-2.0 | SQLite extension that compares vectors: the passages of books in `data/rag.db` |
 
 For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), types-defusedxml (Apache-2.0).
 

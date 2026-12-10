@@ -43,7 +43,7 @@ class Model:
             raise self.error
         return "pong"
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str], usage: UsageMeter | None = None) -> list[list[float]]:
         await asyncio.sleep(self.delay)
         if self.error:
             raise self.error

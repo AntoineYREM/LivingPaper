@@ -14,16 +14,28 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from livingpaper.application.analysis_options import AnalysisFailure, AnalysisOptions
 from livingpaper.application.book_analyzer import BookAnalyzer
+from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.chat_models import ChatFailureKind, ChatProviderError
+from livingpaper.application.passages import (
+    BookKey,
+    BookShelf,
+    IndexFailure,
+    PassageIndexProblem,
+    PassageScene,
+    StoredPassage,
+)
 from livingpaper.application.prompts import PromptFileError, PromptKeys
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.limits import CharacterLimits
 from tests.analysis_fakes import (
+    EMBEDDING,
     ChosenModel,
+    FakeEmbeddings,
     KeyedPrompts,
     ManualClock,
     MemoryBooks,
+    MemoryPassageIndex,
     MemoryTexts,
     ModelCall,
     ScriptedModels,
@@ -803,3 +815,101 @@ def test_once_the_story_and_the_summary_are_written_the_book_says_so_until_the_a
     assert while_telling == [False, False]
     assert while_the_last_profile == [True]
     assert book.story_written is False  # Only said while the analysis runs.
+
+
+# ---- The passages (docs/specs/rag.md, sections 5 and 6) ----
+
+
+class PassageBench(Bench):
+    """An analysis with a model chosen for vectorization."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.settings = ChosenModel(embedding=EMBEDDING)
+        self.index = MemoryPassageIndex()
+        self.embeddings = FakeEmbeddings()
+
+    def analyzer(self) -> BookAnalyzer:
+        indexer = BookIndexer(self.index, self.settings, self.embeddings)
+        return BookAnalyzer(
+            self.books,
+            self.texts,
+            self.settings,
+            self.model,
+            self.prompts,
+            self.checkpointer,
+            self.options,
+            self.clock,
+            passages=self.index,
+            indexer=indexer,
+        )
+
+
+def key_of(book: Book) -> BookKey:
+    return BookKey(BookShelf.LIBRARY, str(book.id))
+
+
+def scenes_covering(user: str) -> str:
+    """A part answered with one scene over all its passages, as a good model does."""
+    numbers = [int(number) for number in re.findall(r"\[P(\d+)\]", user)]
+    item = {"summary": "A scene happens.", "present": ["Argan"], "firstPassage": numbers[0], "lastPassage": numbers[-1]}
+    return '{"characters":[' + note("Argan") + "," + note("Toinette") + '],"scenes":[' + json.dumps(item) + "]}"
+
+
+def test_with_a_model_for_vectorization_the_parts_are_read_passage_by_passage_and_the_passages_are_kept_and_indexed() -> None:
+    bench = PassageBench()
+    bench.model.handler = lambda call, number: scenes_covering(call.user) if call.is_part else default_reply(call, number)
+    book = bench.waiting_book()
+
+    assert bench.run(book) is None
+
+    parts = [call for call in bench.model.calls if call.is_part]
+    assert [call.user for call in parts] == ["[P1] Page one text.", "[P2] Page two text.", "[P3] Page three text."]
+    assert all("passageRanges=[analysis.passageRanges]" in call.system for call in parts)
+    kept = bench.index.get_passages(key_of(book))
+    assert [(passage.number, passage.text) for passage in kept] == [
+        (1, "Page one text."),
+        (2, "Page one text. Page two text."),  # Each passage starts again with the last sentence of the one before.
+        (3, "Page two text. Page three text."),
+    ]
+    assert all(passage.scenes == (PassageScene("A scene happens.", ("Argan",)),) for passage in kept)
+    state = bench.index.get_state(key_of(book))
+    assert state is not None and state.embedding_model == "bge-m3"
+    stored = bench.books.books[book.id]
+    assert stored.status == BookStatus.DONE and stored.embedding_tokens == 10
+    assert (stored.index_done, stored.index_total, stored.index_error_code) == (0, 0, None)
+
+
+def test_without_a_model_for_vectorization_no_passage_is_kept_and_those_left_are_removed() -> None:
+    bench = PassageBench()
+    bench.settings.embedding = None
+    book = bench.waiting_book()
+    bench.index.save_passages(key_of(book), [StoredPassage(1, "Left by an earlier analysis.", ())])
+
+    assert bench.run(book) is None
+
+    assert all(not call.user.startswith("[P") for call in bench.model.calls)
+    assert all("[analysis.passageRanges]" not in call.system for call in bench.model.calls)
+    assert bench.index.get_state(key_of(book)) is None and bench.embeddings.calls == []
+
+
+def test_an_indexing_that_fails_does_not_fail_the_analysis() -> None:
+    bench = PassageBench()
+    bench.embeddings.failure = ChatProviderError(ChatFailureKind.HTTP, "no", 401)
+    book = bench.waiting_book()
+
+    assert bench.run(book) is None
+
+    stored = bench.books.books[book.id]
+    assert stored.status == BookStatus.DONE and stored.index_error_code == str(IndexFailure.KEY_REFUSED)
+    assert bench.index.get_state(key_of(book)) is not None  # The passages stay, to be indexed again.
+
+
+def test_an_index_that_cannot_be_used_is_written_on_the_book() -> None:
+    bench = PassageBench()
+    book = bench.waiting_book()
+    bench.index.problem = PassageIndexProblem.FILE_UNUSABLE
+
+    assert bench.run(book) is None
+    assert bench.books.books[book.id].index_error_code is None  # Off: the parts were read without passages.
+    assert bench.embeddings.calls == []

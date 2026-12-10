@@ -1,19 +1,31 @@
 """Adding and deleting a book, retrying its analysis and finding again what a restart cut (the .NET BookServiceTests), with a fake
 reader and the real JSON storage."""
 
+import asyncio
 import threading
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
+from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import MAX_BOOK_BYTES, UNTITLED_BOOK, BookService
 from livingpaper.application.book_text import BookReadError, BookRejection, BookText
+from livingpaper.application.chat_models import ChatFailureKind, ChatProviderError
+from livingpaper.application.passages import (
+    BookKey,
+    BookShelf,
+    IndexFailure,
+    PassageIndexProblem,
+    PassagesState,
+    StoredPassage,
+)
 from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.limits import BookLimits
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
+from tests.analysis_fakes import EMBEDDING, ChosenModel, FakeEmbeddings, MemoryPassageIndex
 from tests.samples import EXAMPLES, NOW, FakeQueue
 
 FILE = b"%PDF- a book"
@@ -43,8 +55,16 @@ class Steps:
 
 
 def service(
-    tmp_path: Path, reader: Reader | None = None, queue: FakeQueue | None = None, steps: Steps | None = None
+    tmp_path: Path,
+    reader: Reader | None = None,
+    queue: FakeQueue | None = None,
+    steps: Steps | None = None,
+    passages: MemoryPassageIndex | None = None,
+    embeddings: FakeEmbeddings | None = None,
 ) -> BookService:
+    indexer = None
+    if passages is not None:
+        indexer = BookIndexer(passages, ChosenModel(embedding=EMBEDDING), embeddings or FakeEmbeddings())
     return BookService(
         JsonBookRepository(tmp_path / "books"),
         FileBookTextStore(tmp_path / "uploads"),
@@ -53,6 +73,8 @@ def service(
         queue or FakeQueue(),
         steps,
         clock=lambda: NOW,
+        passages=passages,
+        indexer=indexer,
     )
 
 
@@ -280,3 +302,76 @@ def test_at_start_a_running_book_is_interrupted_and_the_waiting_ones_are_queued_
     assert queue.enqueued == [older.id, newer.id]
     kept = books.books.get(done.id)
     assert kept is not None and kept.status == BookStatus.DONE
+
+
+# ---- The passages ----
+
+PASSAGES = [StoredPassage(number, f"Passage {number}.", ()) for number in range(1, 4)]
+
+
+def done_with_passages(books: BookService, passages: MemoryPassageIndex) -> Book:
+    book = stored(books, BookStatus.DONE, text=None)
+    passages.save_passages(BookKey(BookShelf.LIBRARY, str(book.id)), PASSAGES)
+    return book
+
+
+def test_deleting_a_book_removes_its_passages_even_when_the_index_cannot_be_used(tmp_path: Path) -> None:
+    passages = MemoryPassageIndex()
+    books = service(tmp_path, passages=passages)
+    kept, other = done_with_passages(books, passages), done_with_passages(books, passages)
+
+    assert books.delete(kept.id)
+    assert passages.get_state(BookKey(BookShelf.LIBRARY, str(kept.id))) is None
+    passages.problem = PassageIndexProblem.FILE_UNUSABLE
+    assert books.delete(other.id) and books.books.get(other.id) is None
+
+
+def test_a_book_whose_passages_are_not_indexed_is_queued_for_indexing_with_their_count(tmp_path: Path) -> None:
+    queue = FakeQueue()
+    passages = MemoryPassageIndex()
+    books = service(tmp_path, queue=queue, passages=passages)
+    book = done_with_passages(books, passages)
+    book.index_error_code = str(IndexFailure.KEY_REFUSED)
+    books.books.save(book)
+
+    assert books.reindex(book.id)
+
+    saved = books.books.get(book.id)
+    assert saved is not None and (saved.index_done, saved.index_total, saved.index_error_code) == (0, 3, None)
+    assert queue.indexing == [book.id]
+    view = books.describe_passages(saved)
+    assert view is not None and view.state == PassagesState.INDEXING
+    assert not books.reindex(book.id)  # Already in the queue.
+
+
+def test_indexed_passages_missing_ones_or_an_unfinished_book_are_not_indexed_again(tmp_path: Path) -> None:
+    queue = FakeQueue()
+    passages = MemoryPassageIndex()
+    books = service(tmp_path, queue=queue, passages=passages)
+    indexed = done_with_passages(books, passages)
+    passages.save_vectors(BookKey(BookShelf.LIBRARY, str(indexed.id)), "bge-m3", [[1.0], [2.0], [3.0]])
+    without = stored(books, BookStatus.DONE)
+    running = stored(books, BookStatus.RUNNING)
+
+    assert not any(books.reindex(book.id) for book in (indexed, without, running))
+    assert not books.reindex(BookId.new()) and queue.indexing == []
+    assert books.describe_passages(running) is None
+
+
+def test_the_worker_indexes_a_book_and_writes_where_it_is_on_the_book(tmp_path: Path) -> None:
+    passages = MemoryPassageIndex()
+    embeddings = FakeEmbeddings()
+    books = service(tmp_path, passages=passages, embeddings=embeddings)
+    book = done_with_passages(books, passages)
+
+    asyncio.run(books.index(book.id))
+
+    saved = books.books.get(book.id)
+    assert saved is not None and saved.status == BookStatus.DONE and saved.embedding_tokens == 10
+    view = books.describe_passages(saved)
+    assert view is not None and view.state == PassagesState.INDEXED
+    embeddings.failure = ChatProviderError(ChatFailureKind.UNREACHABLE, "down")
+    passages.save_passages(BookKey(BookShelf.LIBRARY, str(book.id)), PASSAGES)
+    asyncio.run(books.index(book.id))
+    failed = books.books.get(book.id)
+    assert failed is not None and failed.index_error_code == str(IndexFailure.MODEL_UNREACHABLE)

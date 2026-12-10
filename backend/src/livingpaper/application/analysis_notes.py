@@ -34,7 +34,7 @@ class CharacterNote:
 @dataclass(frozen=True)
 class SceneNote:
     """A moment of the story noted in one part: what happens, and who is there. first_passage and last_passage: the passages of the
-    book it covers, both or neither (the passages come with PAPER-123)."""
+    book it covers, both or neither."""
 
     summary: str
     present: list[str]

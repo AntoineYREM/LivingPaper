@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import RedirectResponse, Response
 
+from livingpaper.application.books import BookLookup
 from livingpaper.domain.book import BookId
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.page_notice import DELETED, RETRIED, forget_notice, read_notice, set_notice
@@ -37,8 +38,8 @@ def _load(request: Request) -> dict[str, Any]:
         "rows": rows,
         "unreadable": listing.unreadable,
         "has_examples": not rows and bool(library.list_examples().books),
-        # The books whose export holds pieces of their text (with the passages, PAPER-123).
-        "holding_passages": set(),
+        # The books whose export holds pieces of their text: their passages.
+        "holding_passages": {book.id for book in listing.books if library.holds_passages(BookLookup(book, is_example=False))},
         "analysis_off": not model_choices_of(request).analysis_enabled(),
     }
 

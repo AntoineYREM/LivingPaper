@@ -78,7 +78,6 @@ def _render(request: Request, file_error: str | None = None, typed_title: str | 
         "replace": replace,
         "analysis_off": True,
         "analysis_model": None,
-        # The model for vectorization is told once the passages of books can be kept (PAPER-123).
         "vectorization_model": None,
         "analysis_around": t("books.add.before.analysis").split("{model}", 1),
     }
@@ -90,6 +89,13 @@ def _render(request: Request, file_error: str | None = None, typed_title: str | 
     if view is not None and view.is_analysis_enabled:
         context["analysis_off"] = False
         context["analysis_model"] = next(_named(model) for model in view.models if model.id == view.analysis_model_id)
+    if view is not None:
+        # The passages are kept when a model for vectorization is chosen and its key can be read, and the index can be used.
+        vectorization = next(
+            (model for model in view.models if model.id == view.embedding_model_id and not model.key_unreadable), None
+        )
+        if vectorization is not None and request.app.state.passages.check() is None:
+            context["vectorization_model"] = _named(vectorization)
     return templates_of(request).response(request, "add.html", context)
 
 

@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from livingpaper.application.books import BookListing, BookLookup, BookRepository, ExampleCatalog
+from livingpaper.application.passages import BookKey, BookShelf, PassageIndex, PassageIndexUnusableError
 from livingpaper.domain.book import Book, BookId, BookStatus
 
 # A running analysis that has not moved for this long is stuck: it can be retried.
@@ -21,6 +22,10 @@ class AnalysisQueue(Protocol):
 
     def enqueue(self, book_id: BookId) -> bool:
         """Adds the book to the queue. False when it is already waiting or running."""
+        ...
+
+    def enqueue_indexing(self, book_id: BookId) -> bool:
+        """Adds the indexing of the passages of a book already analyzed. False when the book is already waiting or running."""
         ...
 
     def cancel(self, book_id: BookId) -> None:
@@ -55,11 +60,13 @@ class Library:
         examples: ExampleCatalog,
         queue: AnalysisQueue,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        passages: PassageIndex | None = None,
     ) -> None:
         self.books = books
         self.examples = examples
         self.queue = queue
         self.clock = clock
+        self.passages = passages
 
     def list(self) -> BookListing:
         return self.books.list()
@@ -77,10 +84,20 @@ class Library:
 
     def holds_passages(self, found: BookLookup) -> bool:
         """Whether the export of a book holds pieces of its text: its page then warns about it. An example holds the passages it is
-        shipped with; a book of the library, those of data/rag.db (PAPER-123)."""
+        shipped with; a book of the library, those of data/rag.db."""
         if found.book.status != BookStatus.DONE:
             return False
-        return found.is_example and self.examples.count_passages(found.book.id) > 0
+        if found.is_example:
+            return self.examples.count_passages(found.book.id) > 0
+        if self.passages is None:
+            return False
+        try:
+            return (
+                self.passages.check() is None
+                and self.passages.get_state(BookKey(BookShelf.LIBRARY, str(found.book.id))) is not None
+            )
+        except PassageIndexUnusableError:
+            return False
 
     def is_interrupted(self, book: Book) -> bool:
         return is_interrupted(book, self.queue, self.clock())
