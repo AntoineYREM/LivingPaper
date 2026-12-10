@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "production"] = "production"
     static_directory: Path = DOTNET_WEB / "wwwroot"
     translations_directory: Path = DOTNET_WEB / "Resources"
+    # The books already analyzed that the application offers (examples/ in the repository).
+    examples_directory: Path = REPOSITORY_ROOT / "examples"
     # The prompts shipped with the application, copied to data/prompts.json at the first start.
     default_prompts_file: Path = DOTNET_PERSISTENCE / "prompts.default.json"
 

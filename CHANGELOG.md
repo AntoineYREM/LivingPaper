@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the protection of the forms, the files of the pages with their version, and the canonical addresses.
   Second step (PAPER-118): the books, their characters and the prompts, read and written in the same files as before (a book
   written by one version opens in the other), and the renaming of the oldest book addresses.
+  Third step (PAPER-119): the pages that read, the same HTML as before: My library, Examples, the page of a book with its
+  progress, the error pages, the language switch and the design page in development.
 
 ## [0.8.0] - 2026-11-29
 

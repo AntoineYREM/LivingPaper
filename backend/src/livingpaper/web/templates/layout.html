@@ -1,0 +1,33 @@
+{#- The page of the book: one centered column, a running head above and a folio below (see DESIGN.md). The words of the page come
+    from the pages themselves and from the translation files: this layout holds none of its own. A page may give its own running
+    head or folio through the blocks "masthead" and "folio". skip_label replaces the text of the link that jumps to the content,
+    the first thing a keyboard reaches. (_Layout.cshtml in .NET.) #}
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{% block title %}{% endblock %}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/js/js-flag.js"></script>
+    <link rel="preload" href="/fonts/eb-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/base.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/components.css') }}" />
+    {% block styles %}{% endblock %}
+</head>
+<body{% if body_class is defined and body_class %} class="{{ body_class }}"{% endif %}>
+    <a class="skip-link" href="#main">{% block skip_label %}{{ t("layout.skipToContent") }}{% endblock %}</a>
+    {% block masthead %}{% include "partials/masthead.html" %}{% endblock %}
+    <main id="main">
+        <div class="page">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    {% block folio %}{% include "partials/folio.html" %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

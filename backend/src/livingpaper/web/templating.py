@@ -4,7 +4,8 @@ Every template gets, without the page having to pass them:
 - t: the texts in the language of the request, {{ t("key") }} and {{ t.plural("key", count) }};
 - csrf_input(): the hidden field of a form (see csrf.py);
 - asset(path): the address of a file of wwwroot with its version;
-- app_version: the version shown in the footer.
+- app_version: the version shown in the footer;
+- path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
 Autoescaping is on: a value is always written as text, never as HTML.
 A variable the page forgot is an error, not an empty text."""
 
@@ -40,10 +41,20 @@ class Templates:
     @staticmethod
     def context_for(request: Request) -> dict[str, Any]:
         localizer = localizer_of(request)
-        return {"t": localizer, "language": localizer.language, "csrf_input": lambda: csrf_input(request)}
+        path = request.url.path
+        query = request.url.query
+        return {
+            "t": localizer,
+            "language": localizer.language,
+            "csrf_input": lambda: csrf_input(request),
+            "path": path,
+            # After a form was posted the address carries a handler (?handler=Add) that a plain visit cannot use: the page only.
+            "return_url": f"{path}?{query}" if request.method == "GET" and query else path,
+            "offered": request.app.state.offered_languages,
+        }
 
     def response(self, request: Request, name: str, context: dict[str, Any] | None = None, status_code: int = 200) -> Response:
-        return self._jinja.TemplateResponse(request, name, context, status_code=status_code)
+        return self._jinja.TemplateResponse(request, name, context or {}, status_code=status_code)
 
     def render_string(self, request: Request, source: str, **context: Any) -> str:
         return self.env.from_string(source).render({**self.context_for(request), **context})

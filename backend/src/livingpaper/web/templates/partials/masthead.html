@@ -1,0 +1,23 @@
+{#- The running head: the name of the application, the links to the pages and the language switcher. The switcher is a form that
+    works without JavaScript; each button carries its language's own name. #}
+<header class="masthead">
+    <div class="page masthead__inner">
+        <a class="masthead__brand" href="/">{{ t("app.name") }}</a>
+        <nav aria-label="{{ t('nav.label') }}">
+            <ul class="nav">
+                <li><a href="/"{% if path == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
+                <li><a href="/examples"{% if path == "/examples" or path.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
+                <li><a href="/settings"{% if path == "/settings" or path.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
+            </ul>
+        </nav>
+        {% if offered.can_switch %}
+        <form class="language" method="post" action="/language" role="group" aria-label="{{ t('language.label') }}">
+            {{ csrf_input() }}
+            <input type="hidden" name="returnUrl" value="{{ return_url }}" />
+            {% for choice in offered.languages %}
+            <button class="language__button" type="submit" name="code" value="{{ choice.code }}" lang="{{ choice.code }}" aria-label="{{ choice.native_name }}"{% if choice.code == language %} aria-current="true"{% endif %}>{{ choice.code | upper }}</button>
+            {% endfor %}
+        </form>
+        {% endif %}
+    </div>
+</header>

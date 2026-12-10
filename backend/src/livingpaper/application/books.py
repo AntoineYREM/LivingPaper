@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from livingpaper.application.passages import PassageSet
 from livingpaper.domain.book import Book, BookId
 
 
@@ -45,3 +46,35 @@ class BookRepository(Protocol):
     def delete(self, book_id: BookId) -> bool:
         """Deletes the book and its intermediate analysis steps. False when there was no such book."""
         ...
+
+
+@dataclass(frozen=True)
+class BookLookup:
+    """A book found for a page: one of the library, or an example (read only)."""
+
+    book: Book
+    is_example: bool
+
+
+class ExampleCatalog(Protocol):
+    """The example books shipped with the application: public-domain books already analyzed, readable without a key (the chat needs
+    a model). Read only: nothing here can be changed or deleted from the interface. Each one is in the format of a book of the
+    library (and of an export), and is checked like any book read from a file."""
+
+    def list(self) -> BookListing:
+        """The valid examples, by title, and the files left out with the reason. Read once and kept."""
+        ...
+
+    def get(self, book_id: BookId) -> Book | None: ...
+
+    def count_passages(self, book_id: BookId) -> int:
+        """How many passages the example is shipped with; 0 for none, or no such example."""
+        ...
+
+    def get_passages(self, book_id: BookId) -> PassageSet | None:
+        """The passages of the example and their vectors, read from its file each time (they are large); None for none."""
+        ...
+
+
+# The largest file of an exported book accepted for import, with its passages and vectors: 30 MB. An example is read the same way.
+MAX_IMPORT_BYTES = 30 * 1024 * 1024

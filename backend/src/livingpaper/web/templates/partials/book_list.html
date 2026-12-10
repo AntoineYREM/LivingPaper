@@ -1,0 +1,73 @@
+{#- The list of the books, set like the contents of a book: the title, a dotted line, and what is going on with it. It is part
+    of the library and is also served alone (?handler=List), for the page to refresh it while an analysis runs. The attribute
+    data-analysis-active tells the script that something is still moving. An empty library leads to the examples (PAPER-100). #}
+{% if not rows and has_examples %}
+<div class="empty">
+    <p class="empty__title">{{ t("library.try.title") }}</p>
+    <p>{{ t("library.try.body") }}</p>
+    <p class="form__actions"><a class="button" href="/examples">{{ t("library.try.button") }}</a></p>
+    <p class="form__actions empty__more"><a class="button button--quiet" href="/add">{{ t("library.add") }}</a> <a class="button button--quiet" href="/import">{{ t("library.import") }}</a></p>
+</div>
+{% endif %}
+{% if not rows and not has_examples %}
+<div class="empty">
+    <p class="empty__title">{{ t("library.empty.title") }}</p>
+    <p>{{ t("library.empty.body") }}</p>
+    <p class="form__actions"><a class="button" href="/add">{{ t("library.add") }}</a> <a class="button button--quiet" href="/import">{{ t("library.import") }}</a></p>
+</div>
+{% endif %}
+{% if rows %}
+<ul class="contents"{% if rows | selectattr("active") | list %} data-analysis-active{% endif %}>
+    {% for row in rows %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/books/{{ row.book.id }}">{{ row.book.title }}</a>
+            <span class="contents__leader" aria-hidden="true"></span>
+            <span class="contents__status status {{ row.status_class }}">{{ row.status }}</span>
+        </div>
+        {% if row.progress is not none %}
+        <p class="contents__meta">{{ row.progress }}</p>
+        {% endif %}
+        {% if row.progress_value is not none %}
+        <progress class="progress" value="{{ row.progress_value }}" max="{{ row.progress_max }}" aria-label="{{ t('books.progress.label', title=row.book.title) }}">{{ row.progress }}</progress>
+        {% endif %}
+        {% if row.meta %}
+        <p class="contents__meta">{{ row.meta }}</p>
+        {% endif %}
+        {% if row.problem is not none %}
+        <p class="entry__problem">{{ row.problem }}</p>
+        {% endif %}
+        {% if row.warning is not none %}
+        <p class="entry__warning">{{ row.warning }}</p>
+        {% endif %}
+        {% if row.book.id in holding_passages %}
+        <p class="contents__meta">{{ t("books.export.passages") }}</p>
+        {% endif %}
+        <div class="contents__actions">
+            <a class="button button--small button--quiet" href="/books/{{ row.book.id }}">{{ t("library.open") }}</a>
+            {% if row.book.status == "Done" %}
+            <a class="button button--small button--quiet" href="/books/{{ row.book.id }}/export" download aria-label="{{ t('books.export.label', title=row.book.title) }}">{{ t("books.export") }}</a>
+            {% endif %}
+            {% if row.can_retry %}
+            <form class="form" method="post" action="/?handler=Retry">
+                <input type="hidden" name="id" value="{{ row.book.id }}" />
+                <button type="submit" class="button button--small">{{ t("books.retry") }}</button>
+                {{ csrf_input() }}
+            </form>
+            {% endif %}
+            <details class="confirm">
+                <summary class="button button--small button--danger" aria-label="{{ t('books.delete.label', title=row.book.title) }}">{{ t("books.delete.button") }}</summary>
+                <form class="form" method="post" action="/?handler=Delete">
+                    <input type="hidden" name="id" value="{{ row.book.id }}" />
+                    <p>{{ t("books.delete.warning") }}</p>
+                    <div class="form__actions">
+                        <button type="submit" class="button button--small button--danger">{{ t("books.delete.confirm") }}</button>
+                    </div>
+                    {{ csrf_input() }}
+                </form>
+            </details>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
