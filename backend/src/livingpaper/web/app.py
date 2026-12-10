@@ -6,6 +6,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import PlainTextResponse
 from starlette.responses import Response
 
+from livingpaper.application.prompts import PromptFileError
+from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
 from livingpaper.web.canonical import CanonicalAddressMiddleware
 from livingpaper.web.config import Settings, load_settings
@@ -40,6 +42,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
+    app.state.prompts = FilePromptProvider(settings.data_directory)
+
+    try:
+        ensure_prompt_file(settings.data_directory, settings.default_prompts_file)
+    except PromptFileError as error:
+        # The application starts anyway so the pages can be reached; the same error is raised, with the same message, each time a
+        # prompt is used. The file is never overwritten. The message holds no prompt text.
+        logger.error("The prompts file cannot be used: %s", error)
 
     app.add_exception_handler(ExpiredFormError, _expired_form)
 

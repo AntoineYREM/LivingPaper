@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   analysis and the chat. It is built step by step in `backend/`, next to the .NET code, which stays the version you run until
   the Python one does everything the same. First step (PAPER-117): the base of the project, the texts of the interface,
   the protection of the forms, the files of the pages with their version, and the canonical addresses.
+  Second step (PAPER-118): the books, their characters and the prompts, read and written in the same files as before (a book
+  written by one version opens in the other), and the renaming of the oldest book addresses.
 
 ## [0.8.0] - 2026-11-29
 
