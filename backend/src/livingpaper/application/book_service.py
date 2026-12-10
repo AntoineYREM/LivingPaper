@@ -1,15 +1,16 @@
-"""Adding a book and deleting one (the AddAsync and DeleteAsync of BookService in .NET). The file and the text of a book never go
-in a log."""
+"""Adding a book, deleting one, retrying its analysis, and finding again what a restart cut (BookService in .NET). The file and the
+text of a book never go in a log."""
 
 import threading
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import PurePath
 
+from livingpaper.application.analysis_options import AnalysisFailure
 from livingpaper.application.book_text import AddBookResult, BookReadError, BookRejection, BookTextExtractor, BookTextStore
 from livingpaper.application.books import BookRepository, ExampleCatalog
-from livingpaper.application.library import AnalysisQueue
-from livingpaper.domain.book import Book, BookId
+from livingpaper.application.library import AnalysisQueue, AnalysisSteps, is_interrupted
+from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.limits import BookLimits, clip
 
 # The largest book file accepted: 20 MB.
@@ -26,9 +27,11 @@ class BookService:
         extractor: BookTextExtractor,
         examples: ExampleCatalog,
         queue: AnalysisQueue,
+        steps: AnalysisSteps | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.books = books
+        self.steps = steps
         self.texts = texts
         self.extractor = extractor
         self.examples = examples
@@ -84,10 +87,50 @@ class BookService:
         with self._lock:
             return self._delete(book_id)
 
+    def retry(self, book_id: BookId) -> bool:
+        """Analyzes again a book whose analysis failed or was cut. It resumes where it stopped. False when there is no such book,
+        when its analysis did not stop, or when its text is gone (it must be sent again)."""
+        with self._lock:
+            book = self.books.get(book_id)
+            if (
+                book is None
+                or not (book.status == BookStatus.FAILED or is_interrupted(book, self.queue, self.clock()))
+                or self.texts.read(book_id) is None
+            ):
+                return False
+            # A stuck analysis is stopped first, so it cannot write over the new one.
+            self.queue.cancel(book_id)
+            book.status = BookStatus.WAITING
+            book.error_code = None
+            book.error_detail = None
+            book.finished_at = None
+            book.updated_at = self.clock()
+            self.books.save(book)
+            self.queue.enqueue(book_id)
+            return True
+
+    def recover(self) -> None:
+        """At start: a book that was running was cut by the stop of the application (it can be retried), and the books that were
+        waiting are queued again, the oldest first."""
+        with self._lock:
+            listed = self.books.list().books
+            for book in listed:
+                if book.status == BookStatus.RUNNING:
+                    book.status = BookStatus.FAILED
+                    book.error_code = str(AnalysisFailure.INTERRUPTED)
+                    book.error_detail = "The application stopped while the book was being analyzed."
+                    book.updated_at = self.clock()
+                    self.books.save(book)
+            for book in sorted((book for book in listed if book.status == BookStatus.WAITING), key=lambda book: book.sent_at):
+                self.queue.enqueue(book.id)
+
     def _delete(self, book_id: BookId) -> bool:
-        # The analysis of the book, if one is running, is stopped and awaited first: it would write the book again. Its passages go
-        # with it once they are kept (PAPER-123).
+        # The analysis of the book, if one is running, is stopped and awaited first: it would write the book again. What it kept
+        # between its steps goes with the book, or a new book sent under the same address would resume from the notes of the old
+        # one. Its passages go with it once they are kept (PAPER-123).
         self.queue.cancel(book_id)
+        if self.steps is not None:
+            self.steps.forget(book_id)
         existed = self.books.delete(book_id)
         self.texts.delete(book_id)
         return existed

@@ -24,6 +24,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Fifth step (PAPER-121): adding a book (EPUB or PDF, checked by its content, 20 MB at most) and deleting one. The text of a
   book and its parts are the same as with the .NET version; PDFs are read with pdfminer.six. Until the analysis comes to the
   Python version (PAPER-122), a book sent waits.
+  Sixth step (PAPER-122): the analysis, as a LangGraph graph (read each part, merge the characters, then the profiles, the
+  summary and the story, then the plot), run in the background one book at a time, with the same prompts, limits and retries
+  as before. What each step found is kept in `data/analysis.db` (LangGraph's SQLite checkpointer), so a failed or cut
+  analysis is retried from the library or its page and resumes where it stopped; it is deleted once the book is done, or with
+  the book. The steps kept by the .NET version are not read: an analysis it left unfinished starts over.
 
 ## [0.8.0] - 2026-11-29
 

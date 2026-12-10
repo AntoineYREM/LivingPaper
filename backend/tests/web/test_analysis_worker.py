@@ -1,0 +1,221 @@
+"""The analysis in the background, in the running application, with a fake model (the .NET AnalysisWorkerTests): a book sent is
+analyzed, one at a time; a failed one is retried from the page and resumes; a restart finds again what it cut; deleting a book stops
+its analysis."""
+
+import asyncio
+import logging
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from livingpaper.application.book_service import BookService
+from livingpaper.application.chat_models import ChatFailureKind, ChatProviderError
+from livingpaper.domain.book import Book, BookId, BookStatus
+from tests.analysis_fakes import ChosenModel, KeyedPrompts, ModelCall, ScriptedModels, default_reply
+from tests.web.conftest import AppFactory
+
+TOKEN_FIELD = "__RequestVerificationToken"
+TEXT = "Page one text.\fPage two text."
+
+
+class Running:
+    def __init__(self, app: FastAPI, client: TestClient, model: ScriptedModels) -> None:
+        self.app = app
+        self.client = client
+        self.model = model
+
+    @property
+    def books(self) -> BookService:
+        service: BookService = self.app.state.book_service
+        return service
+
+    def send(self, title: str = "The Lighthouse") -> BookId:
+        book = Book(BookId.from_title(title, lambda slug: False), title, "book.pdf", datetime.now(UTC))
+        self.books.books.save(book)
+        self.books.texts.save(book.id, TEXT)
+        self.app.state.analysis_worker.enqueue(book.id)
+        return book.id
+
+    def book(self, book_id: BookId) -> Book | None:
+        return self.books.books.get(book_id)
+
+    def wait_for(self, book_id: BookId, *statuses: BookStatus) -> Book:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            book = self.book(book_id)
+            if book is not None and book.status in statuses and not self.app.state.analysis_worker.is_queued(book_id):
+                return book
+            time.sleep(0.02)
+        raise AssertionError(f"The book {book_id} did not reach {statuses}.")
+
+    def token(self) -> str:
+        page = self.client.get("/").text
+        start = page.index(f'name="{TOKEN_FIELD}" value="') + len(f'name="{TOKEN_FIELD}" value="')
+        return page[start : page.index('"', start)]
+
+
+@contextmanager
+def running(make_app: AppFactory, chosen: bool = True, before: Callable[[FastAPI], None] | None = None) -> Iterator[Running]:
+    """The application served, with a fake model chosen to analyze books (or none), and prompts that name their step."""
+    app = make_app()
+    model = ScriptedModels()
+    app.state.chat_models = model
+    app.state.prompts = KeyedPrompts()
+    app.state.llm_settings = ChosenModel() if chosen else ChosenModel(None)
+    if before is not None:
+        before(app)
+    with TestClient(app, follow_redirects=False) as client:
+        yield Running(app, client, model)
+
+
+def test_a_book_sent_is_analyzed_in_the_background_until_its_characters_are_there(make_app: AppFactory) -> None:
+    with running(make_app) as site:
+        book = site.wait_for(site.send(), BookStatus.DONE, BookStatus.FAILED)
+
+    assert book.status == BookStatus.DONE
+    assert [character.name for character in book.characters] == ["Argan", "Toinette"]
+    assert site.books.texts.read(book.id) is None
+
+
+def test_with_no_model_chosen_the_book_fails_and_says_so(make_app: AppFactory) -> None:
+    with running(make_app, chosen=False) as site:
+        book = site.wait_for(site.send(), BookStatus.FAILED)
+
+    assert book.error_code == "NoModel"
+
+
+def test_books_are_analyzed_one_at_a_time(make_app: AppFactory) -> None:
+    active: set[str] = set()
+    together: list[int] = []
+
+    async def handler(call: ModelCall, number: int) -> str:
+        title = call.system.split("bookTitle=")[1].split(" ")[0]
+        active.add(title)
+        together.append(len(active))
+        await asyncio.sleep(0.01)
+        active.discard(title)
+        return default_reply(call, number)
+
+    with running(make_app) as site:
+        site.model.handler = handler
+        sent = [site.send(f"Book{number}") for number in range(3)]
+        done = [site.wait_for(book_id, BookStatus.DONE) for book_id in sent]
+
+    assert len(done) == 3 and max(together) == 1
+
+
+def test_a_failed_analysis_is_retried_from_the_library_and_resumes_without_paying_again(make_app: AppFactory) -> None:
+    with running(make_app) as site:
+
+        def merge_fails(call: ModelCall, number: int) -> str:
+            if call.step == "analysis.mergeCharacters":
+                raise ChatProviderError(ChatFailureKind.HTTP, "busy", 503)
+            return default_reply(call, number)
+
+        site.model.handler = merge_fails
+        book_id = site.send()
+        assert site.wait_for(book_id, BookStatus.FAILED).error_code == "ModelUnreachable"
+        site.model.handler = default_reply
+
+        answer = site.client.post("/?handler=Retry", data={TOKEN_FIELD: site.token(), "id": str(book_id)})
+
+        assert (answer.status_code, answer.headers["location"]) == (302, "/")
+        assert site.wait_for(book_id, BookStatus.DONE).status == BookStatus.DONE
+    assert site.model.calls_of("analysis.readPart") == 1  # The one part is not read again.
+    assert site.model.calls_of("analysis.mergeCharacters") == 2
+
+
+def test_a_failed_analysis_is_retried_from_its_page(make_app: AppFactory) -> None:
+    with running(make_app, chosen=False) as site:
+        book_id = site.send()
+        site.wait_for(book_id, BookStatus.FAILED)
+        site.app.state.llm_settings.provider = ChosenModel().provider
+
+        answer = site.client.post(f"/books/{book_id}?handler=Retry", data={TOKEN_FIELD: site.token()})
+
+        assert (answer.status_code, answer.headers["location"]) == (302, f"/books/{book_id}")
+        assert "The Lighthouse" in site.client.get(answer.headers["location"]).text
+        assert site.wait_for(book_id, BookStatus.DONE).status == BookStatus.DONE
+
+
+@pytest.mark.parametrize("address", ["/?handler=Retry", "/books/the-lighthouse?handler=Retry"])
+def test_a_book_that_did_not_stop_is_not_retried(make_app: AppFactory, address: str) -> None:
+    with running(make_app) as site:
+        book_id = site.send()
+        site.wait_for(book_id, BookStatus.DONE)
+
+        answer = site.client.post(address, data={TOKEN_FIELD: site.token(), "id": str(book_id)})
+
+    assert answer.status_code == 404
+
+
+def test_after_a_restart_a_waiting_book_is_analyzed_and_a_running_one_is_interrupted(make_app: AppFactory) -> None:
+    def left_over(app: FastAPI) -> None:
+        service: BookService = app.state.book_service
+        for title, status in (("Waiting", BookStatus.WAITING), ("Cut", BookStatus.RUNNING)):
+            book = Book(BookId.from_title(title, lambda slug: False), title, "book.pdf", datetime.now(UTC))
+            book.status = status
+            service.books.save(book)
+            service.texts.save(book.id, TEXT)
+
+    with running(make_app, before=left_over) as site:
+        waiting = site.wait_for(BookId.from_title("Waiting", lambda slug: False), BookStatus.DONE)
+        cut = site.book(BookId.from_title("Cut", lambda slug: False))
+
+    assert waiting.status == BookStatus.DONE
+    assert cut is not None and (cut.status, cut.error_code) == (BookStatus.FAILED, "Interrupted")
+    assert all("bookTitle=Cut" not in call.system for call in site.model.calls)
+
+
+def test_when_the_recovery_fails_the_application_stays_up_and_still_analyzes(
+    make_app: AppFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(app: FastAPI) -> None:
+        def fail() -> None:
+            raise OSError("disk of the book")
+
+        app.state.book_service.recover = fail
+
+    with caplog.at_level(logging.ERROR), running(make_app, before=broken) as site:
+        book = site.wait_for(site.send(), BookStatus.DONE)
+
+    assert book.status == BookStatus.DONE
+    assert any("OSError" in record.getMessage() for record in caplog.records)
+    assert all("disk of the book" not in record.getMessage() for record in caplog.records)
+
+
+def test_deleting_a_book_while_it_is_analyzed_stops_the_analysis_and_nothing_is_written_afterwards(
+    make_app: AppFactory, tmp_path: Path
+) -> None:
+    with running(make_app) as site:
+        site.model.delay = 30
+        book_id = site.send()
+        deadline = time.monotonic() + 10
+        while not site.model.calls and time.monotonic() < deadline:
+            time.sleep(0.02)
+
+        assert site.books.delete(book_id)
+        time.sleep(0.2)
+
+        assert site.book(book_id) is None
+        assert not site.app.state.analysis_worker.is_queued(book_id)
+    assert not (tmp_path / "data" / "books" / f"{book_id}.json").exists()
+
+
+def test_the_key_never_reaches_the_logs_of_the_analysis(make_app: AppFactory, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.DEBUG), running(make_app) as site:
+
+        def refused(call: ModelCall, number: int) -> str:
+            raise ChatProviderError(ChatFailureKind.HTTP, "refused sk-secret-key-123", 401)
+
+        site.model.handler = refused
+        site.wait_for(site.send(), BookStatus.FAILED)
+
+    assert all("sk-secret-key-123" not in record.getMessage() for record in caplog.records)
+    assert any("ModelRefused" in record.getMessage() for record in caplog.records)

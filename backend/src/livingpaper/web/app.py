@@ -1,14 +1,22 @@
 """The composition root: the only place where the parts of the application are wired together (Program.cs in .NET)."""
 
+import asyncio
+import contextlib
 import logging
+import os
+from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from starlette.exceptions import HTTPException
 
+from livingpaper.application.analysis_options import read_analysis_options
+from livingpaper.application.book_analyzer import BookAnalyzer
 from livingpaper.application.book_service import BookService
 from livingpaper.application.connection_tester import LlmConnectionTester
-from livingpaper.application.library import Library, NoAnalysisQueue
+from livingpaper.application.library import Library
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
@@ -16,12 +24,14 @@ from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
 from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
+from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
+from livingpaper.web.analysis_worker import AnalysisWorker
 from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
 from livingpaper.web.canonical import CanonicalAddressMiddleware
 from livingpaper.web.config import Settings, load_settings
@@ -40,6 +50,8 @@ logger = logging.getLogger(__name__)
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
+    # A value of ANALYSIS_PAGES_PER_PART or ANALYSIS_PARALLEL_CALLS that cannot be used stops the application here, with its name.
+    analysis_options = read_analysis_options(os.environ)
 
     # An unknown language in LANGUAGES or an invalid translation file stops the application here, with its name.
     offered = OfferedLanguages.parse(settings.languages)
@@ -56,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dependencies=[Depends(verify_csrf)],
         # In development an unexpected error shows its details (the page of the framework); elsewhere, the error page.
         debug=settings.environment == "development",
+        lifespan=_run_analyses,
     )
     app.state.settings = settings
     app.state.offered_languages = offered
@@ -78,17 +91,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         books_directory, settings.data_directory / "uploads", [str(example.id) for example in example_catalog.list().books]
     ):
         logger.info("The address of a book changed from %s to %s.", old, new)
-    # The analysis comes with PAPER-122 (its queue).
     books = JsonBookRepository(books_directory)
-    queue = NoAnalysisQueue()
+    # The books are analyzed in the background, one at a time; the worker starts with the application (_run_analyses).
+    queue = AnalysisWorker()
+    app.state.analysis_worker = queue
     app.state.library = Library(books, example_catalog, queue)
     texts = FileBookTextStore(settings.data_directory / "uploads")
-    app.state.book_service = BookService(books, texts, FileBookTextExtractor(), example_catalog, queue)
+    steps = SqliteAnalysisSteps(settings.data_directory)
+    app.state.book_service = BookService(books, texts, FileBookTextExtractor(), example_catalog, queue, steps)
     # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
     repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
-    tester = LlmConnectionTester(LangChainChatModelFactory(), LangChainEmbeddingModelFactory(), app.state.prompts)
+    chat_models = LangChainChatModelFactory()
+    tester = LlmConnectionTester(chat_models, LangChainEmbeddingModelFactory(), app.state.prompts)
     app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
     app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
+
+    def analyzer(checkpointer: BaseCheckpointSaver[Any]) -> BookAnalyzer:
+        return BookAnalyzer(
+            books, texts, app.state.llm_settings, app.state.chat_models, app.state.prompts, checkpointer, analysis_options
+        )
+
+    # Replaced in the tests by a fake model, which never calls a real provider.
+    app.state.chat_models = chat_models
+    app.state.make_analyzer = analyzer
 
     for page in (library, add, examples, book, language, design, settings_page, provider):
         app.include_router(page.router)
@@ -106,6 +131,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
     app.add_middleware(CanonicalAddressMiddleware)
     return app
+
+
+@contextlib.asynccontextmanager
+async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
+    """Opens what the analyses keep between their steps (data/analysis.db), finds again what a restart cut, then serves the queue
+    until the application stops. A book being analyzed then stays "running", and is interrupted at the next start."""
+    settings: Settings = app.state.settings
+    async with open_checkpointer(settings.data_directory) as checkpointer:
+        analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
+        worker: AnalysisWorker = app.state.analysis_worker
+        serving = asyncio.create_task(worker.run(analyzer.analyze, app.state.book_service.recover))
+        try:
+            yield
+        finally:
+            serving.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await serving
 
 
 def _load_examples(catalog: JsonExampleCatalog) -> None:

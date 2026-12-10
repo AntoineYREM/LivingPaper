@@ -8,10 +8,11 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError
+from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure import langchain_models
 from livingpaper.infrastructure.langchain_models import LangChainChatModel, LangChainEmbeddingModel
+from livingpaper.infrastructure.retrying_chat_model import RetryingChatModel
 
 KEY = "sk-secret"
 PROVIDER = LlmProvider("m", "Test", "https://llm.example/v1", KEY, "gpt-test")
@@ -129,3 +130,30 @@ def test_vectors_that_cannot_be_used_are_an_invalid_response(answer: httpx2.Resp
         embed(lambda request: answer, texts)
 
     assert raised.value.kind == ChatFailureKind.INVALID_RESPONSE
+
+
+def test_the_tokens_reported_by_the_provider_are_added_to_the_meter() -> None:
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        reply = completion("pong")
+        body = json.loads(reply.content)
+        body["usage"] = {
+            "prompt_tokens": 30,
+            "completion_tokens": 7,
+            "total_tokens": 37,
+            "prompt_tokens_details": {"cached_tokens": 10},
+        }
+        return httpx2.Response(200, json=body)
+
+    meter = UsageMeter()
+    with served(handle):  # type: ignore[attr-defined]
+        for _ in range(2):
+            asyncio.run(LangChainChatModel(PROVIDER).complete([ChatMessage("user", "ping")], meter))
+
+    assert (meter.input_tokens, meter.cached_input_tokens, meter.output_tokens) == (60, 20, 14)
+
+
+def test_the_factory_retries_passing_failures_unless_told_not_to() -> None:
+    factory = langchain_models.LangChainChatModelFactory()
+
+    assert isinstance(factory.create(PROVIDER), RetryingChatModel)
+    assert isinstance(factory.create(PROVIDER, retry_passing_failures=False), LangChainChatModel)

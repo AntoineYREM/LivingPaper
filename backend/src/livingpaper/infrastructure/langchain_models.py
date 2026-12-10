@@ -13,9 +13,10 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError
+from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatModel, ChatProviderError, UsageMeter
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.provider_http import address_of
+from livingpaper.infrastructure.retrying_chat_model import RetryingChatModel
 
 # A key the OpenAI client can send when the provider needs none (a local server): it refuses an empty one.
 NO_KEY = "no-key"
@@ -70,15 +71,31 @@ class LangChainChatModel:
             stream_usage=True,
         )
 
-    async def complete(self, messages: list[ChatMessage]) -> str:
+    async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
         try:
             reply: Any = await self.model.ainvoke([_to_langchain(message) for message in messages])
         except (openai.OpenAIError, ValueError) as error:
             raise provider_error(error) from None
+        if usage is not None:
+            _count(reply, usage)
         text = reply.content if isinstance(reply.content, str) else ""
         if not text.strip():
             raise ChatProviderError(ChatFailureKind.EMPTY_REPLY, "The reply of the model was empty.")
         return text
+
+
+def _count(reply: Any, usage: UsageMeter) -> None:
+    """The tokens the provider reported, when it did (LangChain's usage_metadata)."""
+    metadata = getattr(reply, "usage_metadata", None)
+    if not isinstance(metadata, dict):
+        return
+    details = metadata.get("input_token_details")
+    cached = details.get("cache_read", 0) if isinstance(details, dict) else 0
+
+    def whole(value: Any) -> int:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+    usage.add(whole(metadata.get("input_tokens")), whole(cached), whole(metadata.get("output_tokens")))
 
 
 class LangChainEmbeddingModel:
@@ -113,10 +130,9 @@ class LangChainEmbeddingModel:
 
 
 class LangChainChatModelFactory:
-    """Retries of passing failures come with the analysis (PAPER-122); until then a call is tried once."""
-
-    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> LangChainChatModel:
-        return LangChainChatModel(provider)
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ChatModel:
+        model = LangChainChatModel(provider)
+        return RetryingChatModel(model) if retry_passing_failures else model
 
 
 class LangChainEmbeddingModelFactory:

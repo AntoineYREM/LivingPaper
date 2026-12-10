@@ -3,12 +3,13 @@ and what went wrong, with Retry, when it failed. An example opens here too, read
 The progress is also served alone (?handler=Progress), for the page to refresh it while the analysis runs."""
 
 from fastapi import APIRouter, HTTPException, Request
-from starlette.responses import Response
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import RedirectResponse, Response
 
 from livingpaper.domain.book import BookStatus
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.page_notice import forget_notice, read_notice
-from livingpaper.web.pages.common import is_handler, library_of, model_choices_of, parse_book_id, presenter_of
+from livingpaper.web.page_notice import RETRIED, forget_notice, read_notice, set_notice
+from livingpaper.web.pages.common import book_service_of, is_handler, library_of, model_choices_of, parse_book_id, presenter_of
 from livingpaper.web.templating import templates_of
 
 router = APIRouter()
@@ -43,4 +44,19 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
     }
     response = templates.response(request, "book.html", context)
     forget_notice(request, response)
+    return response
+
+
+@router.post("/books/{book_id}")
+async def book_post(request: Request, book_id: str, handler: str | None = None) -> Response:
+    """Retry the analysis of the book. An example is never analyzed: it is not found here."""
+    if not is_handler(handler, "Retry"):
+        raise HTTPException(status_code=400)
+    parsed = parse_book_id(book_id)
+    service = book_service_of(request)
+    if not await run_in_threadpool(service.retry, parsed):
+        raise HTTPException(status_code=404)
+    book = service.books.get(parsed)
+    response = RedirectResponse(f"/books/{parsed}", status_code=302)
+    set_notice(response, RETRIED, book.title if book is not None else "")
     return response

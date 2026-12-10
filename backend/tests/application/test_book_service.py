@@ -1,13 +1,15 @@
-"""Adding and deleting a book (the .NET BookServiceTests), with a fake reader and the real JSON storage."""
+"""Adding and deleting a book, retrying its analysis and finding again what a restart cut (the .NET BookServiceTests), with a fake
+reader and the real JSON storage."""
 
 import threading
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
 from livingpaper.application.book_service import MAX_BOOK_BYTES, UNTITLED_BOOK, BookService
 from livingpaper.application.book_text import BookReadError, BookRejection, BookText
-from livingpaper.domain.book import BookStatus
+from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.limits import BookLimits
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_repository import JsonBookRepository
@@ -32,13 +34,24 @@ class Reader:
         return self.result
 
 
-def service(tmp_path: Path, reader: Reader | None = None, queue: FakeQueue | None = None) -> BookService:
+class Steps:
+    def __init__(self) -> None:
+        self.forgotten: list[BookId] = []
+
+    def forget(self, book_id: BookId) -> None:
+        self.forgotten.append(book_id)
+
+
+def service(
+    tmp_path: Path, reader: Reader | None = None, queue: FakeQueue | None = None, steps: Steps | None = None
+) -> BookService:
     return BookService(
         JsonBookRepository(tmp_path / "books"),
         FileBookTextStore(tmp_path / "uploads"),
         reader or Reader(),
         JsonExampleCatalog(EXAMPLES),
         queue or FakeQueue(),
+        steps,
         clock=lambda: NOW,
     )
 
@@ -182,3 +195,88 @@ def test_deleting_stops_the_analysis_then_removes_the_book_and_its_text(tmp_path
     assert queue.cancelled == [book.id] and books.books.get(book.id) is None and books.texts.read(book.id) is None
     books.texts.save(book.id, "left over")
     assert not books.delete(book.id) and books.texts.read(book.id) is None
+
+
+def test_deleting_or_replacing_a_book_forgets_the_steps_of_its_analysis(tmp_path: Path) -> None:
+    steps = Steps()
+    books = service(tmp_path, steps=steps)
+    first = books.add(FILE, "a", "Gone", False).added
+    assert first is not None
+
+    books.add(FILE, "a", "Gone", True)
+    assert steps.forgotten == [first.id]
+    books.delete(first.id)
+    assert steps.forgotten == [first.id, first.id]
+
+
+def stored(books: BookService, status: BookStatus, minutes_ago: int = 0, text: str | None = "The text.") -> Book:
+    book = Book(BookId.new(), f"Book {status}", "book.pdf", NOW - timedelta(minutes=minutes_ago))
+    book.status = status
+    book.updated_at = book.sent_at
+    if status == BookStatus.FAILED:
+        book.error_code, book.error_detail = "ModelUnreachable", "HTTP 503"
+        book.finished_at = NOW
+    books.books.save(book)
+    if text is not None:
+        books.texts.save(book.id, text)
+    return book
+
+
+def test_a_failed_analysis_is_retried_waiting_again_without_its_error_and_queued(tmp_path: Path) -> None:
+    queue = FakeQueue()
+    books = service(tmp_path, queue=queue)
+    book = stored(books, BookStatus.FAILED)
+
+    assert books.retry(book.id)
+
+    again = books.books.get(book.id)
+    assert again is not None
+    assert (again.status, again.error_code, again.error_detail, again.finished_at) == (BookStatus.WAITING, None, None, None)
+    assert again.updated_at == NOW
+    assert queue.cancelled == [book.id] and queue.enqueued == [book.id]
+
+
+def test_an_interrupted_analysis_is_retried_a_stuck_one_is_stopped_first(tmp_path: Path) -> None:
+    stuck_queue = FakeQueue()
+    books = service(tmp_path, queue=stuck_queue)
+    cut = stored(books, BookStatus.RUNNING)
+    stuck = stored(books, BookStatus.RUNNING, minutes_ago=11)
+    stuck_queue.queued.add(stuck.id)
+
+    assert books.retry(cut.id) and books.retry(stuck.id)
+    assert stuck.id in stuck_queue.cancelled
+
+
+@pytest.mark.parametrize("status", [BookStatus.DONE, BookStatus.WAITING, BookStatus.RUNNING])
+def test_an_analysis_that_is_done_or_still_moving_is_not_retried(tmp_path: Path, status: BookStatus) -> None:
+    queue = FakeQueue()
+    books = service(tmp_path, queue=queue)
+    book = stored(books, status)
+    queue.queued.add(book.id)
+
+    assert not books.retry(book.id)
+    assert queue.enqueued == []
+
+
+def test_a_book_whose_text_is_gone_or_that_does_not_exist_is_not_retried(tmp_path: Path) -> None:
+    books = service(tmp_path)
+
+    assert not books.retry(stored(books, BookStatus.FAILED, text=None).id)
+    assert not books.retry(BookId.new())
+
+
+def test_at_start_a_running_book_is_interrupted_and_the_waiting_ones_are_queued_oldest_first(tmp_path: Path) -> None:
+    queue = FakeQueue()
+    books = service(tmp_path, queue=queue)
+    running = stored(books, BookStatus.RUNNING)
+    newer = stored(books, BookStatus.WAITING, minutes_ago=1)
+    older = stored(books, BookStatus.WAITING, minutes_ago=5)
+    done = stored(books, BookStatus.DONE)
+
+    books.recover()
+
+    cut = books.books.get(running.id)
+    assert cut is not None and (cut.status, cut.error_code) == (BookStatus.FAILED, "Interrupted")
+    assert queue.enqueued == [older.id, newer.id]
+    kept = books.books.get(done.id)
+    assert kept is not None and kept.status == BookStatus.DONE
