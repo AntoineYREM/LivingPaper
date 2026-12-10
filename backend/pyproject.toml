@@ -20,6 +20,11 @@ dependencies = [
     "jinja2>=3.1.6",
     # The calls to the models (chat and embeddings) through the OpenAI-compatible API: ChatOpenAI and OpenAIEmbeddings.
     "langchain-openai>=1.8.8",
+    # The analysis of a book as a graph of steps, whose state is kept after each step so a failed analysis resumes where it
+    # stopped (the analysis steps of the .NET version).
+    "langgraph>=1.3.1",
+    # Keeps that state in a SQLite file of the data directory (data/analysis.db).
+    "langgraph-checkpoint-sqlite>=3.2.0",
     # Reads the letters of a PDF with their place, to put them back into words as PdfPig does in the .NET version.
     "pdfminer-six>=20260107",
     # The configuration read from environment variables (and from .env in development).

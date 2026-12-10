@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError
+from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.connections import ConnectionFailure, ConnectionTestResult
 from livingpaper.application.prompts import PromptFileError
@@ -36,7 +36,7 @@ class Model:
         self.retries.append(retry_passing_failures)
         return self
 
-    async def complete(self, messages: list[ChatMessage]) -> str:
+    async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
         self.sent.append(messages)
         await asyncio.sleep(self.delay)
         if self.error:

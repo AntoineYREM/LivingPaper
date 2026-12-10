@@ -29,18 +29,23 @@ class AnalysisQueue(Protocol):
         ...
 
 
-class NoAnalysisQueue:
-    """Until the analysis runs in this application (PAPER-122), no book is ever in its queue: a book sent waits, and its page says
-    the analysis was interrupted, with Retry."""
+class AnalysisSteps(Protocol):
+    """What an analysis keeps between its steps, so a retry resumes where it stopped."""
 
-    def is_queued(self, book_id: BookId) -> bool:
-        return False
+    def forget(self, book_id: BookId) -> None:
+        """Deletes what an analysis of the book kept: the book is deleted, or replaced by another under the same address."""
+        ...
 
-    def enqueue(self, book_id: BookId) -> bool:
-        return False
 
-    def cancel(self, book_id: BookId) -> None:
-        return None
+def is_interrupted(book: Book, queue: AnalysisQueue, now: datetime) -> bool:
+    """A book that says it is waiting or running but is not in the queue of this application was cut by a restart; a running one
+    that has not moved for ten minutes is stuck. Either way it can be retried."""
+    if book.status == BookStatus.WAITING:
+        return not queue.is_queued(book.id)
+    if book.status == BookStatus.RUNNING:
+        updated = book.updated_at or book.sent_at
+        return not queue.is_queued(book.id) or now - updated > INTERRUPTED_AFTER
+    return False
 
 
 class Library:
@@ -78,11 +83,4 @@ class Library:
         return found.is_example and self.examples.count_passages(found.book.id) > 0
 
     def is_interrupted(self, book: Book) -> bool:
-        """A book that says it is waiting or running but is not in the queue of this application was cut by a restart; a running one
-        that has not moved for ten minutes is stuck. Either way it can be retried."""
-        if book.status == BookStatus.WAITING:
-            return not self.queue.is_queued(book.id)
-        if book.status == BookStatus.RUNNING:
-            updated = book.updated_at or book.sent_at
-            return not self.queue.is_queued(book.id) or self.clock() - updated > INTERRUPTED_AFTER
-        return False
+        return is_interrupted(book, self.queue, self.clock())

@@ -1,6 +1,7 @@
 """The ports through which the application talks to an AI: a chat model and an embedding model, reached through an OpenAI-compatible
 API. Faked in tests, which never call a real provider."""
 
+import threading
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -61,9 +62,28 @@ class ChatMessage:
     content: str
 
 
+class UsageMeter:
+    """Adds up the tokens of several calls to a model: one analysis makes many calls. The provider reports the counts when it can;
+    calls that report nothing add nothing."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.input_tokens = 0
+        self.cached_input_tokens = 0
+        self.output_tokens = 0
+
+    def add(self, input_tokens: int, cached_input_tokens: int, output_tokens: int) -> None:
+        if min(input_tokens, cached_input_tokens, output_tokens) < 0:
+            raise ValueError("A token count is never negative.")
+        with self._lock:
+            self.input_tokens += input_tokens
+            self.cached_input_tokens += cached_input_tokens
+            self.output_tokens += output_tokens
+
+
 class ChatModel(Protocol):
-    async def complete(self, messages: list[ChatMessage]) -> str:
-        """The whole reply. Raises ChatProviderError."""
+    async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
+        """The whole reply; the tokens it used are added to usage. Raises ChatProviderError."""
         ...
 
 

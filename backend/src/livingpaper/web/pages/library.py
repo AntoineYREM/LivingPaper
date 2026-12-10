@@ -9,7 +9,7 @@ from starlette.responses import RedirectResponse, Response
 
 from livingpaper.domain.book import BookId
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.page_notice import DELETED, forget_notice, read_notice, set_notice
+from livingpaper.web.page_notice import DELETED, RETRIED, forget_notice, read_notice, set_notice
 from livingpaper.web.pages.common import book_service_of, is_handler, library_of, model_choices_of, presenter_of
 from livingpaper.web.templating import templates_of
 
@@ -45,15 +45,17 @@ def _load(request: Request) -> dict[str, Any]:
 
 @router.post("/")
 async def library_post(request: Request, handler: str | None = None) -> Response:
-    """Delete. Retry comes with the analysis (PAPER-122)."""
-    if not is_handler(handler, "Delete"):
+    """Delete a book, or retry its analysis."""
+    retry = is_handler(handler, "Retry")
+    if not retry and not is_handler(handler, "Delete"):
         raise HTTPException(status_code=400)
     form = await request.form()
     sent = form.get("id")
     book_id = BookId.try_parse(sent if isinstance(sent, str) else None)
     book = next((candidate for candidate in library_of(request).list().books if candidate.id == book_id), None)
-    if book is None or not await run_in_threadpool(book_service_of(request).delete, book.id):
+    service = book_service_of(request)
+    if book is None or not await run_in_threadpool(service.retry if retry else service.delete, book.id):
         raise HTTPException(status_code=404)
     response = RedirectResponse("/", status_code=302)
-    set_notice(response, DELETED, book.title)
+    set_notice(response, RETRIED if retry else DELETED, book.title)
     return response

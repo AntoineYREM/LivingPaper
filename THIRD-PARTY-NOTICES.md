@@ -37,6 +37,11 @@ The server is being rewritten in Python (epic PAPER-116); it is not shipped yet.
 | [httpx2](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client of the calls to providers |
 | [pdfminer.six](https://github.com/pdfminer/pdfminer.six) | MIT | Reading the text of a PDF |
 | [defusedxml](https://github.com/tiran/defusedxml) | PSF-2.0 | Reading the XML of an EPUB safely |
+| [LangGraph](https://github.com/langchain-ai/langgraph) (`langgraph`, `langgraph-checkpoint`, `langgraph-checkpoint-sqlite`, with `langgraph-prebuilt` and `langgraph-sdk`) | MIT | The analysis as a graph of steps, kept in SQLite |
+| [aiosqlite](https://github.com/omnilib/aiosqlite) | MIT | SQLite on the event loop, under the checkpointer |
+| [ormsgpack](https://github.com/aviramha/ormsgpack) | Apache-2.0 or MIT | Brought by LangGraph: the format of the steps kept |
+| [meteorjson](https://pypi.org/project/meteorjson/) | Apache-2.0, MIT or MPL-2.0 | Brought by LangGraph; not used directly |
+| [sqlite-vec](https://github.com/asg017/sqlite-vec) | MIT or Apache-2.0 | Brought by the SQLite checkpointer; the passages of books will use it (PAPER-123) |
 
 For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), types-defusedxml (Apache-2.0).
 
