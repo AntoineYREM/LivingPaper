@@ -1,0 +1,58 @@
+[project]
+name = "livingpaper"
+# The version of the application, shown in the footer. Same number as Directory.Build.props while the .NET code is still in the
+# repository (a test checks it); it becomes the only place once the .NET code is removed (PAPER-128).
+version = "0.8.0"
+description = "Chat with the characters of your books."
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.12"
+dependencies = [
+    # The web framework: routes, forms, streamed responses (Starlette underneath).
+    "fastapi>=0.166.0",
+    # The templates of the pages (the Razor views copied into Jinja2).
+    "jinja2>=3.1.6",
+    # The configuration read from environment variables (and from .env in development).
+    "pydantic-settings>=2.16.4",
+    # Reading the forms of the pages (FastAPI needs it for form fields and uploads).
+    "python-multipart>=0.0.34",
+    # The server that runs the application.
+    "uvicorn[standard]>=0.56.0",
+]
+
+[project.scripts]
+livingpaper = "livingpaper.web.server:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--import-mode=importlib"]
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "SIM", "RUF", "PTH", "ASYNC"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# assert is how pytest checks; tests use fixed fake secrets.
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]

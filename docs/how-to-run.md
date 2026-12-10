@@ -68,6 +68,20 @@ dotnet run --project src/LivingPaper.Web
 It listens on <http://localhost:5059> and keeps its data in `./data`, relative to the folder you run the command from (the folder is
 ignored by git). Set `DATA_DIRECTORY` to put it elsewhere.
 
+### The Python version (in progress)
+
+The server is being rewritten in Python in `backend/` (epic PAPER-116). It does not have its pages yet: use the .NET version
+above to use LivingPaper. To start what exists, you need [uv](https://docs.astral.sh/uv/):
+
+```bash
+cd backend
+uv sync
+ENVIRONMENT=development uv run livingpaper
+```
+
+It listens on <http://127.0.0.1:8080> (`HOST` and `PORT` change it), reads the same variables as the .NET version (`DATA_DIRECTORY`,
+`LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too.
+
 ## Configuration
 
 Everything is optional. Set these as environment variables (in Docker, under `environment:` in `docker-compose.yml`).

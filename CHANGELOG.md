@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The server starts its move to Python** (PAPER-116): FastAPI, Jinja2 templates with the same pages, LangGraph for the
+  analysis and the chat. It is built step by step in `backend/`, next to the .NET code, which stays the version you run until
+  the Python one does everything the same. First step (PAPER-117): the base of the project, the texts of the interface,
+  the protection of the forms, the files of the pages with their version, and the canonical addresses.
+
 ## [0.8.0] - 2026-11-29
 
 Connect a provider once, search its models, and say which one does what. Your settings are converted by themselves (see

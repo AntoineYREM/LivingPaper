@@ -53,3 +53,29 @@ jobs:
       - name: Build the Docker image
         run: docker build --tag livingpaper:ci .
 
+  # The Python version of the server (backend/, epic PAPER-116), being written next to the .NET one.
+  python:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      # --locked: uv.lock must match pyproject.toml, so the CI tests the exact versions of the lock file.
+      - name: Install
+        run: uv sync --locked
+
+      - name: Style
+        run: uv run ruff check && uv run ruff format --check
+
+      - name: Types
+        run: uv run mypy
+
+      - name: Test
+        run: uv run pytest
+

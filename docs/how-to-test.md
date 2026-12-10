@@ -19,6 +19,24 @@ dotnet test --project tests/LivingPaper.Application.Tests -- --filter-class "*Bo
 dotnet test --project tests/LivingPaper.Application.Tests -- --filter-method "*Export*"
 ```
 
+## The Python version (`backend/`)
+
+The server is being rewritten in Python (epic PAPER-116). Its tests use **pytest**, and never call a real AI provider either:
+
+```bash
+cd backend
+uv sync                      # once: installs Python 3.12 if needed, and the dependencies
+uv run pytest                # every test
+uv run pytest tests/web      # one folder
+uv run pytest -k csrf        # the tests whose name holds "csrf"
+uv run ruff check            # style and common mistakes
+uv run ruff format --check   # layout
+uv run mypy                  # types (strict)
+```
+
+The tests of the web application build an application per test with `create_app`, each with its own temporary data directory, and
+call it with FastAPI's `TestClient`, without a real server. The CI runs all of it.
+
 ## What is tested, and where
 
 | Project | What it covers |
