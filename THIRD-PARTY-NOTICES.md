@@ -35,8 +35,10 @@ The server is being rewritten in Python (epic PAPER-116); it is not shipped yet.
 | [OpenAI Python library](https://github.com/openai/openai-python) | Apache-2.0 | The OpenAI-compatible API, under LangChain |
 | [tiktoken](https://github.com/openai/tiktoken) | MIT | Brought by `langchain-openai`; not used to cut texts |
 | [httpx2](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client of the calls to providers |
+| [pdfminer.six](https://github.com/pdfminer/pdfminer.six) | MIT | Reading the text of a PDF |
+| [defusedxml](https://github.com/tiran/defusedxml) | PSF-2.0 | Reading the XML of an EPUB safely |
 
-For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0).
+For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), types-defusedxml (Apache-2.0).
 
 ## For development and tests only (not shipped)
 

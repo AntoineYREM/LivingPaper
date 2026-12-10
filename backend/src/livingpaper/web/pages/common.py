@@ -2,6 +2,7 @@
 
 from fastapi import HTTPException, Request
 
+from livingpaper.application.book_service import BookService
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import ModelChoices
 from livingpaper.application.settings_service import SettingsService
@@ -40,3 +41,8 @@ def is_handler(handler: str | None, name: str) -> bool:
 def llm_settings_of(request: Request) -> SettingsService:
     settings: SettingsService = request.app.state.llm_settings
     return settings
+
+
+def book_service_of(request: Request) -> BookService:
+    service: BookService = request.app.state.book_service
+    return service

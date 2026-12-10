@@ -6,15 +6,18 @@ from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
+from livingpaper.application.book_service import BookService
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.library import Library, NoAnalysisQueue
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
+from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
 from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
+from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
@@ -26,9 +29,10 @@ from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
-from livingpaper.web.pages import book, design, errors, examples, language, library, provider
+from livingpaper.web.pages import add, book, design, errors, examples, language, library, provider
 from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
+from livingpaper.web.upload_limit import UploadLimitMiddleware
 from livingpaper.web.version import app_version
 
 logger = logging.getLogger(__name__)
@@ -75,14 +79,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         logger.info("The address of a book changed from %s to %s.", old, new)
     # The analysis comes with PAPER-122 (its queue).
-    app.state.library = Library(JsonBookRepository(books_directory), example_catalog, NoAnalysisQueue())
+    books = JsonBookRepository(books_directory)
+    queue = NoAnalysisQueue()
+    app.state.library = Library(books, example_catalog, queue)
+    texts = FileBookTextStore(settings.data_directory / "uploads")
+    app.state.book_service = BookService(books, texts, FileBookTextExtractor(), example_catalog, queue)
     # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
     repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
     tester = LlmConnectionTester(LangChainChatModelFactory(), LangChainEmbeddingModelFactory(), app.state.prompts)
     app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
     app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
 
-    for page in (library, examples, book, language, design, settings_page, provider):
+    for page in (library, add, examples, book, language, design, settings_page, provider):
         app.include_router(page.router)
 
     app.add_exception_handler(HTTPException, errors.http_error)
@@ -94,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The last one added runs first: canonical address, then the files of wwwroot, then the token and the language of the request.
     app.add_middleware(LanguageMiddleware, offered=offered, catalog=catalog)
     app.add_middleware(CsrfCookieMiddleware)
+    app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES})
     app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
     app.add_middleware(CanonicalAddressMiddleware)
     return app

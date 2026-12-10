@@ -1,0 +1,142 @@
+"""Adding a book and deleting one (the AddAsync and DeleteAsync of BookService in .NET). The file and the text of a book never go
+in a log."""
+
+import threading
+from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
+from pathlib import PurePath
+
+from livingpaper.application.book_text import AddBookResult, BookReadError, BookRejection, BookTextExtractor, BookTextStore
+from livingpaper.application.books import BookRepository, ExampleCatalog
+from livingpaper.application.library import AnalysisQueue
+from livingpaper.domain.book import Book, BookId
+from livingpaper.domain.limits import BookLimits, clip
+
+# The largest book file accepted: 20 MB.
+MAX_BOOK_BYTES = 20 * 1024 * 1024
+# The title of a book whose file and sender give none.
+UNTITLED_BOOK = "Untitled book"
+
+
+class BookService:
+    def __init__(
+        self,
+        books: BookRepository,
+        texts: BookTextStore,
+        extractor: BookTextExtractor,
+        examples: ExampleCatalog,
+        queue: AnalysisQueue,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.books = books
+        self.texts = texts
+        self.extractor = extractor
+        self.examples = examples
+        self.queue = queue
+        self.clock = clock
+        self._lock = threading.Lock()
+
+    def add(self, content: bytes | None, file_name: str | None, title: str | None, replace: bool) -> AddBookResult:
+        """content: the file, at most MAX_BOOK_BYTES + 1 bytes read. title: the one the user typed, else the one of the file, else
+        the file name. replace: an earlier book of the same title is replaced instead of refusing the new one. Reading a big PDF
+        takes the processor for a while: the caller runs this outside the loop that serves requests."""
+        if not content:
+            return AddBookResult(None, BookRejection.EMPTY)
+        if len(content) > MAX_BOOK_BYTES:
+            return AddBookResult(None, BookRejection.TOO_LARGE)
+        try:
+            read = self.extractor.extract(content)
+        except BookReadError as error:
+            return AddBookResult(None, error.rejection)
+
+        safe_name = _clean_file_name(file_name)
+        book_title = (
+            _clean_title(title) or _clean_title(read.title) or _clean_title(_without_extension(safe_name)) or UNTITLED_BOOK
+        )
+
+        with self._lock:
+            existing = [book for book in self.books.list().books if _same_title(book.title, book_title)]
+            if existing and not replace:
+                return AddBookResult(None, BookRejection.DUPLICATE)
+            # The books that "Replace" deletes give their addresses back: a book analyzed again keeps its address.
+            book = Book(self._new_id(book_title, (old.id for old in existing)), book_title, safe_name, self.clock())
+            same_address = [old for old in existing if old.id == book.id]
+            for old in same_address:
+                # Same file names: the old book, its text and its steps must be gone before the new ones are written.
+                self._delete(old.id)
+            self.texts.save(book.id, read.text)
+            try:
+                self.books.save(book)
+            except BaseException:
+                # The text of a book that does not exist must not stay on the disk.
+                self.texts.delete(book.id)
+                raise
+            # The new book is saved first: if something fails now, the user has two books instead of none.
+            for old in existing:
+                if old not in same_address:
+                    self._delete(old.id)
+            # The analysis starts by itself: there is no confirmation step.
+            self.queue.enqueue(book.id)
+            return AddBookResult(book, replaced=bool(existing))
+
+    def delete(self, book_id: BookId) -> bool:
+        """False when there was no such book (its text, if any is left, is deleted anyway)."""
+        with self._lock:
+            return self._delete(book_id)
+
+    def _delete(self, book_id: BookId) -> bool:
+        # The analysis of the book, if one is running, is stopped and awaited first: it would write the book again. Its passages go
+        # with it once they are kept (PAPER-123).
+        self.queue.cancel(book_id)
+        existed = self.books.delete(book_id)
+        self.texts.delete(book_id)
+        return existed
+
+    def _new_id(self, title: str, give_back: Iterable[BookId]) -> BookId:
+        """The slug of the title, with a number when a book of the library or an example already has it. The addresses in give_back
+        belong to books about to be deleted: they count as free."""
+        listing = self.books.list()
+        taken = {str(book.id) for book in listing.books}
+        # A file that cannot be read still holds its name: a new book must not overwrite it.
+        taken |= {PurePath(file.storage_name).stem for file in listing.unreadable}
+        taken |= {str(book.id) for book in self.examples.list().books}
+        taken -= {str(book_id) for book_id in give_back}
+        return BookId.from_title(title, lambda slug: slug in taken)
+
+
+def _normalize(text: str | None) -> str:
+    """Control characters become spaces and runs of spaces become one; a line break in a title would break a page."""
+    return " ".join("".join(" " if _is_control(character) else character for character in text or "").split())
+
+
+def _is_control(character: str) -> bool:
+    return ord(character) < 0x20 or 0x7F <= ord(character) <= 0x9F
+
+
+def _same_title(first: str, second: str) -> bool:
+    return _upper(_normalize(first)) == _upper(_normalize(second))
+
+
+def _upper(text: str) -> str:
+    """Letter by letter, as .NET compares while ignoring the case: "ß" stays one letter."""
+    return "".join(upper if len(upper := character.upper()) == 1 else character for character in text)
+
+
+def _clean_title(title: str | None) -> str | None:
+    cleaned = _normalize(title)
+    return clip(cleaned, BookLimits.TITLE) if cleaned else None
+
+
+def _clean_file_name(file_name: str | None) -> str:
+    """Only the name: a browser may send a whole path ("C:\\fakepath\\book.epub"), and a path must never go further. Control
+    characters are removed."""
+    name = file_name or ""
+    name = name[max(name.rfind("/"), name.rfind("\\")) + 1 :]
+    name = "".join(character for character in name if not _is_control(character)).strip()
+    return clip(name, BookLimits.FILE_NAME)
+
+
+def _without_extension(file_name: str) -> str:
+    """The name without what follows its last dot, as .NET's Path.GetFileNameWithoutExtension: ".epub" gives nothing."""
+    dot = file_name.rfind(".")
+    return file_name[:dot] if dot >= 0 else file_name

@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and chosen for each use; the calls go through LangChain, with the same rules (no redirect followed, time limits, no error
   body shown). The keys are encrypted with a key of the Python version (`data/keys/settings.fernet.key`): a key saved by the
   .NET version cannot be read by it and must be entered again on the settings page.
+  Fifth step (PAPER-121): adding a book (EPUB or PDF, checked by its content, 20 MB at most) and deleting one. The text of a
+  book and its parts are the same as with the .NET version; PDFs are read with pdfminer.six. Until the analysis comes to the
+  Python version (PAPER-122), a book sent waits.
 
 ## [0.8.0] - 2026-11-29
 
