@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from livingpaper.application.library import Library
+from livingpaper.application.passages import IndexFailure, PassagesState, PassagesView
 from livingpaper.domain.book import Book, BookStatus
 from livingpaper.web.analysis_contents import AnalysisChapter, AnalysisStep, ChapterState, analysis_contents
 from livingpaper.web.localization.localizer import Localizer
@@ -52,6 +53,24 @@ class ProgressPanel:
     chapters: list[ChapterLine]
 
 
+@dataclass(frozen=True)
+class PassagesPanel:
+    """The passages of a book as its page shows them. progress: not None while they are indexed, and the page then refreshes by
+    itself. action: the words of the button that asks for the indexing, None when there is nothing to ask."""
+
+    book: Book
+    text: str
+    problem: str | None = None
+    action: str | None = None
+    progress: str | None = None
+    done: int | None = None
+    total: int | None = None
+
+    @property
+    def active(self) -> bool:
+        return self.progress is not None
+
+
 class BookPresenter:
     def __init__(self, library: Library, t: Localizer) -> None:
         self.library = library
@@ -93,6 +112,57 @@ class BookPresenter:
             for index, chapter in enumerate(chapters)
         ]
         return ProgressPanel(row, lines)
+
+    def passages(self, book: Book, view: PassagesView) -> PassagesPanel:
+        t = self.t
+        problem = None if view.failure is None else self._index_problem(view.failure)
+        index_or_retry = t("book.passages.index") if problem is None else t("book.passages.retry")
+        match view.state:
+            case PassagesState.MISSING:
+                return PassagesPanel(book, t("book.passages.missing"), problem)
+            case PassagesState.NOT_INDEXED:
+                return PassagesPanel(book, t("book.passages.pending"), problem, index_or_retry)
+            case PassagesState.OUTDATED:
+                return PassagesPanel(
+                    book, t("book.passages.outdated", model=view.model or ""), problem, t("book.passages.reindex")
+                )
+            case PassagesState.INDEXING:
+                total = view.total if view.total > 0 else view.passages
+                progress = t("books.progress.indexing", done=view.done, total=total)
+                return PassagesPanel(book, progress, progress=progress, done=view.done, total=total)
+            case PassagesState.CHECKING:
+                checking = t("book.passages.checking")
+                return PassagesPanel(book, checking, progress=checking)
+            case PassagesState.UNCHECKED if view.failure == IndexFailure.VECTORS_DIFFER:
+                # A check that found other vectors says all there is to say: no second sentence.
+                return PassagesPanel(book, t("book.passages.differ"), action=t("book.passages.reindex"))
+            case PassagesState.UNCHECKED:
+                return PassagesPanel(book, t("book.passages.unchecked"), problem, index_or_retry)
+            case _:
+                key = "book.passages.indexedOne" if view.passages == 1 else "book.passages.indexedOther"
+                return PassagesPanel(book, t(key, count=view.passages, model=view.model or ""))
+
+    def _index_problem(self, failure: IndexFailure) -> str:
+        t = self.t
+        match failure:
+            case IndexFailure.NO_MODEL:
+                return t("index.failure.noModel")
+            case IndexFailure.MODEL_UNREACHABLE:
+                return t("index.failure.modelUnreachable")
+            case IndexFailure.KEY_REFUSED:
+                return t("index.failure.keyRefused")
+            case IndexFailure.CANNOT_VECTORIZE:
+                return t("index.failure.cannotVectorize")
+            case IndexFailure.PROVIDER_ERROR:
+                return t("index.failure.providerError")
+            case IndexFailure.INVALID_REPLY:
+                return t("index.failure.invalidReply")
+            case IndexFailure.INDEX_UNUSABLE:
+                return t("index.failure.indexUnusable")
+            case IndexFailure.VECTORS_DIFFER:
+                return t("index.failure.vectorsDiffer")
+            case _:
+                return t("index.failure.unexpected")
 
     def facts(self, book: Book) -> list[tuple[str, str]]:
         """What the analysis cost, for the page of a finished book."""

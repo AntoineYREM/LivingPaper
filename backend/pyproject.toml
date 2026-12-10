@@ -31,6 +31,9 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     # Reading the forms of the pages (FastAPI needs it for form fields and uploads).
     "python-multipart>=0.0.34",
+    # The vector extension of SQLite (vec_distance_cosine): the passages of books and their vectors in data/rag.db, the same
+    # extension as the .NET version.
+    "sqlite-vec>=0.1.9",
     # The server that runs the application.
     "uvicorn[standard]>=0.56.0",
 ]
@@ -75,3 +78,8 @@ max-line-length = 140
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests"]
+
+# sqlite-vec ships no types: it only loads its extension into a connection.
+[[tool.mypy.overrides]]
+module = ["sqlite_vec"]
+ignore_missing_imports = true

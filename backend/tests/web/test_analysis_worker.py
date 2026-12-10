@@ -16,8 +16,9 @@ from fastapi.testclient import TestClient
 
 from livingpaper.application.book_service import BookService
 from livingpaper.application.chat_models import ChatFailureKind, ChatProviderError
+from livingpaper.application.passages import BookKey, BookShelf
 from livingpaper.domain.book import Book, BookId, BookStatus
-from tests.analysis_fakes import ChosenModel, KeyedPrompts, ModelCall, ScriptedModels, default_reply
+from tests.analysis_fakes import EMBEDDING, ChosenModel, FakeEmbeddings, KeyedPrompts, ModelCall, ScriptedModels, default_reply
 from tests.web.conftest import AppFactory
 
 TOKEN_FIELD = "__RequestVerificationToken"
@@ -219,3 +220,70 @@ def test_the_key_never_reaches_the_logs_of_the_analysis(make_app: AppFactory, ca
 
     assert all("sk-secret-key-123" not in record.getMessage() for record in caplog.records)
     assert any("ModelRefused" in record.getMessage() for record in caplog.records)
+
+
+# ---- The passages, with the real data/rag.db and a fake model for vectorization ----
+
+
+def with_vectors(embeddings: FakeEmbeddings) -> Callable[[FastAPI], None]:
+    def prepare(app: FastAPI) -> None:
+        app.state.llm_settings = ChosenModel(embedding=EMBEDDING)
+        app.state.embedding_models = embeddings
+
+    return prepare
+
+
+def test_the_passages_of_a_book_are_kept_and_indexed_at_the_end_of_its_analysis(make_app: AppFactory) -> None:
+    embeddings = FakeEmbeddings()
+    with running(make_app, before=with_vectors(embeddings)) as site:
+        book_id = site.send()
+        book = site.wait_for(book_id, BookStatus.DONE, BookStatus.FAILED)
+
+        assert book.status == BookStatus.DONE and book.embedding_tokens > 0
+        state = site.app.state.passages.get_state(BookKey(BookShelf.LIBRARY, str(book_id)))
+        assert state is not None and (state.passages, state.embedding_model) == (1, "bge-m3")
+        page = site.client.get(f"/books/{book_id}").text
+        assert "Passages of the book" in page and "Indexed: 1 passage, with bge-m3." in page
+        assert "Export" in page
+
+
+def test_a_failed_indexing_is_asked_again_from_the_page_and_runs_in_the_background(make_app: AppFactory) -> None:
+    embeddings = FakeEmbeddings()
+    embeddings.failure = ChatProviderError(ChatFailureKind.HTTP, "refused", 401)
+    with running(make_app, before=with_vectors(embeddings)) as site:
+        book_id = site.send()
+        site.wait_for(book_id, BookStatus.DONE)
+        page = site.client.get(f"/books/{book_id}").text
+        assert "The key of the model for vectorization was refused." in page and "Retry indexing" in page
+
+        embeddings.failure = None
+        answer = site.client.post(f"/books/{book_id}?handler=Reindex", data={TOKEN_FIELD: site.token()})
+
+        assert answer.status_code == 302 and answer.headers["location"] == f"/books/{book_id}"
+        deadline = time.monotonic() + 10
+        while site.app.state.analysis_worker.is_queued(book_id) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        panel = site.client.get(f"/books/{book_id}?handler=Passages").text
+        assert "Indexed: 1 passage, with bge-m3." in panel and 'data-state="stopped"' in panel
+        book = site.book(book_id)
+        assert book is not None and book.status == BookStatus.DONE and book.index_error_code is None
+        # Nothing more to do: the page just shows what it is.
+        again = site.client.post(f"/books/{book_id}?handler=Reindex", data={TOKEN_FIELD: site.token()})
+        assert again.status_code == 302 and not site.app.state.analysis_worker.is_queued(book_id)
+
+
+def test_without_a_model_for_vectorization_the_page_of_a_book_says_nothing_of_passages(make_app: AppFactory) -> None:
+    with running(make_app) as site:
+        book_id = site.send()
+        site.wait_for(book_id, BookStatus.DONE)
+
+        assert "Passages of the book" not in site.client.get(f"/books/{book_id}").text
+        assert site.client.get(f"/books/{book_id}?handler=Passages").status_code == 404
+        assert site.client.post("/books/missing?handler=Reindex", data={TOKEN_FIELD: site.token()}).status_code == 404
+
+
+def test_the_library_says_which_books_hold_passages_in_their_export(make_app: AppFactory) -> None:
+    with running(make_app, before=with_vectors(FakeEmbeddings())) as site:
+        site.wait_for(site.send(), BookStatus.DONE)
+
+        assert "This file holds the text of the book" in site.client.get("/").text

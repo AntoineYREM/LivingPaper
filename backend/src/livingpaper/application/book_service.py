@@ -7,9 +7,18 @@ from datetime import UTC, datetime
 from pathlib import PurePath
 
 from livingpaper.application.analysis_options import AnalysisFailure
+from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_text import AddBookResult, BookReadError, BookRejection, BookTextExtractor, BookTextStore
 from livingpaper.application.books import BookRepository, ExampleCatalog
 from livingpaper.application.library import AnalysisQueue, AnalysisSteps, is_interrupted
+from livingpaper.application.passages import (
+    BookKey,
+    BookShelf,
+    PassageIndex,
+    PassageIndexUnusableError,
+    PassagesState,
+    PassagesView,
+)
 from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.limits import BookLimits, clip
 
@@ -29,9 +38,13 @@ class BookService:
         queue: AnalysisQueue,
         steps: AnalysisSteps | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        passages: PassageIndex | None = None,
+        indexer: BookIndexer | None = None,
     ) -> None:
         self.books = books
         self.steps = steps
+        self.passages = passages
+        self.indexer = indexer
         self.texts = texts
         self.extractor = extractor
         self.examples = examples
@@ -124,16 +137,67 @@ class BookService:
             for book in sorted((book for book in listed if book.status == BookStatus.WAITING), key=lambda book: book.sent_at):
                 self.queue.enqueue(book.id)
 
+    # ---- The passages ----
+
+    def describe_passages(self, book: Book) -> PassagesView | None:
+        """What the page of a book of the library says about its passages; None when there is nothing to say."""
+        if self.indexer is None or book.status != BookStatus.DONE:
+            return None
+        return self.indexer.describe(book, _library(book.id), self.queue.is_queued(book.id))
+
+    def reindex(self, book_id: BookId) -> bool:
+        """Asks for the vectors of the passages of a book: after a failure, because another model was chosen, or because those that
+        came with its file are not checked. False when there is nothing to do: no such book, no passages, vectors already up to
+        date, or the book already in the queue."""
+        with self._lock:
+            book = self.books.get(book_id)
+            view = None if book is None else self.describe_passages(book)
+            if book is None or view is None or view.state not in _CAN_BE_INDEXED:
+                return False
+            # What the page shows while the book waits. Vectors to be checked count nothing: the check comes first.
+            book.index_error_code = None
+            book.index_done, book.index_total = 0, 0 if view.state == PassagesState.UNCHECKED else view.passages
+            self.books.save(book)
+            return self.queue.enqueue_indexing(book_id)
+
+    async def index(self, book_id: BookId) -> None:
+        """The indexing asked by reindex, run by the background worker. The book stays done meanwhile: it can be read and its
+        characters chatted with."""
+        book = self.books.get(book_id)
+        if self.indexer is None or book is None or book.status != BookStatus.DONE:
+            return
+
+        def update(change: Callable[[Book], None]) -> None:
+            # The book as it is now, so that a change made meanwhile is not written over.
+            current = self.books.get(book_id)
+            if current is not None:
+                change(current)
+                self.books.save(current)
+
+        await self.indexer.index_passages(_library(book_id), update)
+
     def _delete(self, book_id: BookId) -> bool:
         # The analysis of the book, if one is running, is stopped and awaited first: it would write the book again. What it kept
         # between its steps goes with the book, or a new book sent under the same address would resume from the notes of the old
-        # one. Its passages go with it once they are kept (PAPER-123).
+        # one. Its passages go with it.
         self.queue.cancel(book_id)
         if self.steps is not None:
             self.steps.forget(book_id)
         existed = self.books.delete(book_id)
         self.texts.delete(book_id)
+        self._delete_passages(book_id)
         return existed
+
+    def _delete_passages(self, book_id: BookId) -> None:
+        """The passages of a book go with it. An index that cannot be used does not keep the book from being deleted; the analysis
+        of a book removes what may have stayed under its address."""
+        if self.passages is None:
+            return
+        try:
+            if self.passages.check() is None:
+                self.passages.delete(_library(book_id))
+        except PassageIndexUnusableError:
+            pass
 
     def _new_id(self, title: str, give_back: Iterable[BookId]) -> BookId:
         """The slug of the title, with a number when a book of the library or an example already has it. The addresses in give_back
@@ -145,6 +209,13 @@ class BookService:
         taken |= {str(book.id) for book in self.examples.list().books}
         taken -= {str(book_id) for book_id in give_back}
         return BookId.from_title(title, lambda slug: slug in taken)
+
+
+_CAN_BE_INDEXED = (PassagesState.NOT_INDEXED, PassagesState.OUTDATED, PassagesState.UNCHECKED)
+
+
+def _library(book_id: BookId) -> BookKey:
+    return BookKey(BookShelf.LIBRARY, str(book_id))
 
 
 def _normalize(text: str | None) -> str:

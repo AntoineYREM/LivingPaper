@@ -1,5 +1,6 @@
 """Analyzes the books in the background, one at a time, so the user can leave the page (BookAnalysisWorker in .NET). It is the queue
-behind AnalysisQueue: the pages put a book in it and the analysis runs here, on the event loop of the application.
+behind AnalysisQueue: the pages put a book in it and the analysis runs here, on the event loop of the application. The same queue
+turns the passages of a book already analyzed into vectors, when the user asks.
 
 The pages call it from other threads (adding or deleting a book runs outside the loop), so everything it shares is behind a lock and
 it wakes the loop with call_soon_threadsafe. It logs ids and codes, never a title, a text of the book or a key."""
@@ -19,20 +20,24 @@ from livingpaper.domain.book import BookId
 logger = logging.getLogger(__name__)
 
 Analyze = Callable[[BookId], Coroutine[Any, Any, AnalysisFailure | None]]
+Index = Callable[[BookId], Coroutine[Any, Any, None]]
 
 # How long deleting a book waits for its analysis to stop: a step only stops between two writes, which is quick.
 _STOP_TIMEOUT = 30.0
 
 
 class _Ticket:
-    """A place in the queue. A book taken out and queued again gets a new ticket: the old place is then skipped, and the end of the
-    old run does not take the new place away. Compared by identity."""
+    """A place in the queue, and what to do there. A book taken out and queued again gets a new ticket: the old place is then
+    skipped, and the end of the old run does not take the new place away. Compared by identity."""
+
+    def __init__(self, indexing: bool = False) -> None:
+        self.indexing = indexing
 
 
 @dataclass
 class _Current:
     book_id: BookId
-    task: "asyncio.Task[AnalysisFailure | None]"
+    task: "asyncio.Task[Any]"
     done: threading.Event = field(default_factory=threading.Event)
 
 
@@ -52,10 +57,15 @@ class AnalysisWorker:
             return book_id in self._queued
 
     def enqueue(self, book_id: BookId) -> bool:
+        return self._add(book_id, _Ticket())
+
+    def enqueue_indexing(self, book_id: BookId) -> bool:
+        return self._add(book_id, _Ticket(indexing=True))
+
+    def _add(self, book_id: BookId, ticket: _Ticket) -> bool:
         with self._lock:
             if book_id in self._queued:
                 return False
-            ticket = _Ticket()
             self._queued[book_id] = ticket
             self._waiting.append((book_id, ticket))
         self._signal()
@@ -77,7 +87,7 @@ class AnalysisWorker:
 
     # ---- The loop ----
 
-    async def run(self, analyze: Analyze, recover: Callable[[], None]) -> None:
+    async def run(self, analyze: Analyze, recover: Callable[[], None], index: Index | None = None) -> None:
         """Serves the queue until cancelled (the application stops). recover finds again what a restart cut, first."""
         with self._lock:
             self._loop = asyncio.get_running_loop()
@@ -93,7 +103,11 @@ class AnalysisWorker:
             if next_one is None:
                 await self._sleep()
                 continue
-            await self._run_one(analyze, *next_one)
+            book_id, ticket = next_one
+            if ticket.indexing and index is None:
+                self._forget(book_id, ticket)
+                continue
+            await self._run_one(index if ticket.indexing and index is not None else analyze, book_id, ticket)
 
     def _next(self) -> tuple[BookId, _Ticket] | None:
         with self._lock:
@@ -110,12 +124,18 @@ class AnalysisWorker:
         await wake.wait()
         wake.clear()
 
-    async def _run_one(self, analyze: Analyze, book_id: BookId, ticket: _Ticket) -> None:
-        task = asyncio.create_task(analyze(book_id))
+    def _forget(self, book_id: BookId, ticket: _Ticket) -> None:
+        with self._lock:
+            if self._queued.get(book_id) is ticket:
+                del self._queued[book_id]
+
+    async def _run_one(self, work: Analyze | Index, book_id: BookId, ticket: _Ticket) -> None:
+        task: asyncio.Task[Any] = asyncio.create_task(work(book_id))
         current = _Current(book_id, task)
         with self._lock:
             self._current = current
-        logger.info("The analysis of book %s started.", book_id)
+        what = "indexing" if ticket.indexing else "analysis"
+        logger.info("The %s of book %s started.", what, book_id)
         try:
             await asyncio.wait([task])
         except asyncio.CancelledError:
@@ -130,22 +150,23 @@ class AnalysisWorker:
                 if self._queued.get(book_id) is ticket:
                     del self._queued[book_id]
             current.done.set()
-        self._report(book_id, task)
+        self._report(what, book_id, task)
 
     @staticmethod
-    def _report(book_id: BookId, task: "asyncio.Task[AnalysisFailure | None]") -> None:
+    def _report(what: str, book_id: BookId, task: "asyncio.Task[Any]") -> None:
         if task.cancelled():
             # The book was deleted or retried while it ran: nothing more to do for it.
-            logger.info("The analysis of book %s was stopped.", book_id)
+            logger.info("The %s of book %s was stopped.", what, book_id)
             return
         error = task.exception()
         if error is not None:
-            # The analysis turns its own failures into the book's state; this is a disk or a bug.
-            logger.error("The analysis of book %s could not be recorded: %s.", book_id, type(error).__name__)
+            # The work turns its own failures into the book's state; this is a disk or a bug.
+            logger.error("The %s of book %s could not be recorded: %s.", what, book_id, type(error).__name__)
         elif (failure := task.result()) is not None:
-            logger.warning("The analysis of book %s stopped: %s.", book_id, failure)
+            logger.warning("The %s of book %s stopped: %s.", what, book_id, failure)
         else:
-            logger.info("The analysis of book %s is done.", book_id)
+            # A failure of an indexing is written on the book, not here.
+            logger.info("The %s of book %s ended.", what, book_id)
 
     def _signal(self) -> None:
         with self._lock:

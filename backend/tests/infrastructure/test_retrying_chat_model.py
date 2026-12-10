@@ -6,7 +6,7 @@ import logging
 import pytest
 
 from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
-from livingpaper.infrastructure.retrying_chat_model import DEFAULT_DELAYS, RetryingChatModel
+from livingpaper.infrastructure.retrying_chat_model import DEFAULT_DELAYS, RetryingChatModel, RetryingEmbeddingModel
 
 MESSAGES = [ChatMessage("user", "The text of the book.")]
 
@@ -106,3 +106,25 @@ def test_each_retry_is_logged_with_the_kind_and_the_status_but_no_text(caplog: p
     [record] = caplog.records
     assert "Http" in record.getMessage() and "503" in record.getMessage()
     assert "book" not in record.getMessage()
+
+
+def test_the_embeddings_are_retried_the_same_way() -> None:
+    class FlakyVectors:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def embed(self, texts: list[str], usage: UsageMeter | None = None) -> list[list[float]]:
+            self.calls += 1
+            if self.calls == 1:
+                raise http(429)
+            return [[1.0]]
+
+    waits: list[float] = []
+
+    async def wait(delay: float) -> None:
+        waits.append(delay)
+
+    inner = FlakyVectors()
+
+    assert asyncio.run(RetryingEmbeddingModel(inner, wait=wait).embed(["a"])) == [[1.0]]
+    assert (inner.calls, waits) == (2, [2.0])

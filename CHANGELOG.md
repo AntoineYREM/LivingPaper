@@ -29,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   as before. What each step found is kept in `data/analysis.db` (LangGraph's SQLite checkpointer), so a failed or cut
   analysis is retried from the library or its page and resumes where it stopped; it is deleted once the book is done, or with
   the book. The steps kept by the .NET version are not read: an analysis it left unfinished starts over.
+  Seventh step (PAPER-123): the passages of books. With a model chosen for vectorization, an analysis reads each part passage
+  by passage, keeps the passages with their scenes in `data/rag.db` (SQLite with sqlite-vec, the same file and format as the
+  .NET version, which is read as it is) and turns them into vectors; a failure there does not fail the analysis. The page of a
+  book says where its passages are, with a button to index them again, run in the background. The characters use them in the
+  chat with the next step (PAPER-124).
 
 ## [0.8.0] - 2026-11-29
 

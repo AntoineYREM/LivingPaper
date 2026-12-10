@@ -88,9 +88,9 @@ class ChatModel(Protocol):
 
 
 class EmbeddingModel(Protocol):
-    async def embed(self, texts: list[str]) -> list[list[float]]:
-        """One vector for each text, in their order; all of the same size, finite and not all zeros. No text: no call. Raises
-        ChatProviderError."""
+    async def embed(self, texts: list[str], usage: UsageMeter | None = None) -> list[list[float]]:
+        """One vector for each text, in their order; all of the same size, finite and not all zeros. No text: no call. The tokens
+        the provider reports are added to usage, as input tokens. Raises ChatProviderError."""
         ...
 
 

@@ -1,15 +1,26 @@
 """The page of a book: its summary and its characters once the analysis is done, its progress (refreshed by itself) while it runs,
 and what went wrong, with Retry, when it failed. An example opens here too, read only, with the way to copy it into the library.
-The progress is also served alone (?handler=Progress), for the page to refresh it while the analysis runs."""
+The progress is also served alone (?handler=Progress), for the page to refresh it while the analysis runs; so are the passages of a
+book done (?handler=Passages), while they are turned into vectors."""
 
 from fastapi import APIRouter, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import RedirectResponse, Response
 
-from livingpaper.domain.book import BookStatus
+from livingpaper.application.settings import SettingsFileError
+from livingpaper.domain.book import Book, BookStatus
+from livingpaper.web.book_presenter import PassagesPanel
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.page_notice import RETRIED, forget_notice, read_notice, set_notice
-from livingpaper.web.pages.common import book_service_of, is_handler, library_of, model_choices_of, parse_book_id, presenter_of
+from livingpaper.web.page_notice import INDEXING, RETRIED, forget_notice, read_notice, set_notice
+from livingpaper.web.pages.common import (
+    book_service_of,
+    is_handler,
+    library_of,
+    llm_settings_of,
+    model_choices_of,
+    parse_book_id,
+    presenter_of,
+)
 from livingpaper.web.templating import templates_of
 
 router = APIRouter()
@@ -24,16 +35,23 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
     presenter = presenter_of(request)
     templates = templates_of(request)
     is_done = book.status == BookStatus.DONE
-    # The chapter of the passages is announced once a model for vectorization can be chosen (PAPER-123).
-    panel = None if is_done else presenter.progress(book, with_passages=False)
+    panel = None if is_done else presenter.progress(book, with_passages=_with_passages(request))
+    # The passages of an example come with its export (PAPER-125).
+    passages = None if found.is_example else _passages(request, book)
 
     if is_handler(handler, "Progress"):
-        return templates.response(request, "partials/book_progress.html", {"panel": panel or presenter.progress(book, False)})
+        panel = panel or presenter.progress(book, with_passages=_with_passages(request))
+        return templates.response(request, "partials/book_progress.html", {"panel": panel})
+    if is_handler(handler, "Passages"):
+        if passages is None:
+            raise HTTPException(status_code=404)
+        return templates.response(request, "partials/book_passages.html", {"passages": passages})
 
     context = {
         "book": book,
         "row": presenter.describe(book),
         "panel": panel,
+        "passages": passages,
         "is_example": found.is_example,
         "is_done": is_done,
         "characters": sorted(book.characters, key=lambda character: character.position),
@@ -49,14 +67,37 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
 
 @router.post("/books/{book_id}")
 async def book_post(request: Request, book_id: str, handler: str | None = None) -> Response:
-    """Retry the analysis of the book. An example is never analyzed: it is not found here."""
-    if not is_handler(handler, "Retry"):
-        raise HTTPException(status_code=400)
+    """Retry the analysis of the book, or ask for the vectors of its passages. An example is never analyzed: it is not found here."""
     parsed = parse_book_id(book_id)
     service = book_service_of(request)
+    if is_handler(handler, "Reindex"):
+        book = service.books.get(parsed)
+        if book is None:
+            raise HTTPException(status_code=404)
+        response = RedirectResponse(f"/books/{parsed}", status_code=302)
+        # The state may have changed since the page was shown (two clicks, another tab): the page then just shows what it is.
+        if await run_in_threadpool(service.reindex, parsed):
+            set_notice(response, INDEXING, book.title)
+        return response
+    if not is_handler(handler, "Retry"):
+        raise HTTPException(status_code=400)
     if not await run_in_threadpool(service.retry, parsed):
         raise HTTPException(status_code=404)
     book = service.books.get(parsed)
     response = RedirectResponse(f"/books/{parsed}", status_code=302)
     set_notice(response, RETRIED, book.title if book is not None else "")
     return response
+
+
+def _with_passages(request: Request) -> bool:
+    """The analysis ends by keeping the passages: a model for vectorization is chosen and the index can be used here."""
+    try:
+        return request.app.state.passages.check() is None and llm_settings_of(request).embedding_provider() is not None
+    except SettingsFileError:
+        # The settings page says what is wrong with the file; this page does not repeat it.
+        return False
+
+
+def _passages(request: Request, book: Book) -> PassagesPanel | None:
+    view = book_service_of(request).describe_passages(book)
+    return None if view is None else presenter_of(request).passages(book, view)

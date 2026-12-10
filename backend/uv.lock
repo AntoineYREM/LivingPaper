@@ -1042,6 +1042,7 @@ dependencies = [
     { name = "pdfminer-six" },
     { name = "pydantic-settings" },
     { name = "python-multipart" },
+    { name = "sqlite-vec" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1066,6 +1067,7 @@ requires-dist = [
     { name = "pdfminer-six", specifier = ">=20260107" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "python-multipart", specifier = ">=0.0.34" },
+    { name = "sqlite-vec", specifier = ">=0.1.9" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.56.0" },
 ]
 

@@ -1,11 +1,13 @@
 """The use case "analyze a book" (BookAnalyzer and AnalysisRun in .NET), as a LangGraph graph:
 
-    read_part (one per part, a few at a time) -> merge -> profile (one per character), summary, story -> plot
+    read_part (one per part, a few at a time) -> merge -> profile (one per character), summary, story -> plot -> passages
 
 1. each part of the book is read; the model notes its characters and its scenes;
 2. the notes are merged: one character under several names becomes one, the most important are kept;
 3. a profile for each kept character, the summary of the book and the story of the book scene by scene, then the short summary of
-   the plot, written from the story.
+   the plot, written from the story;
+4. when a model for vectorization is chosen, the passages of the book are kept with the scenes that cover them, then turned into
+   vectors (docs/specs/rag.md, sections 5 and 6). An indexing that fails does not fail the analysis: the book says why.
 
 The graph keeps its state in a checkpointer (SQLite in the application) after each step. When a step fails, the steps that
 succeeded beside it are kept too: a retry resumes the graph where it stopped and pays for nothing twice. The state holds the notes
@@ -30,6 +32,7 @@ from langgraph.types import Send
 from livingpaper.application import analysis_notes as notes_of
 from livingpaper.application.analysis_notes import ChosenCharacter, PartNotes, PartRead
 from livingpaper.application.analysis_options import AnalysisError, AnalysisFailure, AnalysisOptions
+from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_splitter import split_book, strip_boilerplate
 from livingpaper.application.book_text import BookTextStore
 from livingpaper.application.books import BookRepository
@@ -40,6 +43,17 @@ from livingpaper.application.chat_models import (
     ChatModelFactory,
     ChatProviderError,
     UsageMeter,
+)
+from livingpaper.application.passage_cutter import cut_passages
+from livingpaper.application.passages import (
+    BookKey,
+    BookShelf,
+    IndexFailure,
+    Passage,
+    PassageIndex,
+    PassageIndexUnusableError,
+    PassageScene,
+    StoredPassage,
 )
 from livingpaper.application.prompts import PromptFileError, PromptKeys, PromptProvider, PromptVariables
 from livingpaper.application.settings import SettingsFileError
@@ -100,6 +114,8 @@ class BookAnalyzer:
         checkpointer: BaseCheckpointSaver[Any],
         options: AnalysisOptions | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        passages: PassageIndex | None = None,
+        indexer: BookIndexer | None = None,
     ) -> None:
         self.books = books
         self.texts = texts
@@ -109,6 +125,8 @@ class BookAnalyzer:
         self.checkpointer = checkpointer
         self.options = options or AnalysisOptions()
         self.clock = clock
+        self.passages = passages
+        self.indexer = indexer
 
     async def analyze(self, book_id: BookId) -> AnalysisFailure | None:
         """Analyzes the book if it is waiting, or resumes it after a failure that was set back to waiting. Returns why the analysis
@@ -134,6 +152,9 @@ class _AnalysisRun:
         self.model: ChatModel | None = None
         self.provider: LlmProvider | None = None
         self.parts: list[str] = []
+        # The passages of the book when they are kept (a model for vectorization is chosen), else None; and those of each part.
+        self.passages: list[Passage] | None = None
+        self.passages_of_part: dict[int, list[Passage]] = {}
         self.text_length = 0
         # What the steps after the merge read: a step started by a Send gets its own input, not the state.
         self.part_notes: list[PartNotes] = []
@@ -172,6 +193,12 @@ class _AnalysisRun:
         if not self.parts:
             raise AnalysisError(AnalysisFailure.TEXT_MISSING)
         self.text_length = len(text or "")
+        indexer = self.analyzer.indexer
+        if text is not None and self.analyzer.passages is not None and indexer is not None and indexer.is_on():
+            # A PDF has lost its paragraphs: its line breaks are only the ends of its pages.
+            self.passages = cut_passages(self.parts, lines_are_paragraphs="\f" not in text)
+            for passage in self.passages:
+                self.passages_of_part.setdefault(passage.part, []).append(passage)
 
         graph = self._graph()
         snapshot = await graph.aget_state(self.config)
@@ -217,12 +244,14 @@ class _AnalysisRun:
         builder.add_node("summary", self._summary, input_schema=_Task)
         builder.add_node("story", self._story, input_schema=_Task)
         builder.add_node("plot", self._plot)
+        builder.add_node("passages", self._keep_passages)
         builder.add_conditional_edges(START, self._to_parts, ["read_part"])
         builder.add_edge("read_part", "merge")
         builder.add_conditional_edges("merge", self._to_telling, ["profile", "summary", "story"])
         for step in ("profile", "summary", "story"):
             builder.add_edge(step, "plot")
-        builder.add_edge("plot", END)
+        builder.add_edge("plot", "passages")
+        builder.add_edge("passages", END)
         return builder.compile(checkpointer=self.analyzer.checkpointer)
 
     def _to_parts(self, state: AnalysisState) -> list[Send]:
@@ -247,14 +276,19 @@ class _AnalysisRun:
     async def _read_part(self, state: _Task) -> dict[str, Any]:
         index = state["index"]
         read: PartRead | None = None
-        # The passages of a part, numbered, are read with the passages of the book (PAPER-123).
+        passages = self.passages_of_part.get(index, [])
         for key in (PromptKeys.READ_PART, PromptKeys.READ_PART_SIMPLE):
+            # With kept passages, the rich notes read the part passage by passage, each with its number (without what it repeats
+            # of the one before), and say which passages each scene covers. The simple notes read the text alone.
+            numbered = key == PromptKeys.READ_PART and bool(passages)
+            user = "\n".join(f"[P{passage.number}] {passage.body}" for passage in passages) if numbered else self.parts[index]
+            span = (passages[0].number, passages[-1].number) if numbered else None
             try:
                 variables = {_V.BOOK_TITLE: self.book.title}
                 if key == PromptKeys.READ_PART:
-                    variables[_V.PASSAGE_RANGES] = ""
+                    variables[_V.PASSAGE_RANGES] = self._render(PromptKeys.PASSAGE_RANGES, {}) if numbered else ""
                 system = self._render(key, variables)
-                read = await self._ask(system, self.parts[index], notes_of.try_read_part)
+                read = await self._ask(system, user, _part_reader(span))
                 # The simple notes hold no scenes, whatever the model adds: the story has a hole where this part is.
                 if key == PromptKeys.READ_PART_SIMPLE:
                     read = PartRead(read.characters, None)
@@ -333,6 +367,33 @@ class _AnalysisRun:
                 raise
             return {"plot": ""}
         return {"plot": fit_story(plot, CharacterLimits.PLOT_SUMMARY)}
+
+    # ---- The passages ----
+
+    async def _keep_passages(self, state: AnalysisState) -> dict[str, Any]:
+        """Keeps the passages of the book, each with the scenes that cover it, then turns them into vectors. With no passages to
+        keep, those an earlier analysis left under the same address are removed: they would not be those of this one. An index
+        that fails does not stop the analysis."""
+        index = self.analyzer.passages
+        if index is None:
+            return {}
+        key = BookKey(BookShelf.LIBRARY, str(self.book.id))
+        parts = _part_notes(state)
+        try:
+            if index.check() is not None:
+                return {}
+            if self.passages is None:
+                await asyncio.to_thread(index.delete, key)
+                return {}
+            kept = [_stored(passage, parts[passage.part]) for passage in self.passages]
+            await asyncio.to_thread(index.save_passages, key, kept)
+        except PassageIndexUnusableError:
+            if self.passages is not None:
+                self._update(lambda book: setattr(book, "index_error_code", str(IndexFailure.INDEX_UNUSABLE)))
+            return {}
+        if self.analyzer.indexer is not None:
+            await self.analyzer.indexer.index_passages(key, self._update)
+        return {}
 
     async def _write_within(self, key: str, source: str, budget: int, before_try: Callable[[int, int], None] | None) -> str:
         """A text of about "budget" words. A model often writes more than it is told: a text over the budget is asked again, with
@@ -476,6 +537,22 @@ def _classify(error: ChatProviderError) -> AnalysisError:
     if error.kind == ChatFailureKind.REPLY_TOO_LONG:
         return AnalysisError(AnalysisFailure.REPLY_TOO_LONG, str(error.kind))
     return AnalysisError(AnalysisFailure.MODEL_UNREACHABLE, str(error.kind))
+
+
+def _part_reader(span: tuple[int, int] | None) -> Callable[[str], PartRead | None]:
+    """Reads the notes of a part; span: the numbers of its first and last passages when it was sent with them."""
+    return lambda reply: notes_of.try_read_part(reply, span)
+
+
+def _stored(passage: Passage, part: PartNotes) -> StoredPassage:
+    scenes = tuple(
+        PassageScene(scene.summary, tuple(scene.present))
+        for scene in part.scenes or []
+        if scene.first_passage is not None
+        and scene.last_passage is not None
+        and scene.first_passage <= passage.number <= scene.last_passage
+    )
+    return StoredPassage(passage.number, passage.text, scenes)
 
 
 def _part_notes(state: Mapping[str, Any]) -> list[PartNotes]:

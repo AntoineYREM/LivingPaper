@@ -13,10 +13,17 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatModel, ChatProviderError, UsageMeter
+from livingpaper.application.chat_models import (
+    ChatFailureKind,
+    ChatMessage,
+    ChatModel,
+    ChatProviderError,
+    EmbeddingModel,
+    UsageMeter,
+)
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.provider_http import address_of
-from livingpaper.infrastructure.retrying_chat_model import RetryingChatModel
+from livingpaper.infrastructure.retrying_chat_model import RetryingChatModel, RetryingEmbeddingModel
 
 # A key the OpenAI client can send when the provider needs none (a local server): it refuses an empty one.
 NO_KEY = "no-key"
@@ -111,13 +118,18 @@ class LangChainEmbeddingModel:
             check_embedding_ctx_length=False,
         )
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str], usage: UsageMeter | None = None) -> list[list[float]]:
         if not texts:
             return []
         try:
-            vectors = await self.model.aembed_documents(texts)
-        except (openai.OpenAIError, ValueError, KeyError, TypeError) as error:
+            # The OpenAI client LangChain set up, called directly: aembed_documents drops the tokens the provider reports.
+            response: Any = await self.model.async_client.create(input=texts, model=self.model.model, encoding_format="float")
+            vectors = [list(item.embedding) for item in sorted(response.data, key=lambda item: item.index)]
+        except (openai.OpenAIError, ValueError, KeyError, TypeError, AttributeError) as error:
             raise provider_error(error) from None
+        if usage is not None:
+            tokens = getattr(getattr(response, "usage", None), "prompt_tokens", 0)
+            usage.add(tokens if isinstance(tokens, int) and tokens > 0 else 0, 0, 0)
         if (
             len(vectors) != len(texts)
             or len({len(vector) for vector in vectors}) != 1
@@ -136,5 +148,6 @@ class LangChainChatModelFactory:
 
 
 class LangChainEmbeddingModelFactory:
-    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> LangChainEmbeddingModel:
-        return LangChainEmbeddingModel(provider)
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> EmbeddingModel:
+        model = LangChainEmbeddingModel(provider)
+        return RetryingEmbeddingModel(model) if retry_passing_failures else model
