@@ -334,6 +334,21 @@ def test_after_a_failure_retrying_resumes_at_the_step_that_failed_without_redoin
     assert book.input_tokens == 100 * len(bench.model.calls)
 
 
+def test_a_retry_with_another_cut_of_the_book_starts_over(bench: Bench) -> None:
+    # Cut in three parts of one page, the analysis stops on the third; then two pages a part give two parts.
+    book = bench.waiting_book()
+    bench.options = replace(bench.options, max_parallel_calls=1)
+    bench.fail_when(lambda call: call.is_part and "Page three" in call.user, down())
+    assert bench.run(book) == AnalysisFailure.MODEL_UNREACHABLE
+    bench.model.calls.clear()
+    bench.options = replace(bench.options, pages_per_part=2)
+
+    assert bench.retry(book) is None
+
+    assert bench.model.calls_of("analysis.readPart") == 2
+    assert (book.status, book.parts_total, book.parts_done) == (BookStatus.DONE, 2, 2)
+
+
 def test_the_steps_that_succeeded_beside_a_failed_one_are_kept(bench: Bench) -> None:
     book = bench.waiting_book()
 

@@ -95,6 +95,8 @@ class AnalysisState(TypedDict, total=False):
     plot: str
     # How many of the summary and the story are written (the page of the book says when both are).
     told: Annotated[int, operator.add]
+    # How the book was cut into parts (see _cut_of): a resume with another cut would mix the parts of both.
+    cut: str
 
 
 class _Task(TypedDict, total=False):
@@ -205,7 +207,9 @@ class _AnalysisRun:
 
         graph = self._graph()
         snapshot = await graph.aget_state(self.config)
-        resume = bool(snapshot.next)
+        cut = _cut_of(self.parts)
+        # A state kept before the cut was remembered has none: it is resumed, as it was then.
+        resume = bool(snapshot.next) and snapshot.values.get("cut", cut) == cut
         if not resume:
             # What a finished or abandoned graph left: this analysis starts over.
             await self.analyzer.checkpointer.adelete_thread(str(self.book.id))
@@ -215,7 +219,7 @@ class _AnalysisRun:
         self.told = values.get("told", 0)
         self._update(lambda book: _show_start(book, len(self.parts), values))
         traced = merged(self.config, self.analyzer.tracing.config("book-analysis", metadata={"book.id": str(self.book.id)}))
-        state = await graph.ainvoke(None if resume else {}, traced, durability="sync")
+        state = await graph.ainvoke(None if resume else {"cut": cut}, traced, durability="sync")
         self._finish(state)
         # The book is saved as done first. What is left over (the steps, the text) is cleaned up after: if that fails the book is
         # still done, and deleting the book deletes the rest.
@@ -541,6 +545,11 @@ def _classify(error: ChatProviderError) -> AnalysisError:
     if error.kind == ChatFailureKind.REPLY_TOO_LONG:
         return AnalysisError(AnalysisFailure.REPLY_TOO_LONG, str(error.kind))
     return AnalysisError(AnalysisFailure.MODEL_UNREACHABLE, str(error.kind))
+
+
+def _cut_of(parts: list[str]) -> str:
+    """The number of parts and the length of each: what the parts of a resumed analysis must match."""
+    return ",".join(str(len(part)) for part in parts)
 
 
 def _part_reader(span: tuple[int, int] | None) -> Callable[[str], PartRead | None]:

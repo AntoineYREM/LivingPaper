@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   open new ones and leave them open (PAPER-132).
 - A character sheet saved while the passages of its book are turned into vectors is no longer lost when the indexing writes
   its progress (PAPER-133).
+- An analysis retried after a change of `ANALYSIS_PAGES_PER_PART` starts over instead of mixing the parts of two cuts of the
+  book, which could read pages twice or fail as unexpected (PAPER-134).
 
 ## [0.9.0] - 2026-12-11
 
