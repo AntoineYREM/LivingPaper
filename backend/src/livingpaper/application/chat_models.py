@@ -2,6 +2,7 @@
 API. Faked in tests, which never call a real provider."""
 
 import threading
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -87,6 +88,36 @@ class ChatModel(Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class SearchTool:
+    """A tool the model may call before it answers: its name, and when to call it (a prompt). It takes one text, "query"."""
+
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class ToolReply:
+    """What a model given a tool did: it answered (text), or it asked to search (query). One of the two."""
+
+    text: str | None = None
+    query: str | None = None
+
+
+class ConversationModel(ChatModel, Protocol):
+    """A model that also writes its reply piece by piece, and can be given a tool: the chat with a character."""
+
+    def stream(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> AsyncIterator[str]:
+        """The reply, piece by piece, as the model writes it. Raises ChatProviderError, at the start or in the middle: STREAM_CUT
+        when the reply stopped before its end, EMPTY_REPLY when it holds no text, CONTENT_FILTERED, REPLY_TOO_LONG."""
+        ...
+
+    async def answer_or_search(self, messages: list[ChatMessage], tool: SearchTool, usage: UsageMeter | None = None) -> ToolReply:
+        """The whole reply, or the query the model wants to search with. Raises ChatProviderError: a provider or a model that
+        does not take tools refuses the call (HTTP 400, 404, 422...)."""
+        ...
+
+
 class EmbeddingModel(Protocol):
     async def embed(self, texts: list[str], usage: UsageMeter | None = None) -> list[list[float]]:
         """One vector for each text, in their order; all of the same size, finite and not all zeros. No text: no call. The tokens
@@ -99,6 +130,10 @@ class ChatModelFactory(Protocol):
         """The settings can change at any time, so a client is asked for when needed instead of kept. retry_passing_failures: False
         where the answer must come at once (the connection test): a wrong address would make the user wait through the retries."""
         ...
+
+
+class ConversationModelFactory(Protocol):
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ConversationModel: ...
 
 
 class EmbeddingModelFactory(Protocol):

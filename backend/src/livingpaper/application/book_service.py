@@ -3,7 +3,9 @@ text of a book never go in a log."""
 
 import threading
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import PurePath
 
 from livingpaper.application.analysis_options import AnalysisFailure
@@ -19,7 +21,9 @@ from livingpaper.application.passages import (
     PassagesState,
     PassagesView,
 )
-from livingpaper.domain.book import Book, BookId, BookStatus
+from livingpaper.domain.book import Book, BookId, BookStatus, Character
+from livingpaper.domain.character_validation import CharacterDraft, validate_character
+from livingpaper.domain.errors import FieldError
 from livingpaper.domain.limits import BookLimits, clip
 
 # The largest book file accepted: 20 MB.
@@ -137,6 +141,32 @@ class BookService:
             for book in sorted((book for book in listed if book.status == BookStatus.WAITING), key=lambda book: book.sent_at):
                 self.queue.enqueue(book.id)
 
+    # ---- The characters ----
+
+    def update_character(self, book_id: BookId, position: int, draft: CharacterDraft) -> "UpdateCharacterResult":
+        """Changes a character sheet. The chat always uses the texts saved here."""
+        with self._lock:
+            book = self.books.get(book_id)
+            index = next((i for i, character in enumerate(book.characters) if character.position == position), -1) if book else -1
+            if book is None or index < 0:
+                return UpdateCharacterResult(CharacterUpdateOutcome.NOT_FOUND)
+            if book.status != BookStatus.DONE:
+                return UpdateCharacterResult(CharacterUpdateOutcome.NOT_EDITABLE)
+            others = [character.name for character in book.characters if character.position != position]
+            errors = validate_character(draft, others)
+            if errors:
+                return UpdateCharacterResult(CharacterUpdateOutcome.INVALID, errors)
+            normalized = draft.normalized()
+            changed = replace(
+                book.characters[index],
+                name=normalized.name or "",
+                short_description=normalized.short_description or "",
+                chat_profile=normalized.chat_profile or "",
+            )
+            book.characters[index] = changed
+            self.books.save(book)
+            return UpdateCharacterResult(CharacterUpdateOutcome.SAVED, character=changed)
+
     # ---- The passages ----
 
     def describe_passages(self, book: Book) -> PassagesView | None:
@@ -209,6 +239,25 @@ class BookService:
         taken |= {str(book.id) for book in self.examples.list().books}
         taken -= {str(book_id) for book_id in give_back}
         return BookId.from_title(title, lambda slug: slug in taken)
+
+
+class CharacterUpdateOutcome(StrEnum):
+    SAVED = "Saved"
+    # The texts are not acceptable: see the errors. Nothing was changed.
+    INVALID = "Invalid"
+    # No such book, or no such character in it.
+    NOT_FOUND = "NotFound"
+    # The analysis of the book is not done: its sheets do not exist yet, or are about to be written.
+    NOT_EDITABLE = "NotEditable"
+
+
+@dataclass(frozen=True)
+class UpdateCharacterResult:
+    """The sheet as saved, or the errors by form field (never the text typed)."""
+
+    outcome: CharacterUpdateOutcome
+    errors: list[FieldError] = field(default_factory=list)
+    character: Character | None = None
 
 
 _CAN_BE_INDEXED = (PassagesState.NOT_INDEXED, PassagesState.OUTDATED, PassagesState.UNCHECKED)

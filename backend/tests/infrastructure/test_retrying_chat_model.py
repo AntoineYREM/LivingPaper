@@ -2,10 +2,18 @@
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 
 import pytest
 
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
+from livingpaper.application.chat_models import (
+    ChatFailureKind,
+    ChatMessage,
+    ChatProviderError,
+    SearchTool,
+    ToolReply,
+    UsageMeter,
+)
 from livingpaper.infrastructure.retrying_chat_model import DEFAULT_DELAYS, RetryingChatModel, RetryingEmbeddingModel
 
 MESSAGES = [ChatMessage("user", "The text of the book.")]
@@ -21,6 +29,39 @@ class Flaky:
         if self.failures:
             raise self.failures.pop(0)
         return "reply"
+
+    async def answer_or_search(self, messages: list[ChatMessage], tool: SearchTool, usage: UsageMeter | None = None) -> ToolReply:
+        return ToolReply(text=await self.complete(messages, usage))
+
+    async def stream(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> AsyncIterator[str]:
+        """Each try fails at the start, or after one piece when the failure is a pair (error, True)."""
+        self.calls.append((messages, usage))
+        failure = self.failures.pop(0) if self.failures else None
+        if isinstance(failure, tuple):
+            yield "Hel"
+            raise failure[0]
+        if failure is not None:
+            raise failure
+        yield "Hel"
+        yield "lo"
+
+
+def streamed(inner: Flaky) -> tuple[list[str], Exception | None, list[float]]:
+    waits: list[float] = []
+    pieces: list[str] = []
+
+    async def wait(delay: float) -> None:
+        waits.append(delay)
+
+    async def read() -> None:
+        async for piece in RetryingChatModel(inner, wait=wait).stream(MESSAGES):
+            pieces.append(piece)
+
+    try:
+        asyncio.run(read())
+    except ChatProviderError as error:
+        return pieces, error, waits
+    return pieces, None, waits
 
 
 def retried(inner: Flaky, usage: UsageMeter | None = None) -> tuple[str | Exception, list[float]]:
@@ -128,3 +169,24 @@ def test_the_embeddings_are_retried_the_same_way() -> None:
 
     assert asyncio.run(RetryingEmbeddingModel(inner, wait=wait).embed(["a"])) == [[1.0]]
     assert (inner.calls, waits) == (2, [2.0])
+
+
+def test_a_stream_that_fails_before_its_first_piece_is_tried_again() -> None:
+    inner = Flaky(http(503), ChatProviderError(ChatFailureKind.STREAM_CUT, "cut"))
+
+    assert streamed(inner) == (["Hel", "lo"], None, [2.0, 5.0])
+
+
+def test_a_stream_that_fails_after_a_piece_is_not_tried_again_so_two_replies_are_never_glued() -> None:
+    cut = ChatProviderError(ChatFailureKind.STREAM_CUT, "cut")
+    inner = Flaky((cut, True))  # type: ignore[arg-type]
+
+    assert streamed(inner) == (["Hel"], cut, [])
+    assert len(inner.calls) == 1
+
+
+def test_a_stream_refused_for_good_is_not_tried_again() -> None:
+    inner = Flaky(http(401))
+
+    pieces, error, waits = streamed(inner)
+    assert (pieces, waits, len(inner.calls)) == ([], [], 1) and isinstance(error, ChatProviderError)

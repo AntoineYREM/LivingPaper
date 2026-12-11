@@ -84,6 +84,9 @@ class ChosenModel:
     def embedding_provider(self) -> LlmProvider | None:
         return self.embedding
 
+    def chat_provider(self) -> LlmProvider | None:
+        return self.provider
+
 
 class ManualClock:
     def __init__(self, start: datetime) -> None:

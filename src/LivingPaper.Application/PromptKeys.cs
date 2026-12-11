@@ -23,6 +23,10 @@ public static class PromptKeys
     public const string ChatPassages = "chat.passages";
     // Asks the chat model for the query that searches the passages (PAPER-86).
     public const string SearchQuery = "chat.searchQuery";
+    // The tool "search the passages" given to the chat model, and the part of the chat prompt used with it, when the Python
+    // version runs with RAG_QUERY_MODE=tool (PAPER-124). Unused here.
+    public const string SearchTool = "chat.searchTool";
+    public const string ToolStory = "chat.toolStory";
     public const string ConnectionTest = "llm.connectionTest";
 
     private static readonly Dictionary<string, string[]> Variables = new(StringComparer.Ordinal)
@@ -39,6 +43,8 @@ public static class PromptKeys
         [ChatStory] = [PromptVariables.BookTitle, PromptVariables.CharacterName, PromptVariables.StorySummary],
         [ChatPassages] = [PromptVariables.BookTitle, PromptVariables.CharacterName, PromptVariables.PlotSummary, PromptVariables.Passages],
         [SearchQuery] = [PromptVariables.BookTitle, PromptVariables.CharacterName],
+        [SearchTool] = [PromptVariables.BookTitle, PromptVariables.CharacterName],
+        [ToolStory] = [PromptVariables.BookTitle, PromptVariables.CharacterName, PromptVariables.PlotSummary],
         [ConnectionTest] = [],
     };
 

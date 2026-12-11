@@ -5,6 +5,8 @@ The rules of every call to a provider hold (see provider_http.py): no redirect f
 the body of an HTTP answer, the address or the key. LangChain's own retries are off: the application decides when to try again."""
 
 import math
+import time
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx2
@@ -16,9 +18,11 @@ from pydantic import SecretStr
 from livingpaper.application.chat_models import (
     ChatFailureKind,
     ChatMessage,
-    ChatModel,
     ChatProviderError,
+    ConversationModel,
     EmbeddingModel,
+    SearchTool,
+    ToolReply,
     UsageMeter,
 )
 from livingpaper.domain.providers import LlmProvider
@@ -28,6 +32,9 @@ from livingpaper.infrastructure.retrying_chat_model import RetryingChatModel, Re
 # A key the OpenAI client can send when the provider needs none (a local server): it refuses an empty one.
 NO_KEY = "no-key"
 DEFAULT_TIMEOUT = 300.0
+# A reply far longer, in size or in time, than a reply can be: reading it stops (MaxReplyLength and MaxReplyDuration in .NET).
+MAX_REPLY_LETTERS = 1_000_000
+MAX_REPLY_SECONDS = 30 * 60.0
 
 
 def _base_url(provider: LlmProvider) -> str:
@@ -90,6 +97,60 @@ class LangChainChatModel:
             raise ChatProviderError(ChatFailureKind.EMPTY_REPLY, "The reply of the model was empty.")
         return text
 
+    async def stream(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> AsyncIterator[str]:
+        deadline = time.monotonic() + MAX_REPLY_SECONDS
+        length = 0
+        finished = False
+        try:
+            async for chunk in self.model.astream([_to_langchain(message) for message in messages]):
+                reason = chunk.response_metadata.get("finish_reason")
+                # A filtered reply stops with "content_filter", sometimes after a few words: it is not an answer.
+                if reason == "content_filter":
+                    raise ChatProviderError(
+                        ChatFailureKind.CONTENT_FILTERED, "The content filter of the model stopped the reply."
+                    )
+                finished = finished or bool(reason)
+                if usage is not None and chunk.usage_metadata:
+                    _count(chunk, usage)
+                text = chunk.content if isinstance(chunk.content, str) else ""
+                if not text:
+                    continue
+                length += len(text)
+                if length > MAX_REPLY_LETTERS or time.monotonic() > deadline:
+                    raise ChatProviderError(ChatFailureKind.REPLY_TOO_LONG, "The reply of the model is too long.")
+                yield text
+        except (openai.OpenAIError, ValueError) as error:
+            raise provider_error(error) from None
+        # Without a reason to stop, the connection ended too early: what arrived is only the start of the reply.
+        if not finished:
+            raise ChatProviderError(ChatFailureKind.STREAM_CUT, "The reply of the model ended before its end.")
+        if length == 0:
+            raise ChatProviderError(ChatFailureKind.EMPTY_REPLY, "The reply of the model was empty.")
+
+    async def answer_or_search(self, messages: list[ChatMessage], tool: SearchTool, usage: UsageMeter | None = None) -> ToolReply:
+        function = {
+            "type": "function",
+            "function": {
+                "name": tool.name,
+                "description": tool.description,
+                "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+            },
+        }
+        try:
+            reply: Any = await self.model.bind_tools([function]).ainvoke([_to_langchain(message) for message in messages])
+        except (openai.OpenAIError, ValueError) as error:
+            raise provider_error(error) from None
+        if usage is not None:
+            _count(reply, usage)
+        for call in getattr(reply, "tool_calls", None) or []:
+            query = (call.get("args") or {}).get("query")
+            if call.get("name") == tool.name and isinstance(query, str) and query.strip():
+                return ToolReply(query=query.strip())
+        text = reply.content if isinstance(reply.content, str) else ""
+        if not text.strip():
+            raise ChatProviderError(ChatFailureKind.EMPTY_REPLY, "The reply of the model was empty.")
+        return ToolReply(text=text)
+
 
 def _count(reply: Any, usage: UsageMeter) -> None:
     """The tokens the provider reported, when it did (LangChain's usage_metadata)."""
@@ -142,7 +203,7 @@ class LangChainEmbeddingModel:
 
 
 class LangChainChatModelFactory:
-    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ChatModel:
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ConversationModel:
         model = LangChainChatModel(provider)
         return RetryingChatModel(model) if retry_passing_failures else model
 

@@ -34,6 +34,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   .NET version, which is read as it is) and turns them into vectors; a failure there does not fail the analysis. The page of a
   book says where its passages are, with a button to index them again, run in the background. The characters use them in the
   chat with the next step (PAPER-124).
+  Eighth step (PAPER-124): the sheet of a character (read and edit) and the chat, with the same page and script. Each message
+  runs a small LangGraph graph: the passages are searched as before (`RAG_QUERY_MODE` rewrite, recent or last), then the reply
+  streams as NDJSON. A new mode, `RAG_QUERY_MODE=tool`, gives the chat model a tool to search the passages when it needs to
+  (new prompts `chat.searchTool` and `chat.toolStory`, added to `data/prompts.json` by themselves); a model that cannot use
+  tools gets the passages of the `recent` mode. Langfuse tracing is not in the Python version yet.
 
 ## [0.8.0] - 2026-11-29
 
