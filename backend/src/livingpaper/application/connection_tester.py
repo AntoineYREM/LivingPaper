@@ -15,6 +15,7 @@ from livingpaper.application.chat_models import (
 )
 from livingpaper.application.connections import ConnectionFailure, ConnectionTestResult
 from livingpaper.application.prompts import PromptFileError, PromptKeys, PromptProvider
+from livingpaper.application.tracing import NoTracing, Tracing, traced
 from livingpaper.domain.providers import LlmProvider
 
 # A model that thinks before answering can take a while; a dead address is reported long before this.
@@ -28,15 +29,19 @@ class LlmConnectionTester:
         embeddings: EmbeddingModelFactory,
         prompts: PromptProvider,
         timeout: float = DEFAULT_TIMEOUT,
+        tracing: Tracing | None = None,
     ) -> None:
         self.chats = chats
+        self.tracing = tracing or NoTracing()
         self.embeddings = embeddings
         self.prompts = prompts
         self.timeout = timeout
 
     async def test_chat(self, provider: LlmProvider) -> ConnectionTestResult:
         async def call(message: str) -> None:
-            await self.chats.create(provider, retry_passing_failures=False).complete([ChatMessage("user", message)])
+            model = self.chats.create(provider, retry_passing_failures=False)
+            # A trace of its own: the test is part of no analysis and no chat.
+            await traced(self.tracing.config("connection-test"), lambda: model.complete([ChatMessage("user", message)]))
 
         return await self._run(call)
 

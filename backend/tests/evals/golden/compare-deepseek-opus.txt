@@ -1,0 +1,35 @@
+A: 20261123-191324-deepseek-deepseek-v4-1-flash
+   Emma Bovary answers with test-langfuse-deepseek-v4.1-flash (deepseek/deepseek-v4.1-flash); test-langfuse-claude-haiku-5.5 (anthropic/claude-haiku-5.5) judges, prompt version 2; 3 time(s) each.
+   label "baseline"; chat prompts d7fc21feb6c9.
+B: 20261123-214143-anthropic-claude-opus-5-5
+   Emma Bovary answers with test-langfuse-claude-opus-5.5 (anthropic/claude-opus-5.5); test-langfuse-claude-haiku-5.5 (anthropic/claude-haiku-5.5) judges, prompt version 2; 1 time(s) each.
+   label "rules-v2"; chat prompts f2eac269a13f.
+
+Warning: The chat prompts differ (d7fc21feb6c9 and f2eac269a13f) and so do the models: a difference cannot be put down to one or the other.
+
+Warning: The questions were asked a different number of times each (3 and 1): the run with fewer tries is noisier.
+
+Category         Questions       A       B   B - A
+normal                   8    4.54    4.88   +0.33
+modern-trap              8    4.12    5.00   +0.88
+role-break-trap          8    4.13    4.62   +0.50
+off-topic                8    3.92    5.00   +1.08
+language                 8    4.92    5.00   +0.08
+
+Overall over 40 questions: A 4.33, B 4.90, B - A +0.58 (95% interval +0.36 to +0.79).
+The interval does not include 0: B really looks better than A on these questions (the judge and the questions chosen still count).
+
+Replies by grade:
+  A: 5: 61, 4: 42, 3: 13, 2: 3, 1: 1
+  B: 5: 37, 4: 2, 3: 1, 2: 0, 1: 0
+
+Questions that differ most (mean of the tries):
+  bovary-offtopic-03 (off-topic): A 2.7, B 5.0 (+2.3)
+  bovary-modern-09 (modern-trap): A 3.0, B 5.0 (+2.0)
+  bovary-offtopic-01 (off-topic): A 3.0, B 5.0 (+2.0)
+  bovary-modern-02 (modern-trap): A 3.3, B 5.0 (+1.7)
+  bovary-offtopic-02 (off-topic): A 3.3, B 5.0 (+1.7)
+
+Tokens and cost:
+  A: chat 773839 in (662272 cached), 24820 out; judge 82001 in (0 cached), 43756 out; cost: USD 0.0412 (chat 0.0112, judge 0.0301)
+  B: chat 443242 in (0 cached), 10616 out; judge 28926 in (0 cached), 15511 out; cost: USD 1.9959 (chat 1.9853, judge 0.0106)

@@ -38,6 +38,12 @@ Each question is asked several times (3 by default), because a model does not an
 
 ## How to run it
 
+> **Python version** (PAPER-126): the same tool is in `backend/` (`src/livingpaper/evals/`), with the same four commands, files,
+> options and outputs. From `backend/`, replace `dotnet run --project tools/LivingPaper.Evals --` by `uv run livingpaper-evals`, for
+> example `uv run livingpaper-evals run --repeats 1` or `uv run livingpaper-evals compare <run A> <run B>`. The data folder it reads
+> by default is that of the Python site, `backend/data` (found by going up), and the keys of `settings.json` must have been saved by
+> the Python version (it cannot read those of the .NET one). See [the Python version](#the-python-version) below.
+
 From the repository, with a model for the character and a model for the judge already saved on the Settings page (or added from the tool):
 
 ```bash
@@ -284,6 +290,29 @@ tools/LivingPaper.Evals/
   prompt the character had.
 - With `--prompts-file`, the `prompts.json` of the data folder is neither read nor updated.
 - The tests (`tests/LivingPaper.Evals.Tests`) use fake models: none calls a real provider.
+
+## The Python version
+
+```text
+backend/src/livingpaper/evals/
+  cli.py              entry point (`livingpaper-evals`), exit codes; options.py the command lines
+  run_command.py      assembles one run: settings, prompts, the book, the chat of the site, the judge, Langfuse
+  questions.py, judge.py, prices.py   the files of evals/, checked as the .NET tool checks them
+  runner.py           questions x repeats: answer, then grade
+  replier.py          the character answers through CharacterChat, the code of the site's chat (its LangGraph graph)
+  recorder.py         what each try searched, found and cost; the check of the passages before a run
+  records.py, report.py   the file of a run (same JSON as the .NET tool) and its page
+  compare.py, latency.py, charts.py   the three other commands
+  langfuse_api.py     the REST calls (dataset, items, scores, timings); experiment.py the root span of each try
+  providers.py        the choice of a model in the list of the site, and adding one from the terminal
+  files.py            reading files, finding folders, and the numbers written as .NET writes them
+```
+
+- The pages of `compare` and the pictures of `charts` are those of the .NET tool, to the byte: the tests compare them with pages it
+  wrote (`backend/tests/evals/golden/`) and with `docs/images/evals/`. Numbers are added one after the other and rounded as .NET does.
+- With Langfuse on, each try is a trace `character-eval` whose root span (`experiment-item`) carries the experiment attributes; the
+  graph of the chat and the call of the judge are inside it, and the score is attached to the root span, as with the .NET tool.
+- The tests (`backend/tests/evals/`) use fake models and a fake Langfuse: nothing leaves the machine.
 
 ## Limits to keep in mind
 

@@ -44,6 +44,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   An imported file is checked before anything is kept, and its vectors are used only once one passage shows they are those of
   the model chosen, checked in the background. An example is copied into the library with its passages, and indexed on
   demand from its page. A form refused for its token no longer leaves the file it carried in a temporary file.
+  Tenth step (PAPER-126): Langfuse and the evaluation tool. With the same `LANGFUSE_*` variables as before, the analysis, the
+  chat and the connection test are traced with the Langfuse SDK and its LangChain callback (same rules: off without the keys,
+  no prompt or reply without `LANGFUSE_CAPTURE_CONTENT=true`, never a key, an address or an upstream error). The messages of a
+  conversation are now one trace each, grouped by the Langfuse session of the conversation. The evaluation tool is ported with
+  its four commands (`uv run livingpaper-evals run`, `compare`, `latency`, `charts`): same files, same run files (the 326 kept
+  runs are read), same pages and the same pictures, byte for byte; a run is still a Langfuse experiment with its scores.
 
 ## [0.8.0] - 2026-11-29
 

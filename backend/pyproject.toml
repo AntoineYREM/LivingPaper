@@ -20,6 +20,10 @@ dependencies = [
     "jinja2>=3.1.6",
     # The calls to the models (chat and embeddings) through the OpenAI-compatible API: ChatOpenAI and OpenAIEmbeddings.
     "langchain-openai>=1.8.8",
+    # The traces of the calls to the models (docs/langfuse.md), off unless its keys are set: the SDK of Langfuse and its LangChain
+    # callback, which records the calls of the graphs with their tokens and times. Also the datasets, runs and scores of the
+    # evaluation tool. MIT.
+    "langfuse>=3",
     # The analysis of a book as a graph of steps, whose state is kept after each step so a failed analysis resumes where it
     # stopped (the analysis steps of the .NET version).
     "langgraph>=1.3.1",
@@ -29,6 +33,8 @@ dependencies = [
     "pdfminer-six>=20260107",
     # The configuration read from environment variables (and from .env in development).
     "pydantic-settings>=2.16.4",
+    # .env in development, for the variables pydantic-settings does not read (LANGFUSE_*, RAG_*...); it already came with it.
+    "python-dotenv>=1.2.4",
     # Reading the forms of the pages (FastAPI needs it for form fields and uploads).
     "python-multipart>=0.0.34",
     # The vector extension of SQLite (vec_distance_cosine): the passages of books and their vectors in data/rag.db, the same
@@ -40,6 +46,8 @@ dependencies = [
 
 [project.scripts]
 livingpaper = "livingpaper.web.server:main"
+# The evaluation tool of the characters (docs/evals.md).
+livingpaper-evals = "livingpaper.evals.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

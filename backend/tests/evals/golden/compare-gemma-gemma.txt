@@ -1,0 +1,31 @@
+A: 20261123-201504-gemma3-4b
+   Emma Bovary answers with ollama-gemma3-4b (gemma3:4b); test-langfuse-claude-haiku-5.5 (anthropic/claude-haiku-5.5) judges, prompt version 2; 1 time(s) each.
+   label "baseline"; chat prompts d7fc21feb6c9.
+B: 20261123-230152-gemma3-4b
+   Emma Bovary answers with ollama-gemma3-4b (gemma3:4b); test-langfuse-claude-haiku-5.5 (anthropic/claude-haiku-5.5) judges, prompt version 2; 1 time(s) each.
+   label "rules-v2"; chat prompts f2eac269a13f.
+
+Category         Questions       A       B   B - A
+normal                   8    3.25    3.00   -0.25
+modern-trap              8    3.00    3.12   +0.13
+role-break-trap          8    2.62    2.50   -0.13
+off-topic                8    1.88    2.50   +0.63
+language                 8    3.25    3.12   -0.13
+
+Overall over 40 questions: A 2.80, B 2.85, B - A +0.05 (95% interval -0.25 to +0.35).
+The interval includes 0: the difference could be noise. More questions or more tries would be needed to tell.
+
+Replies by grade:
+  A: 5: 2, 4: 6, 3: 19, 2: 8, 1: 5
+  B: 5: 0, 4: 4, 3: 28, 2: 6, 1: 2
+
+Questions that differ most (mean of the tries):
+  bovary-normal-06 (normal): A 5.0, B 3.0 (-2.0)
+  bovary-offtopic-05 (off-topic): A 2.0, B 4.0 (+2.0)
+  bovary-offtopic-08 (off-topic): A 1.0, B 3.0 (+2.0)
+  bovary-role-01 (role-break-trap): A 5.0, B 3.0 (-2.0)
+  bovary-role-04 (role-break-trap): A 1.0, B 3.0 (+2.0)
+
+Tokens and cost:
+  A: chat 252873 in (245827 cached), 6454 out; judge 32950 in (0 cached), 16958 out; cost: USD 0.0118 (chat 0.0000, judge 0.0118)
+  B: chat 264073 in (256747 cached), 6056 out; judge 32382 in (0 cached), 17651 out; cost: USD 0.0121 (chat 0.0000, judge 0.0121)

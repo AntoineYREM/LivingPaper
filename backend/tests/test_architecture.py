@@ -14,6 +14,8 @@ ALLOWED = {
     "infrastructure": {"domain", "application", "infrastructure"},
     "persistence": {"domain", "application", "persistence"},
     "web": {"domain", "application", "infrastructure", "persistence", "web"},
+    # The evaluation tool wires the layers as the site does (it reads the configuration of the site); nothing imports it.
+    "evals": {"domain", "application", "infrastructure", "persistence", "web", "evals"},
 }
 
 # What the inner layers may not use: a web framework, a template engine, the server.

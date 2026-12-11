@@ -3,7 +3,6 @@
 import asyncio
 import contextlib
 import logging
-import os
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -25,10 +24,12 @@ from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.passage_retriever import PassageRetriever
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
+from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
 from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
+from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
@@ -43,7 +44,7 @@ from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
 from livingpaper.web.analysis_worker import AnalysisWorker
 from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
 from livingpaper.web.canonical import CanonicalAddressMiddleware
-from livingpaper.web.config import Settings, load_settings
+from livingpaper.web.config import Settings, environment_variables, load_settings
 from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_csrf
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
@@ -72,9 +73,13 @@ logger = logging.getLogger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     # A value of ANALYSIS_PAGES_PER_PART or ANALYSIS_PARALLEL_CALLS that cannot be used stops the application here, with its name.
-    analysis_options = read_analysis_options(os.environ)
+    variables = environment_variables()
+    analysis_options = read_analysis_options(variables)
     # The same for RAG_QUERY_MODE and RAG_PASSAGES, the search of passages in the chat.
-    rag_options = read_rag_options(os.environ)
+    rag_options = read_rag_options(variables)
+    # And for the LANGFUSE_* variables: the traces are sent only when both keys are set (docs/langfuse.md).
+    langfuse = read_langfuse_options(variables)
+    tracing: Tracing = LangfuseTracing(langfuse) if langfuse is not None else NoTracing()
 
     # An unknown language in LANGUAGES or an invalid translation file stops the application here, with its name.
     offered = OfferedLanguages.parse(settings.languages)
@@ -94,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=_run_analyses,
     )
     app.state.settings = settings
+    app.state.tracing = tracing
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
@@ -140,7 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
     chat_models = LangChainChatModelFactory()
     embedding_models = LangChainEmbeddingModelFactory()
-    tester = LlmConnectionTester(chat_models, embedding_models, app.state.prompts)
+    tester = LlmConnectionTester(chat_models, embedding_models, app.state.prompts, tracing=tracing)
     app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
     app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
 
@@ -155,6 +161,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             analysis_options,
             passages=passages,
             indexer=indexer,
+            tracing=tracing,
         )
 
     # Replaced in the tests by fake models, which never call a real provider.
@@ -168,7 +175,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         retriever = PassageRetriever(
             passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
         )
-        return CharacterChat(settings_now, app.state.chat_models, app.state.prompts, retriever, rag_options)
+        return CharacterChat(settings_now, app.state.chat_models, app.state.prompts, retriever, rag_options, tracing)
 
     app.state.make_character_chat = character_chat
 
@@ -214,6 +221,9 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             serving.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await serving
+            if isinstance(app.state.tracing, LangfuseTracing):
+                # The traces still waiting are sent before the application stops.
+                app.state.tracing.shutdown()
 
 
 class _ChosenEmbeddingModel:

@@ -12,6 +12,7 @@ from typing import Any
 import httpx2
 import openai
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
@@ -35,6 +36,11 @@ DEFAULT_TIMEOUT = 300.0
 # A reply far longer, in size or in time, than a reply can be: reading it stops (MaxReplyLength and MaxReplyDuration in .NET).
 MAX_REPLY_LETTERS = 1_000_000
 MAX_REPLY_SECONDS = 30 * 60.0
+# The names of the calls in the traces: the analysis asks for whole replies, the chat streams (the command latency of the evaluation
+# tool reads the times of "chat-reply"), and the chat in tool mode first asks whether to search.
+COMPLETE_NAME = "llm-call"
+STREAM_NAME = "chat-reply"
+SEARCH_NAME = "chat-search-decision"
 
 
 def _base_url(provider: LlmProvider) -> str:
@@ -74,7 +80,7 @@ def _to_langchain(message: ChatMessage) -> BaseMessage:
 
 
 class LangChainChatModel:
-    def __init__(self, provider: LlmProvider, timeout: float = DEFAULT_TIMEOUT) -> None:
+    def __init__(self, provider: LlmProvider, timeout: float = DEFAULT_TIMEOUT, max_output_tokens: int | None = None) -> None:
         self.model = ChatOpenAI(
             model=provider.model,
             base_url=_base_url(provider),
@@ -83,11 +89,19 @@ class LangChainChatModel:
             timeout=timeout,
             http_async_client=_http_client(timeout),
             stream_usage=True,
+            # A ceiling on the length of a reply, thinking included: only the evaluation tool sets one (--max-tokens).
+            max_tokens=max_output_tokens,
         )
+        self.provider = provider
+
+    def _run(self, name: str) -> RunnableConfig:
+        """The name of the call and its provider (the name given on the settings page) for the traces, when tracing is on: the
+        callbacks of the graph or the call around come with the context."""
+        return {"run_name": name, "metadata": {"provider": self.provider.name}}
 
     async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
         try:
-            reply: Any = await self.model.ainvoke([_to_langchain(message) for message in messages])
+            reply: Any = await self.model.ainvoke([_to_langchain(message) for message in messages], self._run(COMPLETE_NAME))
         except (openai.OpenAIError, ValueError) as error:
             raise provider_error(error) from None
         if usage is not None:
@@ -102,7 +116,7 @@ class LangChainChatModel:
         length = 0
         finished = False
         try:
-            async for chunk in self.model.astream([_to_langchain(message) for message in messages]):
+            async for chunk in self.model.astream([_to_langchain(message) for message in messages], self._run(STREAM_NAME)):
                 reason = chunk.response_metadata.get("finish_reason")
                 # A filtered reply stops with "content_filter", sometimes after a few words: it is not an answer.
                 if reason == "content_filter":
@@ -137,7 +151,9 @@ class LangChainChatModel:
             },
         }
         try:
-            reply: Any = await self.model.bind_tools([function]).ainvoke([_to_langchain(message) for message in messages])
+            reply: Any = await self.model.bind_tools([function]).ainvoke(
+                [_to_langchain(message) for message in messages], self._run(SEARCH_NAME)
+            )
         except (openai.OpenAIError, ValueError) as error:
             raise provider_error(error) from None
         if usage is not None:
@@ -203,8 +219,11 @@ class LangChainEmbeddingModel:
 
 
 class LangChainChatModelFactory:
+    def __init__(self, max_output_tokens: int | None = None) -> None:
+        self.max_output_tokens = max_output_tokens
+
     def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ConversationModel:
-        model = LangChainChatModel(provider)
+        model = LangChainChatModel(provider, max_output_tokens=self.max_output_tokens)
         return RetryingChatModel(model) if retry_passing_failures else model
 
 
