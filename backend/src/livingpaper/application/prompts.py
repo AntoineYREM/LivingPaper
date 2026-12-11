@@ -41,6 +41,10 @@ class PromptKeys:
     CHAT_PASSAGES = "chat.passages"
     # Asks the chat model for the query that searches the passages (PAPER-86).
     SEARCH_QUERY = "chat.searchQuery"
+    # With RAG_QUERY_MODE=tool: the description of the tool "search the passages" given to the chat model, and the section of the
+    # chat prompt that takes the place of chat.story while the model decides whether to search (PAPER-124).
+    SEARCH_TOOL = "chat.searchTool"
+    TOOL_STORY = "chat.toolStory"
     CONNECTION_TEST = "llm.connectionTest"
 
 
@@ -58,6 +62,8 @@ _VARIABLES: dict[str, tuple[str, ...]] = {
     PromptKeys.CHAT_STORY: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.STORY_SUMMARY),
     PromptKeys.CHAT_PASSAGES: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.PLOT_SUMMARY, _V.PASSAGES),
     PromptKeys.SEARCH_QUERY: (_V.BOOK_TITLE, _V.CHARACTER_NAME),
+    PromptKeys.SEARCH_TOOL: (_V.BOOK_TITLE, _V.CHARACTER_NAME),
+    PromptKeys.TOOL_STORY: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.PLOT_SUMMARY),
     PromptKeys.CONNECTION_TEST: (),
 }
 

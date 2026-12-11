@@ -8,7 +8,14 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
+from livingpaper.application.chat_models import (
+    ChatFailureKind,
+    ChatMessage,
+    ChatProviderError,
+    SearchTool,
+    ToolReply,
+    UsageMeter,
+)
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure import langchain_models
 from livingpaper.infrastructure.langchain_models import LangChainChatModel, LangChainEmbeddingModel
@@ -165,3 +172,113 @@ def test_the_factory_retries_passing_failures_unless_told_not_to() -> None:
 
     assert isinstance(factory.create(PROVIDER), RetryingChatModel)
     assert isinstance(factory.create(PROVIDER, retry_passing_failures=False), LangChainChatModel)
+
+
+# ---- The reply piece by piece, and the tool (the chat) ----
+
+
+def events(*chunks: dict[str, object], done: bool = True) -> httpx2.Response:
+    lines = [f"data: {json.dumps(chunk)}\n\n" for chunk in chunks]
+    if done:
+        lines.append("data: [DONE]\n\n")
+    return httpx2.Response(200, headers={"content-type": "text/event-stream"}, content="".join(lines).encode())
+
+
+def piece(text: str | None = None, finish: str | None = None, usage: dict[str, int] | None = None) -> dict[str, object]:
+    delta = {} if text is None else {"content": text}
+    choices = [] if usage is not None else [{"index": 0, "delta": delta, "finish_reason": finish}]
+    chunk: dict[str, object] = {
+        "id": "c1",
+        "object": "chat.completion.chunk",
+        "created": 1,
+        "model": "gpt-test",
+        "choices": choices,
+    }
+    if usage is not None:
+        chunk["usage"] = usage
+    return chunk
+
+
+def stream(answer: httpx2.Response, usage: UsageMeter | None = None) -> tuple[list[str], ChatProviderError | None]:
+    pieces: list[str] = []
+
+    async def read() -> None:
+        async for text in LangChainChatModel(PROVIDER).stream([ChatMessage("user", "Hello?")], usage):
+            pieces.append(text)
+
+    with served(lambda request: answer):  # type: ignore[attr-defined]
+        try:
+            asyncio.run(read())
+        except ChatProviderError as error:
+            return pieces, error
+    return pieces, None
+
+
+def test_a_reply_comes_piece_by_piece_with_its_tokens() -> None:
+    meter = UsageMeter()
+    answer = events(
+        piece("Bon"),
+        piece("jour."),
+        piece(finish="stop"),
+        piece(usage={"prompt_tokens": 7, "completion_tokens": 2, "total_tokens": 9}),
+    )
+
+    assert stream(answer, meter) == (["Bon", "jour."], None)
+    assert (meter.input_tokens, meter.output_tokens) == (7, 2)
+
+
+@pytest.mark.parametrize(
+    ("answer", "kind"),
+    [
+        (events(piece("Bon"), done=False), ChatFailureKind.STREAM_CUT),
+        (events(piece("Some words"), piece(finish="content_filter")), ChatFailureKind.CONTENT_FILTERED),
+        (events(piece(finish="stop")), ChatFailureKind.EMPTY_REPLY),
+        (httpx2.Response(401, json={"error": {"message": f"bad key {KEY}"}}), ChatFailureKind.HTTP),
+    ],
+)
+def test_a_reply_that_stops_wrongly_raises_what_happened(answer: httpx2.Response, kind: ChatFailureKind) -> None:
+    _, error = stream(answer)
+
+    assert error is not None and error.kind == kind and KEY not in str(error)
+
+
+def answer_or_search(answer: httpx2.Response, seen: list[httpx2.Request]) -> ToolReply:
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return answer
+
+    with served(handle):  # type: ignore[attr-defined]
+        return asyncio.run(
+            LangChainChatModel(PROVIDER).answer_or_search(
+                [ChatMessage("user", "Who is Rodolphe?")], SearchTool("search_passages", "Searches the book.")
+            )
+        )
+
+
+def test_the_model_given_the_tool_may_ask_to_search() -> None:
+    seen: list[httpx2.Request] = []
+    call = {"id": "t1", "type": "function", "function": {"name": "search_passages", "arguments": '{"query": "Rodolphe"}'}}
+    answer = httpx2.Response(
+        200,
+        json={
+            "id": "c1",
+            "object": "chat.completion",
+            "created": 1,
+            "model": "gpt-test",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": None, "tool_calls": [call]},
+                    "finish_reason": "tool_calls",
+                }
+            ],
+        },
+    )
+
+    assert answer_or_search(answer, seen) == ToolReply(query="Rodolphe")
+    tools = json.loads(seen[0].content)["tools"]
+    assert tools[0]["function"]["name"] == "search_passages" and tools[0]["function"]["description"] == "Searches the book."
+
+
+def test_the_model_given_the_tool_may_answer_at_once() -> None:
+    assert answer_or_search(completion("Hello, reader."), []) == ToolReply(text="Hello, reader.")

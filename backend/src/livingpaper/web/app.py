@@ -16,10 +16,13 @@ from livingpaper.application.analysis_options import read_analysis_options
 from livingpaper.application.book_analyzer import BookAnalyzer
 from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import BookService
+from livingpaper.application.character_chat import CharacterChat
 from livingpaper.application.chat_models import EmbeddingModel
+from livingpaper.application.chat_options import read_rag_options
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import SettingsModelChoices
+from livingpaper.application.passage_retriever import PassageRetriever
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.domain.providers import LlmProvider
@@ -44,7 +47,7 @@ from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
-from livingpaper.web.pages import add, book, design, errors, examples, language, library, provider
+from livingpaper.web.pages import add, book, character, chat, design, errors, examples, language, library, provider
 from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
 from livingpaper.web.upload_limit import UploadLimitMiddleware
@@ -57,6 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     # A value of ANALYSIS_PAGES_PER_PART or ANALYSIS_PARALLEL_CALLS that cannot be used stops the application here, with its name.
     analysis_options = read_analysis_options(os.environ)
+    # The same for RAG_QUERY_MODE and RAG_PASSAGES, the search of passages in the chat.
+    rag_options = read_rag_options(os.environ)
 
     # An unknown language in LANGUAGES or an invalid translation file stops the application here, with its name.
     offered = OfferedLanguages.parse(settings.languages)
@@ -136,7 +141,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.embedding_models = embedding_models
     app.state.make_analyzer = analyzer
 
-    for page in (library, add, examples, book, language, design, settings_page, provider):
+    def character_chat() -> CharacterChat:
+        # Made for each message with the settings, models and prompts of the moment (the tests replace them).
+        settings_now = app.state.llm_settings
+        retriever = PassageRetriever(
+            passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
+        )
+        return CharacterChat(settings_now, app.state.chat_models, app.state.prompts, retriever, rag_options)
+
+    app.state.make_character_chat = character_chat
+
+    for page in (library, add, examples, book, character, chat, language, design, settings_page, provider):
         app.include_router(page.router)
 
     app.add_exception_handler(HTTPException, errors.http_error)

@@ -6,17 +6,17 @@ namespace LivingPaper.Application.Tests;
 
 public class PromptKeysTests
 {
-    private static readonly string[] ThirteenKeys =
+    private static readonly string[] FifteenKeys =
     [
         "analysis.bookSummary", "analysis.characterProfile", "analysis.mergeCharacters", "analysis.passageRanges",
         "analysis.plotSummary", "analysis.readPart", "analysis.readPartSimple", "analysis.storySummary", "chat.passages",
-        "chat.searchQuery", "chat.story", "chat.system", "llm.connectionTest",
+        "chat.searchQuery", "chat.searchTool", "chat.story", "chat.system", "chat.toolStory", "llm.connectionTest",
     ];
 
     [Fact]
-    public void All_ListsTheThirteenPromptsOfTheApplication()
+    public void All_ListsTheFifteenPromptsOfTheApplication()
     {
-        PromptKeys.All.Order().ShouldBe(ThirteenKeys);
+        PromptKeys.All.Order().ShouldBe(FifteenKeys);
     }
 
     [Theory]

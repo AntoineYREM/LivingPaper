@@ -49,6 +49,14 @@
       "description": "Asks the chat model for the text that searches the passages of the book (used when the environment variable RAG_QUERY_MODE is rewrite). The recent messages are sent as the user message. Variables: {bookTitle} (the title of the book) and {characterName} (the character's name). The answer is the query, as plain text.",
       "template": "A reader is chatting with {characterName}, a character of the book \"{bookTitle}\". You receive the last messages of the conversation. Write the search query that will find, in the text of the book, the passages needed to answer the last message of the reader: name the people, the places, the objects and the events concerned, and replace words such as \"you\", \"it\", \"he\" or \"there\" by what they mean (\"you\" is {characterName}). Write it in the language of the last message. Answer with the query only, on one line, with no quotes and no explanation. Do not answer the message."
     },
+    "chat.searchTool": {
+      "description": "With the environment variable RAG_QUERY_MODE set to tool: the description of the tool \"search the passages\" that the chat model may call before it answers. It says when to call it; the model gives the text to search with. Variables: {bookTitle} (the title of the book) and {characterName} (the character's name).",
+      "template": "Searches the text of the book \"{bookTitle}\" for the passages that tell a fact of the story: a name, a place, an object, a number, what someone said or did. Call it before answering when the reader asks about such a fact and it is not written in your prompt. Give as query what to look for, with the names of the people, places and things concerned (\"you\" is {characterName}), in the language of the reader. Do not call it for greetings, feelings or opinions."
+    },
+    "chat.toolStory": {
+      "description": "With the environment variable RAG_QUERY_MODE set to tool: takes the place of chat.story, in {story} of chat.system, while the chat model decides whether to search the passages of the book. Once passages are found, chat.passages is used. Variables: {bookTitle} (the title of the book), {characterName} (the character's name) and {plotSummary} (the short summary written by analysis.plotSummary, empty when there is none).",
+      "template": "What happens in the book \"{bookTitle}\", in short. You know all of it, because you look back on it from after the end.\n{plotSummary}\n\nThe details of your story are not written here: you can search the text of the book with the tool search_passages. Use it when the reader asks about a fact of the story that is not written above; then answer as {characterName}, with your own words."
+    },
     "llm.connectionTest": {
       "description": "The message sent to a language model to test its connection when it is added in the settings. No variable. Any short answer means the connection works.",
       "template": "Reply with the single word: pong"

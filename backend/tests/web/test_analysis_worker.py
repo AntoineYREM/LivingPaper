@@ -16,9 +16,11 @@ from fastapi.testclient import TestClient
 
 from livingpaper.application.book_service import BookService
 from livingpaper.application.chat_models import ChatFailureKind, ChatProviderError
+from livingpaper.application.chat_models import ChatMessage as ChatMessageType
 from livingpaper.application.passages import BookKey, BookShelf
 from livingpaper.domain.book import Book, BookId, BookStatus
 from tests.analysis_fakes import EMBEDDING, ChosenModel, FakeEmbeddings, KeyedPrompts, ModelCall, ScriptedModels, default_reply
+from tests.chat_fakes import ChatModels
 from tests.web.conftest import AppFactory
 
 TOKEN_FIELD = "__RequestVerificationToken"
@@ -287,3 +289,49 @@ def test_the_library_says_which_books_hold_passages_in_their_export(make_app: Ap
         site.wait_for(site.send(), BookStatus.DONE)
 
         assert "This file holds the text of the book" in site.client.get("/").text
+
+
+def test_the_chat_with_a_character_of_an_indexed_book_gets_its_passages(make_app: AppFactory) -> None:
+    chat = ChatModels()
+
+    def prepare(app: FastAPI) -> None:
+        with_vectors(FakeEmbeddings())(app)
+
+        class Choices:
+            def analysis_enabled(self) -> bool:
+                return True
+
+            def chat_available(self) -> bool:
+                return True
+
+        app.state.model_choices = Choices()
+
+    with running(make_app, before=prepare) as site:
+        # The analyzer keeps the model it was made with; the chat takes the one of the moment.
+        site.app.state.chat_models = ScriptedModelsWithChat(site.model, chat)
+        book_id = site.send()
+        site.wait_for(book_id, BookStatus.DONE)
+        answer = site.client.post(
+            f"/books/{book_id}/characters/1/chat?handler=Message",
+            json={"messages": [{"role": "user", "content": "What happened on page two?"}]},
+            headers={"RequestVerificationToken": site.token()},
+        )
+
+        assert answer.status_code == 200 and answer.text.splitlines()[-1] == '{"type": "done"}'
+        assert "story=[chat.passages]" in chat.system() and "Page two text." in chat.system()
+
+
+class ScriptedModelsWithChat:
+    """The analysis model of the test for the analysis, the chat model for the chat."""
+
+    def __init__(self, analysis: ScriptedModels, chat: ChatModels) -> None:
+        self.analysis, self.chat = analysis, chat
+
+    def create(self, provider: object, retry_passing_failures: bool = True) -> object:
+        return self
+
+    async def complete(self, messages: list[ChatMessageType], usage: object = None) -> str:
+        return await self.analysis.complete(messages, usage)  # type: ignore[arg-type]
+
+    def stream(self, messages: list[ChatMessageType], usage: object = None) -> object:
+        return self.chat.stream(messages)
