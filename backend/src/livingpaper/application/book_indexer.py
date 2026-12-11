@@ -113,6 +113,24 @@ class BookIndexer:
             return PassagesView(PassagesState.MISSING, 0, None, _failure(book))
         return _view(book, state, provider, queued)
 
+    def describe_example(self, progress: Book, key: BookKey, passages: int, queued: bool) -> PassagesView | None:
+        """The same for an example, which is never changed itself: progress holds what is known of its indexing here. passages: the
+        number it is shipped with, shown until they are put in the index."""
+        try:
+            if self.index.check() is not None:
+                return None
+            provider = self.settings.embedding_provider()
+            if provider is None:
+                return None
+            state = self.index.get_state(key)
+        except (PassageIndexUnusableError, SettingsFileError):
+            return None
+        if state is not None:
+            return _view(progress, state, provider, queued)
+        if queued:
+            return PassagesView(PassagesState.INDEXING, passages, None, None, 0, passages)
+        return PassagesView(PassagesState.NOT_INDEXED, passages, None, _failure(progress))
+
     # ---- The work ----
 
     async def _run(self, update: Update, work: Callable[[UsageMeter], Awaitable[IndexFailure | None]]) -> IndexFailure | None:

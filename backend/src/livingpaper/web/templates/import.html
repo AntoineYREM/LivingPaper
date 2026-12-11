@@ -1,0 +1,34 @@
+{#- Importing an analyzed book from an export (Import.cshtml in .NET). #}
+{% extends "layout.html" %}
+{% block title %}{{ t("import.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">{{ t("nav.backToLibrary") }}</a></p>
+<h1>{{ t("import.title") }}</h1>
+<p class="lead">{{ t("import.lead", max=max_megabytes) }}</p>
+
+{% if conflict_note is not none %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("books.alert.attention") }}</strong>
+    <p>{{ conflict_note }}</p>
+</div>
+{% endif %}
+
+<form class="form" method="post" enctype="multipart/form-data">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="import-file">{{ t("import.file") }}</label>
+        <input class="input" id="import-file" name="file" type="file" accept=".json,application/json"{% if file_error is not none %} aria-invalid="true" aria-describedby="import-file-hint import-file-error"{% else %} aria-describedby="import-file-hint"{% endif %} />
+        <p class="field__hint" id="import-file-hint">{{ t("import.fileHint") }}</p>
+        {% if file_error is not none %}
+        <p class="field__error" id="import-file-error">{{ file_error }}</p>
+        {% endif %}
+    </div>
+    <div class="field">
+        <label class="choice" for="import-replace"><input id="import-replace" type="checkbox" name="replace" value="true"{% if replace %} checked="checked"{% endif %} aria-describedby="import-replace-hint" /> {{ t("import.replace") }}</label>
+        <p class="field__hint" id="import-replace-hint">{{ t("import.replaceHint") }}</p>
+    </div>
+    <div class="form__actions">
+        <button type="submit" class="button">{{ t("import.submit") }}</button>
+    </div>
+</form>
+{% endblock %}

@@ -36,8 +36,7 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
     templates = templates_of(request)
     is_done = book.status == BookStatus.DONE
     panel = None if is_done else presenter.progress(book, with_passages=_with_passages(request))
-    # The passages of an example come with its export (PAPER-125).
-    passages = None if found.is_example else _passages(request, book)
+    passages = _passages(request, book, found.is_example)
 
     if is_handler(handler, "Progress"):
         panel = panel or presenter.progress(book, with_passages=_with_passages(request))
@@ -57,7 +56,7 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
         "characters": sorted(book.characters, key=lambda character: character.position),
         "facts": presenter.facts(book) if is_done else [],
         "chat_available": is_done and model_choices_of(request).chat_available(),
-        "export_has_passages": is_done and library_of(request).holds_passages(found),
+        "export": book_service_of(request).describe_export(book.id) if is_done else None,
         "notice": read_notice(request, localizer_of(request)),
     }
     response = templates.response(request, "book.html", context)
@@ -67,25 +66,25 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
 
 @router.post("/books/{book_id}")
 async def book_post(request: Request, book_id: str, handler: str | None = None) -> Response:
-    """Retry the analysis of the book, or ask for the vectors of its passages. An example is never analyzed: it is not found here."""
+    """Retry the analysis of the book, or ask for the vectors of its passages (of an example too). An example is never analyzed."""
     parsed = parse_book_id(book_id)
     service = book_service_of(request)
     if is_handler(handler, "Reindex"):
-        book = service.books.get(parsed)
-        if book is None:
+        found = library_of(request).find(parsed)
+        if found is None:
             raise HTTPException(status_code=404)
         response = RedirectResponse(f"/books/{parsed}", status_code=302)
         # The state may have changed since the page was shown (two clicks, another tab): the page then just shows what it is.
         if await run_in_threadpool(service.reindex, parsed):
-            set_notice(response, INDEXING, book.title)
+            set_notice(response, INDEXING, found.book.title)
         return response
     if not is_handler(handler, "Retry"):
         raise HTTPException(status_code=400)
     if not await run_in_threadpool(service.retry, parsed):
         raise HTTPException(status_code=404)
-    book = service.books.get(parsed)
+    retried = service.books.get(parsed)
     response = RedirectResponse(f"/books/{parsed}", status_code=302)
-    set_notice(response, RETRIED, book.title if book is not None else "")
+    set_notice(response, RETRIED, retried.title if retried is not None else "")
     return response
 
 
@@ -98,6 +97,7 @@ def _with_passages(request: Request) -> bool:
         return False
 
 
-def _passages(request: Request, book: Book) -> PassagesPanel | None:
-    view = book_service_of(request).describe_passages(book)
+def _passages(request: Request, book: Book, is_example: bool) -> PassagesPanel | None:
+    service = book_service_of(request)
+    view = service.describe_example_passages(book) if is_example else service.describe_passages(book)
     return None if view is None else presenter_of(request).passages(book, view)

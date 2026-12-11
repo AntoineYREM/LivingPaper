@@ -1,6 +1,8 @@
 """Adding a book, deleting one, retrying its analysis, and finding again what a restart cut (BookService in .NET). The file and the
 text of a book never go in a log."""
 
+import asyncio
+import contextlib
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
@@ -9,6 +11,25 @@ from enum import StrEnum
 from pathlib import PurePath
 
 from livingpaper.application.analysis_options import AnalysisFailure
+from livingpaper.application.book_archive import (
+    MAX_IMPORT_BYTES,
+    AddExampleResult,
+    BookArchive,
+    ExampleRejection,
+    ExportDescription,
+    ExportFile,
+    ExportOmission,
+    ImportBookResult,
+    ImportRejection,
+)
+from livingpaper.application.book_import import (
+    check_imported,
+    cleaned_copy,
+    copy_of_example,
+    export_file_name,
+    is_control,
+    normalize,
+)
 from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_text import AddBookResult, BookReadError, BookRejection, BookTextExtractor, BookTextStore
 from livingpaper.application.books import BookRepository, ExampleCatalog
@@ -16,8 +37,11 @@ from livingpaper.application.library import AnalysisQueue, AnalysisSteps, is_int
 from livingpaper.application.passages import (
     BookKey,
     BookShelf,
+    IndexFailure,
     PassageIndex,
+    PassageIndexState,
     PassageIndexUnusableError,
+    PassageSet,
     PassagesState,
     PassagesView,
 )
@@ -44,8 +68,12 @@ class BookService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         passages: PassageIndex | None = None,
         indexer: BookIndexer | None = None,
+        archive: BookArchive | None = None,
     ) -> None:
         self.books = books
+        self.archive = archive
+        # What is known of the indexing of each example, which is never changed itself. Lost at a restart, as the queue is.
+        self._example_indexing: dict[BookId, Book] = {}
         self.steps = steps
         self.passages = passages
         self.indexer = indexer
@@ -179,6 +207,9 @@ class BookService:
         """Asks for the vectors of the passages of a book: after a failure, because another model was chosen, or because those that
         came with its file are not checked. False when there is nothing to do: no such book, no passages, vectors already up to
         date, or the book already in the queue."""
+        if self.books.get(book_id) is None:
+            example = self.examples.get(book_id)
+            return self._reindex_example(example) if example is not None else False
         with self._lock:
             book = self.books.get(book_id)
             view = None if book is None else self.describe_passages(book)
@@ -190,13 +221,233 @@ class BookService:
             self.books.save(book)
             return self.queue.enqueue_indexing(book_id)
 
+    def _reindex_example(self, example: Book) -> bool:
+        view = self.describe_example_passages(example)
+        if view is None or view.state not in _CAN_BE_INDEXED:
+            return False
+        progress = self._example_progress(example)
+        progress.index_error_code = None
+        progress.index_done, progress.index_total = 0, 0 if view.state == PassagesState.UNCHECKED else view.passages
+        return self.queue.enqueue_indexing(example.id, BookShelf.EXAMPLES)
+
     async def index(self, book_id: BookId) -> None:
         """The indexing asked by reindex, run by the background worker. The book stays done meanwhile: it can be read and its
         characters chatted with."""
         book = self.books.get(book_id)
         if self.indexer is None or book is None or book.status != BookStatus.DONE:
             return
+        await self.indexer.index_passages(_library(book_id), self._updater(book_id))
 
+    # ---- The examples, the export and the import ----
+
+    def add_example(self, example_id: BookId) -> AddExampleResult:
+        """Copies an example into the library under a new address: a book that is done, with its sheets, which can then be edited.
+        Refused when a book of the library has the same title: nothing is replaced behind the user's back."""
+        example = self.examples.get(example_id)
+        if example is None:
+            return AddExampleResult(None, ExampleRejection.NOT_FOUND)
+        with self._lock:
+            if any(_same_title(book.title, example.title) for book in self.books.list().books):
+                return AddExampleResult(None, ExampleRejection.DUPLICATE)
+            copy = copy_of_example(example, self._new_id(example.title, ()), self.clock())
+            self.books.save(copy)
+            passages, checked = self._passages_to_copy(example_id)
+            kept = self._keep_passages(copy.id, passages, checked)
+            return AddExampleResult(copy, passages_dropped=not kept)
+
+    def export(self, book_id: BookId) -> ExportFile | None:
+        """The file of an analyzed book, from the library or among the examples, for the user to download. None when there is no
+        such book or its analysis is not done."""
+        archive = self._archive()
+        found = self._find(book_id)
+        if found is None or found[0].status != BookStatus.DONE:
+            return None
+        book, is_example = found
+        name = export_file_name(book.title)
+        passages = self.examples.get_passages(book_id) if is_example else self._indexed_passages(_library(book_id))
+        if passages is None:
+            return ExportFile(name, archive.export(book))
+        archived = archive.export_with_passages(book, passages)
+        return ExportFile(name, archived.content, archived.omitted)
+
+    def describe_export(self, book_id: BookId) -> ExportDescription:
+        """Whether the export of a book holds pieces of its text, and what it leaves out so that it can be imported. Only a book
+        that may not fit has its file built to know."""
+        found = self._find(book_id)
+        if found is None or found[0].status != BookStatus.DONE:
+            return ExportDescription(False)
+        if found[1]:
+            return ExportDescription(self.examples.count_passages(book_id) > 0)
+        state = self._library_state(book_id)
+        if state is None:
+            return ExportDescription(False)
+        # About 8,000 bytes of text and scenes a passage at most in practice, and less than 6 for each number of a vector.
+        if state.passages * (8000 + state.vector_size * 6) <= _EXPORT_TO_CHECK_BYTES:
+            return ExportDescription(True)
+        exported = self.export(book_id)
+        return ExportDescription(True, exported.omitted if exported else ExportOmission.NONE)
+
+    def import_book(self, content: bytes | None, replace: bool) -> ImportBookResult:
+        """Adds the book of an exported file to the library. The file is untrusted input: at most MAX_IMPORT_BYTES + 1 bytes read,
+        validated by the archive (schema, sizes, lengths), then by the rules of a book, before anything is kept. A book of the
+        library with the same address or title is replaced only when replace is true. The address of the file is kept when it is
+        free, so importing a file again updates the same book; one that an example has gets the address of its title."""
+        archive = self._archive()
+        if not content:
+            return ImportBookResult(None, ImportRejection.EMPTY)
+        if len(content) > MAX_IMPORT_BYTES:
+            return ImportBookResult(None, ImportRejection.TOO_LARGE)
+        parsed = archive.parse(content)
+        if parsed.book is None:
+            return ImportBookResult(None, parsed.rejection or ImportRejection.INVALID, parsed.detail)
+        problem = check_imported(parsed.book)
+        if problem is not None:
+            analyzed, detail = problem
+            return ImportBookResult(None, ImportRejection.INVALID if analyzed else ImportRejection.NOT_ANALYZED, detail)
+        source = parsed.book
+        with self._lock:
+            conflicts = [
+                book for book in self.books.list().books if book.id == source.id or _same_title(book.title, source.title)
+            ]
+            if conflicts and not replace:
+                return ImportBookResult(None, ImportRejection.CONFLICT, conflict_titles=[book.title for book in conflicts])
+            is_example_id = self.examples.get(source.id) is not None
+            book_id = (
+                self._new_id(source.title, (book.id for book in conflicts))
+                if source.id.is_old_identifier or is_example_id
+                else source.id
+            )
+            imported = cleaned_copy(source, book_id, _clean_file_name(source.file_name))
+            for conflict in conflicts:
+                self._delete(conflict.id)
+            self.books.save(imported)
+            kept = self._keep_passages(imported.id, parsed.passages, checked=False)
+            return ImportBookResult(imported, replaced=bool(conflicts), passages_dropped=not kept)
+
+    def describe_example_passages(self, example: Book) -> PassagesView | None:
+        """What the page of an example says about its passages; None when there is nothing to say."""
+        if self.indexer is None:
+            return None
+        count = self.examples.count_passages(example.id)
+        if count == 0:
+            return None
+        queued = self.queue.is_queued(example.id, BookShelf.EXAMPLES)
+        return self.indexer.describe_example(self._example_progress(example), _example(example.id), count, queued)
+
+    async def index_example(self, example_id: BookId) -> None:
+        """The indexing of an example asked by reindex, run by the background worker: its passages are put in the index with the
+        vectors they are shipped with, which serve when they are those of the model chosen."""
+        example = self.examples.get(example_id)
+        if self.indexer is None or self.passages is None or example is None:
+            return
+        progress = self._example_progress(example)
+        key = _example(example_id)
+        try:
+            if await asyncio.to_thread(self.passages.get_state, key) is None:
+                shipped = self.examples.get_passages(example_id)
+                if shipped is None:
+                    return
+                await asyncio.to_thread(self.passages.save_passages, key, shipped.passages)
+                await asyncio.to_thread(self._save_vectors, key, shipped, False)
+        except PassageIndexUnusableError:
+            progress.index_error_code = str(IndexFailure.INDEX_UNUSABLE)
+            return
+        await self.indexer.index_passages(key, lambda change: change(progress))
+
+    async def check_vectors(self, book_id: BookId) -> None:
+        """Checks the vectors that came with the file of a book of the library, run by the background worker."""
+        book = self.books.get(book_id)
+        if self.indexer is None or book is None or book.status != BookStatus.DONE:
+            return
+        await self.indexer.check(_library(book_id), self._updater(book_id))
+
+    def _find(self, book_id: BookId) -> tuple[Book, bool] | None:
+        book = self.books.get(book_id)
+        if book is not None:
+            return book, False
+        example = self.examples.get(book_id)
+        return (example, True) if example is not None else None
+
+    def _archive(self) -> BookArchive:
+        if self.archive is None:
+            raise RuntimeError("No archive is configured: books cannot be exported or imported.")
+        return self.archive
+
+    def _example_progress(self, example: Book) -> Book:
+        with self._lock:
+            return self._example_indexing.setdefault(example.id, Book(example.id, example.title, example.file_name, self.clock()))
+
+    def _indexed_passages(self, key: BookKey) -> PassageSet | None:
+        """None when the book has none to give: an index that cannot be used does not keep a book from being exported."""
+        if self.passages is None:
+            return None
+        try:
+            if self.passages.check() is not None:
+                return None
+            kept = self.passages.get_passages(key)
+            if not kept:
+                return None
+            state = self.passages.get_state(key)
+            vectors = self.passages.get_vectors(key)
+        except PassageIndexUnusableError:
+            return None
+        if state is not None and state.embedding_model is not None and len(vectors) == len(kept):
+            return PassageSet(tuple(kept), state.embedding_model, tuple(vectors))
+        return PassageSet(tuple(kept))
+
+    def _library_state(self, book_id: BookId) -> PassageIndexState | None:
+        if self.passages is None:
+            return None
+        try:
+            return None if self.passages.check() is not None else self.passages.get_state(_library(book_id))
+        except PassageIndexUnusableError:
+            return None
+
+    def _passages_to_copy(self, example_id: BookId) -> tuple[PassageSet | None, bool]:
+        """What a copy of an example takes: the vectors of its index when it has been indexed and checked here, else those it is
+        shipped with, which are still to be checked."""
+        if self.examples.count_passages(example_id) == 0:
+            return None, False
+        key = _example(example_id)
+        indexed = self._indexed_passages(key)
+        if indexed is not None and indexed.embedding_model is not None:
+            try:
+                state = self.passages.get_state(key) if self.passages is not None else None
+            except PassageIndexUnusableError:
+                state = None
+            if state is not None and not state.unchecked:
+                return indexed, True
+        return self.examples.get_passages(example_id), False
+
+    def _keep_passages(self, book_id: BookId, passages: PassageSet | None, checked: bool) -> bool:
+        """Keeps the passages that came with a book just added to the library, or removes those left under its address when it
+        came with none. False when they could not be kept: the book is there all the same."""
+        if passages is None:
+            self._delete_passages(book_id)
+            return True
+        if self.passages is None:
+            return False
+        key = _library(book_id)
+        try:
+            if self.passages.check() is not None:
+                return False
+            self.passages.save_passages(key, passages.passages)
+        except PassageIndexUnusableError:
+            return False
+        self._save_vectors(key, passages, checked)
+        if passages.embedding_model is not None and not checked:
+            # Whether they are those of the model chosen here is found out in the background.
+            self.queue.enqueue_check(book_id)
+        return True
+
+    def _save_vectors(self, key: BookKey, passages: PassageSet, checked: bool) -> None:
+        """Vectors that cannot be saved are only lost: the passages are there to be indexed."""
+        if passages.embedding_model is None or self.passages is None:
+            return
+        with contextlib.suppress(PassageIndexUnusableError, ValueError):
+            self.passages.save_vectors(key, passages.embedding_model, passages.vectors, checked=checked)
+
+    def _updater(self, book_id: BookId) -> Callable[[Callable[[Book], None]], None]:
         def update(change: Callable[[Book], None]) -> None:
             # The book as it is now, so that a change made meanwhile is not written over.
             current = self.books.get(book_id)
@@ -204,7 +455,7 @@ class BookService:
                 change(current)
                 self.books.save(current)
 
-        await self.indexer.index_passages(_library(book_id), update)
+        return update
 
     def _delete(self, book_id: BookId) -> bool:
         # The analysis of the book, if one is running, is stopped and awaited first: it would write the book again. What it kept
@@ -267,17 +518,16 @@ def _library(book_id: BookId) -> BookKey:
     return BookKey(BookShelf.LIBRARY, str(book_id))
 
 
-def _normalize(text: str | None) -> str:
-    """Control characters become spaces and runs of spaces become one; a line break in a title would break a page."""
-    return " ".join("".join(" " if _is_control(character) else character for character in text or "").split())
+def _example(book_id: BookId) -> BookKey:
+    return BookKey(BookShelf.EXAMPLES, str(book_id))
 
 
-def _is_control(character: str) -> bool:
-    return ord(character) < 0x20 or 0x7F <= ord(character) <= 0x9F
+# Above this estimate of its passages and vectors, a file is built to know whether the export will leave some out.
+_EXPORT_TO_CHECK_BYTES = MAX_IMPORT_BYTES // 2
 
 
 def _same_title(first: str, second: str) -> bool:
-    return _upper(_normalize(first)) == _upper(_normalize(second))
+    return _upper(normalize(first)) == _upper(normalize(second))
 
 
 def _upper(text: str) -> str:
@@ -286,7 +536,7 @@ def _upper(text: str) -> str:
 
 
 def _clean_title(title: str | None) -> str | None:
-    cleaned = _normalize(title)
+    cleaned = normalize(title)
     return clip(cleaned, BookLimits.TITLE) if cleaned else None
 
 
@@ -295,7 +545,7 @@ def _clean_file_name(file_name: str | None) -> str:
     characters are removed."""
     name = file_name or ""
     name = name[max(name.rfind("/"), name.rfind("\\")) + 1 :]
-    name = "".join(character for character in name if not _is_control(character)).strip()
+    name = "".join(character for character in name if not is_control(character)).strip()
     return clip(name, BookLimits.FILE_NAME)
 
 

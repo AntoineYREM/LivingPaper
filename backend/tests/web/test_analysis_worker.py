@@ -58,7 +58,7 @@ class Running:
         raise AssertionError(f"The book {book_id} did not reach {statuses}.")
 
     def token(self) -> str:
-        page = self.client.get("/").text
+        page = self.client.get("/import").text
         start = page.index(f'name="{TOKEN_FIELD}" value="') + len(f'name="{TOKEN_FIELD}" value="')
         return page[start : page.index('"', start)]
 
@@ -335,3 +335,46 @@ class ScriptedModelsWithChat:
 
     def stream(self, messages: list[ChatMessageType], usage: object = None) -> object:
         return self.chat.stream(messages)
+
+
+def wait_until_free(site: Running, book_id: BookId, shelf: BookShelf = BookShelf.LIBRARY) -> None:
+    deadline = time.monotonic() + 10
+    while site.app.state.analysis_worker.is_queued(book_id, shelf) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    assert not site.app.state.analysis_worker.is_queued(book_id, shelf)
+
+
+def test_an_example_is_indexed_from_its_page_in_the_background(make_app: AppFactory) -> None:
+    with running(make_app, before=with_vectors(FakeEmbeddings())) as site:
+        page = site.client.get("/books/cyrano-de-bergerac").text
+        assert "Passages of the book" in page and "handler=Reindex" in page
+
+        answer = site.client.post("/books/cyrano-de-bergerac?handler=Reindex", data={TOKEN_FIELD: site.token()})
+
+        assert answer.status_code == 302
+        cyrano = BookId.parse("cyrano-de-bergerac")
+        wait_until_free(site, cyrano, BookShelf.EXAMPLES)
+        state = site.app.state.passages.get_state(BookKey(BookShelf.EXAMPLES, "cyrano-de-bergerac"))
+        assert state is not None and state.embedding_model == "bge-m3" and not state.unchecked
+        assert "Indexed:" in site.client.get("/books/cyrano-de-bergerac?handler=Passages").text
+
+
+def test_the_vectors_of_an_imported_book_are_checked_in_the_background(make_app: AppFactory) -> None:
+    embeddings = FakeEmbeddings()
+    with running(make_app, before=with_vectors(embeddings)) as site:
+        book_id = site.send()
+        site.wait_for(book_id, BookStatus.DONE)
+        exported = site.client.get(f"/books/{book_id}/export").content
+        site.client.post("/?handler=Delete", data={TOKEN_FIELD: site.token(), "id": str(book_id)})
+        calls = len(embeddings.calls)
+
+        answer = site.client.post(
+            "/import", data={TOKEN_FIELD: site.token()}, files={"file": ("book.json", exported, "application/json")}
+        )
+
+        assert answer.status_code == 302 and answer.headers["location"] == f"/books/{book_id}"
+        wait_until_free(site, book_id)
+        state = site.app.state.passages.get_state(BookKey(BookShelf.LIBRARY, str(book_id)))
+        assert state is not None and not state.unchecked
+        # One passage sent to check them: nothing else is computed.
+        assert len(embeddings.calls) == calls + 1

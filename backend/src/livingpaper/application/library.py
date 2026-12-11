@@ -16,21 +16,26 @@ INTERRUPTED_AFTER = timedelta(minutes=10)
 class AnalysisQueue(Protocol):
     """The books waiting to be analyzed, one at a time, by a background task."""
 
-    def is_queued(self, book_id: BookId) -> bool:
-        """True while the book waits for its turn or is being analyzed by this application."""
+    def is_queued(self, book_id: BookId, shelf: BookShelf = BookShelf.LIBRARY) -> bool:
+        """True while the book waits for its turn or is being analyzed (or indexed) by this application."""
         ...
 
     def enqueue(self, book_id: BookId) -> bool:
         """Adds the book to the queue. False when it is already waiting or running."""
         ...
 
-    def enqueue_indexing(self, book_id: BookId) -> bool:
-        """Adds the indexing of the passages of a book already analyzed. False when the book is already waiting or running."""
+    def enqueue_indexing(self, book_id: BookId, shelf: BookShelf = BookShelf.LIBRARY) -> bool:
+        """Adds the indexing of the passages of a book already analyzed, or of an example. False when the book is already waiting or
+        running."""
+        ...
+
+    def enqueue_check(self, book_id: BookId) -> bool:
+        """Adds the check of the vectors that came with the file of a book of the library. False when it is already queued."""
         ...
 
     def cancel(self, book_id: BookId) -> None:
-        """Takes the book out of the queue and, when it is being analyzed, stops that analysis and waits until it has stopped, so
-        nothing is written for a book that is about to be deleted."""
+        """Takes the book of the library out of the queue (an example is never deleted) and, when it is being analyzed, stops that
+        analysis and waits until it has stopped, so nothing is written for a book that is about to be deleted."""
         ...
 
 

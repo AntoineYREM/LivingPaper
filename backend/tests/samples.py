@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+from livingpaper.application.passages import BookShelf
 from livingpaper.domain.book import Book, BookId, BookStatus, Character
 from livingpaper.web.config import DOTNET_WEB, REPOSITORY_ROOT
 
@@ -42,19 +43,29 @@ class FakeQueue:
         self.enqueued: list[BookId] = []
         self.cancelled: list[BookId] = []
         self.indexing: list[BookId] = []
+        self.checks: list[BookId] = []
+        self.examples: set[BookId] = set()
 
-    def is_queued(self, book_id: BookId) -> bool:
-        return book_id in self.queued
+    def is_queued(self, book_id: BookId, shelf: BookShelf = BookShelf.LIBRARY) -> bool:
+        return book_id in (self.queued if shelf == BookShelf.LIBRARY else self.examples)
 
     def enqueue(self, book_id: BookId) -> bool:
         self.enqueued.append(book_id)
         self.queued.add(book_id)
         return True
 
-    def enqueue_indexing(self, book_id: BookId) -> bool:
-        if book_id in self.queued:
+    def enqueue_indexing(self, book_id: BookId, shelf: BookShelf = BookShelf.LIBRARY) -> bool:
+        queued = self.queued if shelf == BookShelf.LIBRARY else self.examples
+        if book_id in queued:
             return False
         self.indexing.append(book_id)
+        queued.add(book_id)
+        return True
+
+    def enqueue_check(self, book_id: BookId) -> bool:
+        if book_id in self.queued:
+            return False
+        self.checks.append(book_id)
         self.queued.add(book_id)
         return True
 

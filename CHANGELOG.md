@@ -39,6 +39,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   streams as NDJSON. A new mode, `RAG_QUERY_MODE=tool`, gives the chat model a tool to search the passages when it needs to
   (new prompts `chat.searchTool` and `chat.toolStory`, added to `data/prompts.json` by themselves); a model that cannot use
   tools gets the passages of the `recent` mode. Langfuse tracing is not in the Python version yet.
+  Ninth step (PAPER-125): export, import and the examples. A book is downloaded with its passages and vectors in the same file
+  as before (30 MB at most, vectors then passages left out when it is larger); a file of either version imports in the other.
+  An imported file is checked before anything is kept, and its vectors are used only once one passage shows they are those of
+  the model chosen, checked in the background. An example is copied into the library with its passages, and indexed on
+  demand from its page. A form refused for its token no longer leaves the file it carried in a temporary file.
 
 ## [0.8.0] - 2026-11-29
 

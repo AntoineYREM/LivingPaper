@@ -88,4 +88,6 @@ async def verify_csrf(request: Request) -> None:
         # The form is read once and kept by Starlette: the route reads the same one.
         sent = (await request.form()).get(FIELD_NAME)
     if not expected or not isinstance(sent, str) or not hmac.compare_digest(expected.encode(), sent.encode()):
+        # A file sent with the refused form waits in a temporary file: the route that would remove it does not run.
+        await request.close()
         raise ExpiredFormError
