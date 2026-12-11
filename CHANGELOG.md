@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   its progress (PAPER-133).
 - An analysis retried after a change of `ANALYSIS_PAGES_PER_PART` starts over instead of mixing the parts of two cuts of the
   book, which could read pages twice or fail as unexpected (PAPER-134).
+- The analysis writes the book, and the settings page its file, in a thread: the chat no longer pauses while they wait for the
+  disk (PAPER-135).
 
 ## [0.9.0] - 2026-12-11
 

@@ -18,6 +18,7 @@ date as the graph goes (progress, tokens), so its page can show where the analys
 
 import asyncio
 import contextlib
+import copy
 import logging
 import operator
 from collections.abc import Callable, Mapping
@@ -170,8 +171,19 @@ class _AnalysisRun:
         # The failure of a call that stops the analysis.
         self.stopped: AnalysisError | None = None
         self.config: RunnableConfig = {"configurable": {"thread_id": str(book.id)}}
+        # The book is written by a task of its own, in a thread, so the loop that streams the chat never waits for the disk.
+        self._writer: asyncio.Task[None] | None = None
+        self._dirty = False
+        self._write_error: Exception | None = None
 
     async def execute(self) -> AnalysisFailure | None:
+        try:
+            return await self._execute()
+        finally:
+            # Stopped or not, nothing is written after the run: a book deleted meanwhile must not come back.
+            await self._stop_writing()
+
+    async def _execute(self) -> AnalysisFailure | None:
         self._update(_start_running(self.analyzer.clock()))
         heartbeat = asyncio.create_task(self._beat())
         try:
@@ -187,6 +199,7 @@ class _AnalysisRun:
             with contextlib.suppress(asyncio.CancelledError):
                 await heartbeat
         self._update(_stop_failed(failure, self.usage))
+        await self._flush()
         return failure.failure
 
     async def _pipeline(self) -> None:
@@ -221,6 +234,7 @@ class _AnalysisRun:
         traced = merged(self.config, self.analyzer.tracing.config("book-analysis", metadata={"book.id": str(self.book.id)}))
         state = await graph.ainvoke(None if resume else {"cut": cut}, traced, durability="sync")
         self._finish(state)
+        await self._flush()
         # The book is saved as done first. What is left over (the steps, the text) is cleaned up after: if that fails the book is
         # still done, and deleting the book deletes the rest.
         try:
@@ -518,19 +532,47 @@ class _AnalysisRun:
     # ---- The state and the book ----
 
     def _update(self, change: Callable[[Book], None]) -> None:
-        """Changes the book and writes it. The steps run on one loop and this never waits: two changes never cross."""
+        """Changes the book and has it written. The steps run on one loop and this never waits: two changes never cross. The
+        writes are made one at a time, each of the book as it is then; changes made during a write are written by the next one."""
         change(self.book)
         self.book.updated_at = self.analyzer.clock()
-        self.analyzer.books.save(self.book)
+        self._dirty = True
+        if self._writer is None or self._writer.done():
+            self._writer = asyncio.get_running_loop().create_task(self._write())
+
+    async def _write(self) -> None:
+        while self._dirty:
+            self._dirty = False
+            snapshot = copy.deepcopy(self.book)
+            try:
+                await asyncio.to_thread(self.analyzer.books.save, snapshot)
+            except Exception as error:
+                self._write_error = error
+
+    async def _flush(self) -> None:
+        """Waits until the book is written as it is now; raises what made the last write fail."""
+        while self._writer is not None and not self._writer.done():
+            await asyncio.shield(self._writer)
+        error, self._write_error = self._write_error, None
+        if error is not None:
+            raise error
+
+    async def _stop_writing(self) -> None:
+        """The write under way, if any, ends (a thread cannot be stopped); none follows it."""
+        self._dirty = False
+        writer = self._writer
+        if writer is not None and not writer.done():
+            with contextlib.suppress(Exception):
+                await asyncio.shield(writer)
 
     async def _beat(self) -> None:
         """Writes the book now and then, so a long call is not taken for a stopped analysis. Progress is only for display: a
         failure to write it must not stop the analysis."""
         while True:
             await asyncio.sleep(self.options.heartbeat_every.total_seconds())
-            try:
-                self._update(lambda book: None)
-            except OSError:
+            self._update(lambda book: None)
+            if self._write_error is not None:
+                self._write_error = None
                 logger.warning("The progress of book %s could not be written.", self.book.id)
 
 

@@ -3,8 +3,10 @@ story and the plot; what is kept between the steps; and what happens when the mo
 StoryAnalysisTests in .NET)."""
 
 import asyncio
+import contextlib
 import json
 import re
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -91,6 +93,8 @@ class Bench:
     def retry(self, book: Book) -> AnalysisFailure | None:
         self.model.handler = default_reply
         book.status = BookStatus.WAITING
+        # The analysis writes copies of the book, as a real file would hold: the book of the test is the one given back to it.
+        self.books.books[book.id] = book
         return self.run(book)
 
     def answer(self, step: str, reply: str) -> None:
@@ -402,6 +406,7 @@ def test_a_retry_shows_the_progress_already_done_from_the_first_part_on(bench: B
         return default_reply(call, number)
 
     book.status = BookStatus.WAITING
+    bench.books.books[book.id] = book
     bench.model.handler = watch
     bench.run(book)
 
@@ -416,6 +421,7 @@ def test_an_analysis_started_again_from_the_start_forgets_what_a_finished_one_le
     bench.texts.save(book.id, THREE_PAGES)
 
     book.status = BookStatus.WAITING
+    bench.books.books[book.id] = book
     assert bench.run(book) is None
 
     assert bench.model.calls_of("analysis.readPart") == 6
@@ -928,3 +934,54 @@ def test_an_index_that_cannot_be_used_is_written_on_the_book() -> None:
     assert bench.run(book) is None
     assert bench.books.books[book.id].index_error_code is None  # Off: the parts were read without passages.
     assert bench.embeddings.calls == []
+
+
+# ---- Writing the book ----
+
+
+class SlowBooks(MemoryBooks):
+    """A disk that takes its time: each write holds the thread that makes it."""
+
+    def save(self, book: Book) -> None:
+        time.sleep(0.05)
+        super().save(book)
+
+
+def test_writing_the_book_never_holds_the_loop_that_serves_the_pages(bench: Bench) -> None:
+    bench.books = SlowBooks()
+    book = bench.waiting_book()
+    gaps: list[float] = []
+
+    async def scenario() -> None:
+        analysis = asyncio.create_task(bench.analyzer().analyze(book.id))
+        last = time.monotonic()
+        while not analysis.done():
+            await asyncio.sleep(0.005)
+            now = time.monotonic()
+            gaps.append(now - last)
+            last = now
+        await analysis
+
+    asyncio.run(scenario())
+
+    stored = bench.books.books[book.id]
+    assert stored.status == BookStatus.DONE and stored.characters
+    assert max(gaps) < 0.04
+
+
+def test_a_stopped_analysis_writes_nothing_after_it_has_stopped(bench: Bench) -> None:
+    bench.books = SlowBooks()
+    book = bench.waiting_book()
+    bench.model.delay = 0.2
+
+    async def scenario() -> int:
+        analysis = asyncio.create_task(bench.analyzer().analyze(book.id))
+        await asyncio.sleep(0.1)
+        analysis.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await analysis
+        saves = bench.books.saves
+        await asyncio.sleep(0.2)
+        return bench.books.saves - saves
+
+    assert asyncio.run(scenario()) == 0
