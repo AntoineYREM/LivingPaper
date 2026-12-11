@@ -83,6 +83,9 @@ class BookService:
         self.queue = queue
         self.clock = clock
         self._lock = threading.Lock()
+        # Around each read, change and write of a book that is done, by a page or by the background worker. Held for that only,
+        # never while waiting for the queue: the worker takes it on the loop, and _lock may wait for the loop (queue.cancel).
+        self._write_lock = threading.Lock()
 
     def add(self, content: bytes | None, file_name: str | None, title: str | None, replace: bool) -> AddBookResult:
         """content: the file, at most MAX_BOOK_BYTES + 1 bytes read. title: the one the user typed, else the one of the file, else
@@ -173,7 +176,7 @@ class BookService:
 
     def update_character(self, book_id: BookId, position: int, draft: CharacterDraft) -> "UpdateCharacterResult":
         """Changes a character sheet. The chat always uses the texts saved here."""
-        with self._lock:
+        with self._lock, self._write_lock:
             book = self.books.get(book_id)
             index = next((i for i, character in enumerate(book.characters) if character.position == position), -1) if book else -1
             if book is None or index < 0:
@@ -210,7 +213,7 @@ class BookService:
         if self.books.get(book_id) is None:
             example = self.examples.get(book_id)
             return self._reindex_example(example) if example is not None else False
-        with self._lock:
+        with self._lock, self._write_lock:
             book = self.books.get(book_id)
             view = None if book is None else self.describe_passages(book)
             if book is None or view is None or view.state not in _CAN_BE_INDEXED:
@@ -449,11 +452,12 @@ class BookService:
 
     def _updater(self, book_id: BookId) -> Callable[[Callable[[Book], None]], None]:
         def update(change: Callable[[Book], None]) -> None:
-            # The book as it is now, so that a change made meanwhile is not written over.
-            current = self.books.get(book_id)
-            if current is not None:
-                change(current)
-                self.books.save(current)
+            # The book as it is now, so that a change made meanwhile is not written over, and none is made while it is written.
+            with self._write_lock:
+                current = self.books.get(book_id)
+                if current is not None:
+                    change(current)
+                    self.books.save(current)
 
         return update
 
