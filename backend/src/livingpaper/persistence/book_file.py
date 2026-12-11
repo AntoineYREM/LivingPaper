@@ -128,6 +128,46 @@ def parse_book_file(content: bytes, expected_id: BookId) -> ParsedBookFile:
     return ParsedBookFile(book, passage_index)
 
 
+class ExportFileRefusedError(Exception):
+    """Why the file of an export cannot be imported. kind: "notJson", "newerVersion", "unknownVersion" or "invalid"; detail: the
+    field at fault, for "invalid"."""
+
+    def __init__(self, kind: str, detail: str | None = None) -> None:
+        super().__init__(kind if detail is None else f"{kind}: {detail}")
+        self.kind = kind
+        self.detail = detail
+
+
+def parse_export(content: bytes, max_book_bytes: int) -> ParsedBookFile:
+    """The book of a file that someone sent, its address taken from the file (JsonBookArchive.Parse in .NET). The book, passages
+    and vectors left aside, must fit within max_book_bytes, as it does once saved in the library. Raises ExportFileRefusedError."""
+    try:
+        raw = json.loads(content, parse_constant=_refuse_constant)
+        if not isinstance(raw, dict):
+            raise ValueError("not an object")
+        shape = _BookShape.model_validate(raw)
+        moments = [_parse_timestamp(text) for text in (shape.sent_at, shape.started_at, shape.updated_at, shape.finished_at)]
+    except (ValueError, UnicodeDecodeError, ValidationError):
+        raise ExportFileRefusedError("notJson") from None
+    if shape.schema_version > CURRENT_SCHEMA_VERSION:
+        raise ExportFileRefusedError("newerVersion")
+    if shape.schema_version < OLDEST_SCHEMA_VERSION:
+        raise ExportFileRefusedError("unknownVersion")
+    without_passages = {name: value for name, value in raw.items() if name != "passageIndex"}
+    size = len(content) if "passageIndex" not in raw else len(json.dumps(without_passages, ensure_ascii=False, indent=2).encode())
+    if size > max_book_bytes:
+        raise ExportFileRefusedError("tooLarge")
+    book_id = BookId.try_parse(shape.id)
+    if book_id is None:
+        raise ExportFileRefusedError("invalid", "id")
+    try:
+        book = _to_book(shape, moments, book_id)
+    except BookFileError as error:
+        raise ExportFileRefusedError("invalid", error.reason) from None
+    passage_index = raw.get("passageIndex") if shape.passage_index is not None else None
+    return ParsedBookFile(book, passage_index)
+
+
 def book_from_json(content: bytes, expected_id: BookId) -> Book:
     return parse_book_file(content, expected_id).book
 

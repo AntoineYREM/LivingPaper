@@ -33,6 +33,7 @@ from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalo
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
+from livingpaper.persistence.json_book_archive import JsonBookArchive
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
@@ -47,7 +48,19 @@ from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
-from livingpaper.web.pages import add, book, character, chat, design, errors, examples, language, library, provider
+from livingpaper.web.pages import (
+    add,
+    book,
+    character,
+    chat,
+    design,
+    errors,
+    examples,
+    import_page,
+    language,
+    library,
+    provider,
+)
 from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
 from livingpaper.web.upload_limit import UploadLimitMiddleware
@@ -113,7 +126,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     steps = SqliteAnalysisSteps(settings.data_directory)
     indexer = BookIndexer(passages, _ChosenEmbeddingModel(app), _EmbeddingModels(app))
     app.state.book_service = BookService(
-        books, texts, FileBookTextExtractor(), example_catalog, queue, steps, passages=passages, indexer=indexer
+        books,
+        texts,
+        FileBookTextExtractor(),
+        example_catalog,
+        queue,
+        steps,
+        passages=passages,
+        indexer=indexer,
+        archive=JsonBookArchive(),
     )
     # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
     repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
@@ -151,7 +172,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.make_character_chat = character_chat
 
-    for page in (library, add, examples, book, character, chat, language, design, settings_page, provider):
+    for page in (library, add, import_page, examples, book, character, chat, language, design, settings_page, provider):
         app.include_router(page.router)
 
     app.add_exception_handler(HTTPException, errors.http_error)
@@ -163,7 +184,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The last one added runs first: canonical address, then the files of wwwroot, then the token and the language of the request.
     app.add_middleware(LanguageMiddleware, offered=offered, catalog=catalog)
     app.add_middleware(CsrfCookieMiddleware)
-    app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES})
+    app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES, "/import": import_page.MAX_REQUEST_BYTES})
     app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
     app.add_middleware(CanonicalAddressMiddleware)
     return app
@@ -178,7 +199,15 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
         analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
         worker: AnalysisWorker = app.state.analysis_worker
         service: BookService = app.state.book_service
-        serving = asyncio.create_task(worker.run(analyzer.analyze, service.recover, service.index))
+        serving = asyncio.create_task(
+            worker.run(
+                analyzer.analyze,
+                service.recover,
+                service.index,
+                check=service.check_vectors,
+                index_example=service.index_example,
+            )
+        )
         try:
             yield
         finally:

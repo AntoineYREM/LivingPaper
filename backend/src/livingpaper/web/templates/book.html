@@ -59,9 +59,12 @@
         {% endfor %}
     </dl>
     <p><a class="button button--small button--quiet" href="/books/{{ book.id }}/export" download>{{ t("books.export") }}</a></p>
-    <p class="field__hint">{{ t("books.export.hintPassages") if export_has_passages else t("books.export.hint") }}</p>
-    {% if export_has_passages %}
+    <p class="field__hint">{{ t("books.export.hintPassages") if export.has_passages else t("books.export.hint") }}</p>
+    {% if export.has_passages %}
     <p class="field__hint">{{ t("books.export.passages") }}</p>
+    {% endif %}
+    {% if export.omitted != "None" %}
+    <p class="entry__warning">{{ t("books.export.withoutVectors") if export.omitted == "Vectors" else t("books.export.withoutPassages") }}</p>
     {% endif %}
 </section>
 {% endif %}
