@@ -3,7 +3,7 @@
 How the optional tracing of the language model calls works (PAPER-75). Why it was built this way: [decision 0009](decisions/0009-langfuse-tracing-over-opentelemetry.md).
 For users, the settings are in [how-to-run.md](how-to-run.md#configuration) and [reference.md](reference.md#traces-of-the-model-calls-langfuse).
 
-The same exporter also serves the evaluation tool of the characters, which sends its runs to Langfuse as experiments: see
+The same client also serves the evaluation tool of the characters, which sends its runs to Langfuse as experiments: see
 [evals.md](evals.md#where-the-runs-go).
 
 ## What it is for
@@ -21,7 +21,7 @@ Set three variables (environment, `.env` for development, or `environment:` in `
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Keys of a Langfuse project (Settings > API Keys). |
 | `LANGFUSE_CAPTURE_CONTENT` | `false` (default): metadata only. `true`: also the prompts and replies. |
 
-Rules checked at start (`LangfuseSettings`):
+Rules checked at start (`read_langfuse_options`, `infrastructure/langfuse_tracing.py`):
 
 - Both keys empty: tracing is off, nothing is added, nothing is exported.
 - Only one key, no base URL, an address that is not absolute http(s), or a value other than `true`/`false`: the application stops at
@@ -30,39 +30,34 @@ Rules checked at start (`LangfuseSettings`):
 
 ## How it works
 
+Langfuse has a Python SDK (built on OpenTelemetry), with a callback for LangChain: every call of a LangChain model or of a LangGraph
+graph made with that callback becomes a trace, with its steps and its generations.
+
 ```text
-Application   LlmTelemetry.Source (an ActivitySource named "LivingPaper") + spans in AnalysisRun and LlmConnectionTester
-Infrastructure TracingChatModel   wraps each model call, below the retries
-Web            LangfuseTracing    OpenTelemetry + OTLP exporter, added only when configured
+application     Tracing (application/tracing.py): gives the LangChain config of a trace; NoTracing when Langfuse is off
+infrastructure  LangfuseTracing (infrastructure/langfuse_tracing.py): the Langfuse client, its CallbackHandler, and a mask
+                that removes the prompts and replies (unless captured) and every error message before export
+                LangChainChatModel names its calls llm-call, chat-reply and chat-search-decision, with the provider name
+web             app.py builds it from the variables, says so in the log, and closes it (flush) when the server stops
 ```
 
-- **Langfuse has no .NET SDK.** The way in is OpenTelemetry: the application creates `System.Diagnostics.Activity` objects (part of
-  .NET, no package in `Application`) and the Web project exports them over OTLP/HTTP protobuf to
-  `{LANGFUSE_BASE_URL}/api/public/otel/v1/traces`.
-- **Authentication:** HTTP Basic, public key as the user and secret key as the password. The header
-  `x-langfuse-ingestion-version: 4` is sent; without it Langfuse can take up to ten minutes to show a trace.
-- **Nothing listens, nothing costs.** Without the exporter, `TracingChatModel` sees no listener and calls the model directly, and the
-  spans are never created.
-- **`TracingChatModel` changes nothing in the call:** same reply, same exceptions, same tokens added to the caller's usage meter.
-  It sits **below** `RetryingChatModel`, so each try is its own generation and a failed try shows as an error.
+- **Nothing listens, nothing costs.** Without the keys, `NoTracing` gives an empty config: no callback is added and nothing is
+  exported.
+- **Tracing changes nothing in the call:** same reply, same exceptions, same tokens added to the caller's usage meter. The retries
+  are below the callback, so each try is its own generation and a failed try shows as an error.
 
 ## What a trace looks like
 
-| Trace or span | Where it starts | Notes |
+| Trace | Where it starts | Notes |
 |---|---|---|
-| `book-analysis` | `AnalysisRun.ExecuteAsync` | Root of an analysis. Tag `book.id`; error status with the failure code if it fails. |
-| `read-part` | each part of the book | Tag `analysis.part` (1-based). |
-| `merge-characters` | merge of the characters | |
-| `character-profile` | each profile | Tag `analysis.character` (1-based). |
-| `book-summary`, `story-summary` | summary and scene-by-scene story | |
-| `connection-test` | `LlmConnectionTester` | Its own trace: not part of an analysis or a chat. |
-| `llm-call` | one whole-reply call (analysis) | Langfuse type `generation`. |
-| `chat-reply` | one streamed chat reply | A span of the conversation's trace (`character-chat`): the page invents a 32-hex id, sent with each message, used as trace id and Langfuse session. Not stored. An invalid id gives a trace of its own. Records the time of the first piece (`completion_start_time`). |
+| `book-analysis` | the LangGraph graph of an analysis | Metadata `book.id`; each node of the graph (read a part, merge the characters, a profile, the summaries) and each `llm-call` under it. |
+| `connection-test` | the test of a model | Its own trace: not part of an analysis or a chat. |
+| `character-chat` | one message of the chat | One trace a message (the graph: search, reply). Metadata `book.id`, `character.position`. The page invents a 32-hex id, sent with each message and never stored: it is the Langfuse **session**, so the messages of a conversation are grouped. An invalid id gives no session. |
+| `character-eval` | one try of the evaluation tool | Root span `experiment-item` with the experiment attributes; the chat and the `judge` call inside (see [evals.md](evals.md#where-the-runs-go)). |
 
-A generation carries (Langfuse attributes `langfuse.observation.*`): `type=generation`, `model.name`, `metadata.provider` (the name
-given in Settings), `usage_details` (input and output tokens), and on failure `level=ERROR` with a status message made of the kind of
-failure and the HTTP status, for example `RateLimited (HTTP 429)`. A cancelled call, or a stream the reader stopped early, is a
-`WARNING`.
+Inside them, a generation is named `llm-call` (a whole reply), `chat-reply` (a streamed reply, with the time of its first piece,
+`completion_start_time`) or `chat-search-decision` (the chat model choosing to search, `RAG_QUERY_MODE=tool`). It carries the model,
+the provider name given in Settings (metadata `provider`) and the tokens; a failure is an error level, without its message.
 
 ## What is sent, and what is not
 
@@ -75,36 +70,12 @@ failure and the HTTP status, for example `RateLimited (HTTP 429)`. A cancelled c
 
 Book text and chat messages are otherwise never written to logs. Turn content capture on only for a Langfuse you control.
 
-## The Python version
-
-The Python version (`backend/`, PAPER-126) reads the same four variables, with the same checks, and keeps the same rules of what is
-sent. Langfuse has a Python SDK: it is used with its LangChain callback instead of hand-made spans.
-
-```text
-Application     Tracing (application/tracing.py): gives the LangChain config of a trace; NoTracing when Langfuse is off
-Infrastructure  LangfuseTracing (infrastructure/langfuse_tracing.py): the Langfuse client, its CallbackHandler, and a mask
-                that removes the prompts and replies (unless captured) and every error message before export
-                LangChainChatModel names its calls llm-call, chat-reply and chat-search-decision, with the provider name
-Web             app.py builds it from the variables and closes it (flush) when the server stops
-```
-
-| Trace | Where it starts | Notes |
-|---|---|---|
-| `book-analysis` | the LangGraph graph of an analysis | Metadata `book.id`; each node of the graph and each `llm-call` under it. |
-| `connection-test` | the test of a model | Its own trace. |
-| `character-chat` | one message of the chat | One trace a message (the graph: search, reply). Metadata `book.id`, `character.position`; the id the page sends with each message is the Langfuse **session**, so the messages of a conversation are grouped. An invalid id gives no session. |
-| `character-eval` | one try of the evaluation tool | Root span `experiment-item` with the experiment attributes; the chat and the `judge` call inside. |
-
-The generations carry the model, the provider name (metadata `provider`), the tokens and, for a streamed reply, the time of the
-first piece. Tests: `backend/tests/infrastructure/test_langfuse_tracing.py` (spans read from an exporter in memory, a fake model
-server, no real Langfuse).
-
 ## Tests
 
-- `tests/LivingPaper.Infrastructure.Tests/TracingChatModelTests.cs`: attributes, tokens, failures, streaming, content on and off
-  (with `ActivityRecorder`, a listener that collects activities).
-- `tests/LivingPaper.Application.Tests/BookAnalyzerTests.cs`: the spans of an analysis.
-- `tests/LivingPaper.Web.IntegrationTests/LangfuseTests.cs`: reading of the settings and the wiring.
+- `backend/tests/infrastructure/test_langfuse_tracing.py`: the real LangChain model against a fake model server, the spans read from
+  an exporter in memory: names, metadata, session, tokens, content on and off, no error message.
+- `backend/tests/web/test_startup.py`: the log at start, with the address only.
+- `backend/tests/evals/test_run.py`: the experiment of an evaluation run.
 - No test contacts a real Langfuse or a real model.
 
 ## Trying it locally
@@ -116,5 +87,6 @@ server, no real Langfuse).
 
 ## Adding a trace
 
-Start an activity from `LlmTelemetry.Source` (`using var span = LlmTelemetry.Source.StartActivity("name");`). Put in it only ids, names
-of steps, counts and codes: never a title, a character name or a passage of a book.
+Ask `Tracing` for a config (`tracing.config("name", metadata={...})`) and pass it to the LangChain or LangGraph call, or wrap a piece
+of work with `traced(config, work)`. Put in it only ids, names of steps, counts and codes: never a title, a character name or a
+passage of a book.

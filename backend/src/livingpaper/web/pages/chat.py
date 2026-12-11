@@ -1,4 +1,4 @@
-"""The chat with a character (Books/Chat.cshtml in .NET). The page needs JavaScript: the conversation lives in the page and disappears
+"""The chat with a character. The page needs JavaScript: the conversation lives in the page and disappears
 when it is left (nothing is stored on the server), and each message is sent by fetch (POST ?handler=Message) with the whole
 conversation; the reply comes back as NDJSON, one JSON object per line, so it can be shown while it is written:
   {"type":"notice","code":"..."} the passages of the book could not be used as intended, before the reply

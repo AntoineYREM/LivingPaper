@@ -1,6 +1,7 @@
 # 0010. Characters are evaluated by a command-line tool with an LLM judge, set up by code
 
-**Status:** accepted
+**Status:** accepted. Since 0.9.0 (decision 0013) the tool is the Python command `livingpaper-evals`, with the same files and
+outputs.
 
 ## Context
 

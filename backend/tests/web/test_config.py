@@ -1,11 +1,9 @@
-import re
 from pathlib import Path
 
 import pytest
 
 from livingpaper.web.app import create_app
-from livingpaper.web.config import REPOSITORY_ROOT, Settings, load_settings
-from livingpaper.web.version import app_version
+from livingpaper.web.config import Settings, load_settings
 
 
 def test_the_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -48,13 +46,3 @@ def test_in_development_the_dotenv_file_is_read(tmp_path: Path, monkeypatch: pyt
 def test_an_unknown_language_stops_the_application(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="LANGUAGES"):
         create_app(Settings(data_directory=tmp_path, languages="zz"))
-
-
-def test_the_version_is_the_one_of_the_dotnet_version_while_it_is_there() -> None:
-    props = REPOSITORY_ROOT / "Directory.Build.props"
-    if not props.is_file():
-        pytest.skip("the .NET code is gone")
-    match = re.search(r"<Version>([^<]+)</Version>", props.read_text(encoding="utf-8"))
-
-    assert match is not None
-    assert app_version() == match.group(1)

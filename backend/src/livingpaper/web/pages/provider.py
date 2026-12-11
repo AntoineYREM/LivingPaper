@@ -1,5 +1,5 @@
-"""The page of a provider (Provider.cshtml in .NET): searching its models and keeping the ones the user likes. Everything is a form
-or a link, so it works with no script; wwwroot/js/provider.js makes the search instant and keeps the page where it is. A change
+"""The page of a provider: searching its models and keeping the ones the user likes. Everything is a form
+or a link, so it works with no script; static/js/provider.js makes the search instant and keeps the page where it is. A change
 that works goes back to the same search (POST, redirect, GET); what was done travels in a cookie."""
 
 from dataclasses import dataclass, field

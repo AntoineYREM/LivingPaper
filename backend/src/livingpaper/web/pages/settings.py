@@ -1,4 +1,4 @@
-"""The settings page (Settings.cshtml in .NET): which kept model analyzes books, chats and does vectorization, then the providers
+"""The settings page: which kept model analyzes books, chats and does vectorization, then the providers
 with their models, and connecting a new one. The models of a provider are searched on a page of their own (provider.py).
 
 Everything is a form or a link, so it works with no script. A key goes from a form to the server and never back: nothing given to

@@ -1,6 +1,6 @@
 """The base of every browser test: the application on a real port with its own empty data directory, a fake language model it can
 reach, and a Chromium page that looks at it. Nothing is shared between two tests, except the browser program. As in the .NET
-end-to-end tests (tests/LivingPaper.E2ETests), which these replace."""
+end-to-end tests."""
 
 import gc
 import os

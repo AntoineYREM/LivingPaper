@@ -8,12 +8,11 @@ from typing import Literal
 from dotenv import dotenv_values
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# backend/src/livingpaper/web/config.py: four folders up is the repository.
-REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
-# While the .NET code is in the repository, both versions share its style sheets, scripts and texts. They move next to the
-# Python code when the .NET code is removed (PAPER-128).
-DOTNET_WEB = REPOSITORY_ROOT / "src" / "LivingPaper.Web"
-DOTNET_PERSISTENCE = REPOSITORY_ROOT / "src" / "LivingPaper.Persistence"
+WEB = Path(__file__).resolve().parent
+PACKAGE = WEB.parent
+# backend/src/livingpaper/web/config.py: four folders up is the repository, which holds the examples. In the Docker image the
+# package is installed elsewhere, and EXAMPLES_DIRECTORY says where they are.
+REPOSITORY_ROOT = WEB.parents[3]
 
 
 class Settings(BaseSettings):
@@ -26,12 +25,13 @@ class Settings(BaseSettings):
     languages: str = ""
     # development reads .env and shows the details of errors.
     environment: Literal["development", "production"] = "production"
-    static_directory: Path = DOTNET_WEB / "wwwroot"
-    translations_directory: Path = DOTNET_WEB / "Resources"
+    # The style sheets, scripts, fonts and pictures, and the texts of the interface: files of the package.
+    static_directory: Path = WEB / "static"
+    translations_directory: Path = WEB / "translations"
     # The books already analyzed that the application offers (examples/ in the repository).
     examples_directory: Path = REPOSITORY_ROOT / "examples"
     # The prompts shipped with the application, copied to data/prompts.json at the first start.
-    default_prompts_file: Path = DOTNET_PERSISTENCE / "prompts.default.json"
+    default_prompts_file: Path = PACKAGE / "persistence" / "prompts.default.json"
 
 
 def load_settings() -> Settings:

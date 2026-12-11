@@ -1,4 +1,4 @@
-"""The entry point of the evaluation tool (Program.cs in .NET): `uv run livingpaper-evals run|compare|latency|charts`. See
+"""The entry point of the evaluation tool: `uv run livingpaper-evals run|compare|latency|charts`. See
 docs/evals.md. Exit codes: 0 done, 1 nothing could be graded (or drawn, or timed), 2 something to fix (message shown), 130 stopped
 with Ctrl+C."""
 

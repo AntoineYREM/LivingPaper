@@ -1,4 +1,4 @@
-"""The files of wwwroot (style sheets, scripts, fonts, images) and the version in their address."""
+"""The files of static/ (style sheets, scripts, fonts, images) and the version in their address."""
 
 import base64
 import hashlib
@@ -34,7 +34,7 @@ class AssetVersions:
 
 
 class StaticFilesMiddleware:
-    """Serves the files of wwwroot at the root of the site (/css/tokens.css), before the pages, as UseStaticFiles does in ASP.NET.
+    """Serves the files of static/ at the root of the site (/css/tokens.css), before the pages.
     Only addresses whose last segment has a dot are looked up; anything else goes on to the pages."""
 
     def __init__(self, app: ASGIApp, directory: Path) -> None:

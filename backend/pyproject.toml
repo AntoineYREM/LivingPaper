@@ -1,8 +1,7 @@
 [project]
 name = "livingpaper"
-# The version of the application, shown in the footer. Same number as Directory.Build.props while the .NET code is still in the
-# repository (a test checks it); it becomes the only place once the .NET code is removed (PAPER-128).
-version = "0.8.0"
+# The version of the application, shown in the footer: the only place where it is written.
+version = "0.9.0"
 description = "Chat with the characters of your books."
 readme = "README.md"
 license = "AGPL-3.0-only"

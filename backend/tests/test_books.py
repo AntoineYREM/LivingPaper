@@ -1,4 +1,4 @@
-"""Small books made in memory, like TestBooks.cs: no real book is committed to the repository."""
+"""Small books made in memory: no real book is committed to the repository."""
 
 import io
 import zipfile

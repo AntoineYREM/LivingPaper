@@ -1,9 +1,9 @@
-"""The Jinja2 templates of the pages (the Razor views of the .NET version).
+"""The Jinja2 templates of the pages.
 
 Every template gets, without the page having to pass them:
 - t: the texts in the language of the request, {{ t("key") }} and {{ t.plural("key", count) }};
 - csrf_input(): the hidden field of a form (see csrf.py);
-- asset(path): the address of a file of wwwroot with its version;
+- asset(path): the address of a file of static/ with its version;
 - app_version: the version shown in the footer;
 - path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
 Autoescaping is on: a value is always written as text, never as HTML.

@@ -13,48 +13,7 @@ permissions:
 jobs:
   build-and-test:
     # Pinned, not "ubuntu-latest": that label moved to Ubuntu 26.04, which Playwright does not support (no Chromium), so the
-    # end-to-end tests could not start. Move to a newer image when Playwright supports it.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - name: Restore
-        run: dotnet restore LivingPaper.sln
-
-      - name: Build
-        run: dotnet build LivingPaper.sln --no-restore --configuration Release
-
-      # Unit, integration and end-to-end tests. The end-to-end tests (tests/LivingPaper.E2ETests) drive a real Chromium against
-      # the application and a fake language model; they install Chromium and its system libraries themselves (CI=true).
-      - name: Test
-        run: dotnet test LivingPaper.sln --no-build --configuration Release
-        env:
-          E2E_ARTIFACTS: ${{ github.workspace }}/e2e-artifacts
-
-      # A screenshot and a trace (open with `playwright show-trace`) of every end-to-end test that failed.
-      - name: Keep the screenshots and traces of failed end-to-end tests
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-failures
-          path: e2e-artifacts
-          if-no-files-found: ignore
-          retention-days: 14
-
-      # Dependencies must have a license that can be combined with the AGPL-3.0 (see THIRD-PARTY-NOTICES.md).
-      - name: Check dependency licenses
-        run: python3 .github/scripts/check-licenses.py
-
-      # The image must build: it is how most people run the application.
-      - name: Build the Docker image
-        run: docker build --tag livingpaper:ci .
-
-  # The Python version of the server (backend/, epic PAPER-116), being written next to the .NET one.
-  python:
+    # browser tests could not start. Move to a newer image when Playwright supports it.
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -84,35 +43,36 @@ jobs:
       - name: Test
         run: uv run pytest
         env:
-          E2E_ARTIFACTS: ${{ github.workspace }}/e2e-artifacts-python
+          E2E_ARTIFACTS: ${{ github.workspace }}/e2e-artifacts
 
       # A screenshot and a trace (open with `playwright show-trace`) of every browser test that failed.
       - name: Keep the screenshots and traces of failed browser tests
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-failures-python
-          path: e2e-artifacts-python
+          name: e2e-failures
+          path: e2e-artifacts
           if-no-files-found: ignore
           retention-days: 14
 
       # The dependencies shipped with the application must have a license that can be combined with the AGPL-3.0.
       - name: Check dependency licenses
-        run: uv run python ../.github/scripts/check-python-licenses.py
+        run: uv run python ../.github/scripts/check-licenses.py
 
-      # The image must build, and start on a data folder written by an earlier version: a book of the .NET version with the
-      # oldest kind of address (its id as file name, renamed at start), owned by the user of the .NET image (uid 1654).
+      # The image must build (it is how most people run the application), and start on a data folder written by an earlier
+      # version: a book with the oldest kind of address (its id as file name, renamed at start), owned by the user of the images
+      # up to 0.8.0 (uid 1654).
       - name: Build the Docker image
         working-directory: .
-        run: docker build --file backend/Dockerfile --tag livingpaper:python-ci .
+        run: docker build --tag livingpaper:ci .
 
       - name: Start the image on an existing data folder
         working-directory: .
         run: |
           docker volume create old-data
-          docker run --rm -v old-data:/data -v "$PWD/backend/tests/e2e/examples:/seed:ro" --user 0 --entrypoint sh livingpaper:python-ci \
+          docker run --rm -v old-data:/data -v "$PWD/backend/tests/e2e/examples:/seed:ro" --user 0 --entrypoint sh livingpaper:ci \
             -c 'mkdir -p /data/books && cp /seed/le-malade-imaginaire.json /data/books/498e6daacaa64941a13a9475c8351017.json && chown -R 1654:1654 /data'
-          docker run -d --name app -p 127.0.0.1:8080:8080 -v old-data:/data livingpaper:python-ci
+          docker run -d --name app -p 127.0.0.1:8080:8080 -v old-data:/data livingpaper:ci
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
           curl -sf http://127.0.0.1:8080/ | grep -q "Le Malade imaginaire"
           curl -sf -o /dev/null http://127.0.0.1:8080/books/le-malade-imaginaire

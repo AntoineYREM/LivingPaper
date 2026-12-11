@@ -1,6 +1,7 @@
 # 0009. Traces of the model calls go to Langfuse over OpenTelemetry, off by default
 
-**Status:** accepted
+**Status:** accepted. Since 0.9.0 (decision 0013) the traces are sent with the Python SDK of Langfuse and its LangChain
+callback; the rules of what is sent did not change.
 
 ## Context
 
