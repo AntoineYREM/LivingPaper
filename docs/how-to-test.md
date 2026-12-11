@@ -37,6 +37,13 @@ uv run mypy                  # types (strict)
 The tests of the web application build an application per test with `create_app`, each with its own temporary data directory, and
 call it with FastAPI's `TestClient`, without a real server. The CI runs all of it.
 
+The browser tests (`tests/e2e`, the same 28 scenarios as `tests/LivingPaper.E2ETests`) start the application for real on a free
+port, in a thread, with a fake OpenAI-compatible server (`tests/e2e/fake_llm.py`), and drive Chromium with
+[Playwright for Python](https://playwright.dev/python/). The first run installs Chromium (about 130 MB, once); on a Linux machine
+without its libraries, `E2E_INSTALL_DEPS=1` (or `uv run playwright install --with-deps chromium`) installs them too. `uv run pytest
+tests/e2e` runs them alone, `uv run pytest --ignore=tests/e2e` all the others. When one fails, a screenshot and a trace (open it
+with `uv run playwright show-trace trace.zip`) are kept in `backend/e2e-artifacts/` (or `E2E_ARTIFACTS`).
+
 ## What is tested, and where
 
 | Project | What it covers |
@@ -123,6 +130,10 @@ docker run --rm -e CI=true -v /tmp/ci:/src -w /src mcr.microsoft.com/dotnet/sdk:
 - **Dependency licenses**: `python3 .github/scripts/check-licenses.py` (after `dotnet restore`) fails if a NuGet package has a
   license that is not permissive.
 - **Docker image**: `docker build .` must succeed.
+- **Python dependency licenses**: from `backend/`, `uv run python ../.github/scripts/check-python-licenses.py` fails if a package
+  shipped with the application (development tools left out) has a license that is not permissive.
+- **Python image**: `docker build --file backend/Dockerfile .` must succeed, and the image must start on a data folder with a
+  book of the .NET version (the CI writes one in a volume, then opens the library and the book).
 
 ## Windows notes
 

@@ -45,7 +45,8 @@ The server is being rewritten in Python (epic PAPER-116); it is not shipped yet.
 | [Langfuse Python SDK](https://github.com/langfuse/langfuse-python) (`langfuse`, with OpenTelemetry under Apache-2.0) | MIT | Optional traces of the model calls, and the runs of the evaluation tool as experiments; nothing is sent without the `LANGFUSE_*` variables |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | BSD-3-Clause | Reading `.env` in development, for the variables pydantic-settings does not read |
 
-For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), types-defusedxml (Apache-2.0).
+For development only: pytest (MIT), Ruff (MIT), mypy (MIT, with pathspec under MPL-2.0), types-defusedxml (Apache-2.0), Playwright for
+Python (Apache-2.0, with greenlet under MIT; it downloads Chromium for the browser tests).
 
 ## For development and tests only (not shipped)
 

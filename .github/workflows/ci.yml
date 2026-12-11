@@ -76,6 +76,46 @@ jobs:
       - name: Types
         run: uv run mypy
 
+      # Chromium and its system libraries, for the browser tests (tests/e2e), which drive it against the application and a
+      # fake language model.
+      - name: Install Chromium
+        run: uv run playwright install --with-deps chromium
+
       - name: Test
         run: uv run pytest
+        env:
+          E2E_ARTIFACTS: ${{ github.workspace }}/e2e-artifacts-python
+
+      # A screenshot and a trace (open with `playwright show-trace`) of every browser test that failed.
+      - name: Keep the screenshots and traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-python
+          path: e2e-artifacts-python
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # The dependencies shipped with the application must have a license that can be combined with the AGPL-3.0.
+      - name: Check dependency licenses
+        run: uv run python ../.github/scripts/check-python-licenses.py
+
+      # The image must build, and start on a data folder written by an earlier version: a book of the .NET version with the
+      # oldest kind of address (its id as file name, renamed at start), owned by the user of the .NET image (uid 1654).
+      - name: Build the Docker image
+        working-directory: .
+        run: docker build --file backend/Dockerfile --tag livingpaper:python-ci .
+
+      - name: Start the image on an existing data folder
+        working-directory: .
+        run: |
+          docker volume create old-data
+          docker run --rm -v old-data:/data -v "$PWD/backend/tests/e2e/examples:/seed:ro" --user 0 --entrypoint sh livingpaper:python-ci \
+            -c 'mkdir -p /data/books && cp /seed/le-malade-imaginaire.json /data/books/498e6daacaa64941a13a9475c8351017.json && chown -R 1654:1654 /data'
+          docker run -d --name app -p 127.0.0.1:8080:8080 -v old-data:/data livingpaper:python-ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8080/ | grep -q "Le Malade imaginaire"
+          curl -sf -o /dev/null http://127.0.0.1:8080/books/le-malade-imaginaire
+          curl -sf -o /dev/null http://127.0.0.1:8080/settings
+          docker logs app
 

@@ -16,6 +16,15 @@ TestResults/
 tests/
 docs/
 *.md
+# The Python package declares its README (pyproject.toml): uv needs it to build the package.
+!backend/README.md
+**/.venv/
+**/__pycache__/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.pytest_cache/
+**/e2e-artifacts/
 Dockerfile
+**/Dockerfile
 docker-compose*.yml
 .dockerignore
