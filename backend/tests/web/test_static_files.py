@@ -1,4 +1,4 @@
-"""The style sheets, scripts, fonts and images (wwwroot), each with its version in its address (PAPER-115)."""
+"""The style sheets, scripts, fonts and images (web/static), each with its version in its address (PAPER-115)."""
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from livingpaper.web.assets import AssetVersions
 from tests.web.conftest import AppFactory
 
 
-def test_a_file_of_wwwroot_is_served_at_the_root_of_the_site(client: TestClient) -> None:
+def test_a_static_file_is_served_at_the_root_of_the_site(client: TestClient) -> None:
     response = client.get("/css/tokens.css")
 
     assert response.status_code == 200
@@ -45,7 +45,7 @@ def test_a_missing_asset_is_an_error_not_a_broken_page(tmp_path: Path) -> None:
         raise AssertionError("a missing asset must be an error")
 
 
-def test_an_asset_outside_wwwroot_is_refused(tmp_path: Path) -> None:
+def test_an_asset_outside_the_static_folder_is_refused(tmp_path: Path) -> None:
     (tmp_path / "root").mkdir()
     (tmp_path / "secret.txt").write_text("x", encoding="utf-8")
 
@@ -57,7 +57,7 @@ def test_an_asset_outside_wwwroot_is_refused(tmp_path: Path) -> None:
         raise AssertionError("an asset outside the folder must be refused")
 
 
-def test_the_application_uses_the_versions_of_its_wwwroot(make_app: AppFactory) -> None:
+def test_the_application_uses_the_versions_of_its_static_files(make_app: AppFactory) -> None:
     app = make_app()
 
     assert app.state.assets.url("css/tokens.css").startswith("/css/tokens.css?v=")

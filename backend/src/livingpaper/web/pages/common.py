@@ -34,7 +34,7 @@ def parse_book_id(text: str | None) -> BookId:
 
 
 def is_handler(handler: str | None, name: str) -> bool:
-    """?handler=List, as Razor Pages names the parts of a page served alone; the case does not matter."""
+    """?handler=List names a part of a page served alone (the addresses of the first version); the case does not matter."""
     return handler is not None and handler.lower() == name.lower()
 
 

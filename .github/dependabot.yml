@@ -1,21 +1,21 @@
 version: 2
 updates:
-  - package-ecosystem: nuget
-    directory: /
+  # The Python dependencies of backend/ (pyproject.toml and uv.lock).
+  - package-ecosystem: uv
+    directory: /backend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     commit-message:
       prefix: "Update"
     groups:
-      microsoft:
+      langchain:
         patterns:
-          - "Microsoft.*"
-          - "System.*"
-      testing:
-        patterns:
-          - "xunit*"
-          - "Shouldly"
+          - "langchain*"
+          - "langgraph*"
+          - "langfuse"
+      development:
+        dependency-type: development
 
   - package-ecosystem: github-actions
     directory: /
@@ -31,6 +31,7 @@ updates:
     commit-message:
       prefix: "Update"
     ignore:
-      # The project targets .NET 10 (LTS), set in global.json and the Dockerfile. Moving to .NET 11 is a decision, not an update.
-      - dependency-name: "mcr.microsoft.com/dotnet/*"
-        update-types: ["version-update:semver-major"]
+      # The project targets Python 3.12, set in pyproject.toml and the Dockerfile. Moving to another minor version of Python is
+      # a decision, not an update.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

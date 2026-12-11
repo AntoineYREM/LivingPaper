@@ -28,7 +28,7 @@ Open <http://localhost:8080>. The first start builds the image (a few minutes), 
 
 ### Without building: the published image
 
-Each release publishes an image (amd64 and arm64) to GitHub Container Registry, tagged `0.8.0`, `0.8` and `latest`. Save this as
+Each release publishes an image (amd64 and arm64) to GitHub Container Registry, tagged `0.9.0`, `0.9` and `latest`. Save this as
 `docker-compose.yml` in an empty folder, next to nothing else:
 
 ```yaml
@@ -47,7 +47,7 @@ volumes:
   livingpaper-data:
 ```
 
-Then `docker compose up -d`. To update, `docker compose pull && docker compose up -d`. Pin a version (`:0.8.0`) rather than
+Then `docker compose up -d`. To update, `docker compose pull && docker compose up -d`. Pin a version (`:0.9.0`) rather than
 `latest` if you want updates only when you decide. The same warning about the port applies.
 
 ```bash
@@ -59,20 +59,7 @@ docker run --rm -v livingpaper_livingpaper-data:/data -v "$PWD":/backup alpine t
 
 ## From source
 
-You need the **.NET 10 SDK** (see `global.json`).
-
-```bash
-dotnet run --project src/LivingPaper.Web
-```
-
-It listens on <http://localhost:5059> and keeps its data in `./data`, relative to the folder you run the command from (the folder is
-ignored by git). Set `DATA_DIRECTORY` to put it elsewhere.
-
-### The Python version (in progress)
-
-The server is being rewritten in Python in `backend/` (epic PAPER-116). It does everything the .NET version does, from the same
-`data/` folder; the .NET version stays the one of `docker compose up` until it is removed. To start the Python one, you need
-[uv](https://docs.astral.sh/uv/):
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself if needed).
 
 ```bash
 cd backend
@@ -80,17 +67,23 @@ uv sync
 ENVIRONMENT=development uv run livingpaper
 ```
 
-It listens on <http://127.0.0.1:8080> (`HOST` and `PORT` change it), reads the same variables as the .NET version (`DATA_DIRECTORY`,
-`EXAMPLES_DIRECTORY`, `LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too. It uses the same data folder, but
-it encrypts the API keys with a key of its own (`keys/settings.fernet.key`): the providers saved by the .NET version show a key
-that cannot be read, until you replace it on the settings page. The .NET version cannot read the keys the Python one saves.
+It listens on <http://127.0.0.1:8080> (`HOST` and `PORT` change it) and keeps its data in `./data`, relative to the folder you run
+the command from (`backend/data` here; the folder is ignored by git). Set `DATA_DIRECTORY` to put it elsewhere. With
+`ENVIRONMENT=development` it reads your `.env` too, and restarts when the code changes.
 
-Its Docker image is built from the root of the repository, and uses the same `/data` volume, port and user as the .NET image:
+### Coming from 0.8.0 or earlier (.NET)
 
-```bash
-docker build --file backend/Dockerfile --tag livingpaper:python .
-docker run --rm -p 127.0.0.1:8080:8080 -v livingpaper_livingpaper-data:/data livingpaper:python
-```
+Up to 0.8.0 the server was written in .NET; since 0.9.0 it is written in Python. The data folder is the same and is used as it is:
+books, examples, prompts, passages and settings are kept, and the Docker image runs as the same user, so an existing volume stays
+writable. Two things change:
+
+- **Enter the keys of your providers again.** The .NET version encrypted them with ASP.NET Data Protection, which Python cannot
+  read. The settings page shows those providers with a key that cannot be read: replace the key, nothing else is lost. The Python
+  version keeps its key in `keys/settings.fernet.key`.
+- **An analysis left unfinished by 0.8.0 starts over**: its steps were kept in a format the Python version does not read.
+
+To go back to 0.8.0, run the image `ghcr.io/antoineyrem/livingpaper:0.8.0` on the same volume (or check out the tag `v0.8.0`).
+Your books are read again; the keys saved by the Python version cannot be read by 0.8.0, so enter them again there too.
 
 ## Configuration
 
@@ -103,7 +96,7 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 | `EXAMPLES_DIRECTORY` | `examples` next to the application | Where the example books are read from |
 | `ANALYSIS_PAGES_PER_PART` | `40` | Pages per part when a book is analyzed; lower it for a model with a small context window |
 | `ANALYSIS_PARALLEL_CALLS` | `3` | Parts read at the same time; use `1` for a small local server or strict rate limits |
-| `RAG_QUERY_MODE` | `recent` | For a book indexed with a model for vectorization: how the chat searches its passages. `recent`: two searches, your message with the three before it for one passage, and your message alone for the others; `rewrite`: the chat model writes the search first (one more call a message: slower, and it costs more); `last`: your message alone; `tool` (Python version only): the chat model gets a tool to search the passages and calls it when it needs to; a model that cannot use tools gets the passages of `recent` |
+| `RAG_QUERY_MODE` | `recent` | For a book indexed with a model for vectorization: how the chat searches its passages. `recent`: two searches, your message with the three before it for one passage, and your message alone for the others; `rewrite`: the chat model writes the search first (one more call a message: slower, and it costs more); `last`: your message alone; `tool`: the chat model gets a tool to search the passages and calls it when it needs to; a model that cannot use tools gets the passages of `recent` |
 | `RAG_PASSAGES` | `4` | How many passages the character gets with each message, from 1 to 10. Each one makes the prompt about 450 to 500 tokens longer |
 | `LANGFUSE_BASE_URL` | none | Address of your Langfuse (`http://localhost:3000`). Required once the two keys are set; there is no default, so nothing is sent to the cloud by surprise |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | empty | Keys of a Langfuse project. Tracing is **off** while they are empty; setting only one stops the application at start |
@@ -111,10 +104,9 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 
 A value that is not valid stops the application at start with a message that names the variable.
 
-For local development you can copy `.env.example` to `.env` (never committed). With `dotnet run` in the Development environment the
+For local development you can copy `.env.example` to `.env` (never committed). With `ENVIRONMENT=development` the
 application reads it (in the current folder or a parent one); a variable already set in your terminal wins over the file. Outside
-development it is ignored (Docker Compose reads it on its own). The Python version (`uv run livingpaper`) does the same when
-`ENVIRONMENT=development`. The application does not need it: your models are added in the
+development it is ignored (Docker Compose reads it on its own). The application does not need it: your models are added in the
 **Settings** page.
 
 ## Add a language model

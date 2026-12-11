@@ -1,4 +1,4 @@
-"""Importing an analyzed book from the file of an export (Import.cshtml in .NET), and downloading that file (ExportEndpoint). The
+"""Importing an analyzed book from the file of an export, and downloading that file. The
 file sent is untrusted: the service reads at most 30 MB (a book with its passages) and validates it before keeping anything. A book
 of the library with the same address or title is replaced only when the user ticks "Replace" and sends the file again. A book that is
 accepted takes the user to its page. The size of the request is checked before it is read (upload_limit.py)."""

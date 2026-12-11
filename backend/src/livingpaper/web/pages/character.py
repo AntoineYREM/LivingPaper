@@ -1,4 +1,4 @@
-"""The sheet of a character (Books/Character.cshtml in .NET): what the analysis wrote (a short description, a personality profile)
+"""The sheet of a character: what the analysis wrote (a short description, a personality profile)
 and a form to change it. The chat always uses the texts saved here. The texts are validated on the server, and a form that is
 refused is shown again with what was typed and the errors beside their fields. The sheet of an example is read only."""
 

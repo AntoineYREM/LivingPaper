@@ -1,4 +1,4 @@
-"""The composition root: the only place where the parts of the application are wired together (Program.cs in .NET)."""
+"""The composition root: the only place where the parts of the application are wired together."""
 
 import asyncio
 import contextlib
@@ -80,6 +80,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # And for the LANGFUSE_* variables: the traces are sent only when both keys are set (docs/langfuse.md).
     langfuse = read_langfuse_options(variables)
     tracing: Tracing = LangfuseTracing(langfuse) if langfuse is not None else NoTracing()
+    if langfuse is not None:
+        # The address only: never a key. Sending the prompts and replies (the text of the books and the chats) is a warning.
+        if langfuse.capture_content:
+            logger.warning("Langfuse tracing is on (%s), with the prompts and replies.", langfuse.base_url)
+        else:
+            logger.info("Langfuse tracing is on (%s), without the prompts and replies.", langfuse.base_url)
 
     # An unknown language in LANGUAGES or an invalid translation file stops the application here, with its name.
     offered = OfferedLanguages.parse(settings.languages)
@@ -188,7 +194,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.environment != "development":
         app.add_exception_handler(Exception, errors.unexpected_error)
 
-    # The last one added runs first: canonical address, then the files of wwwroot, then the token and the language of the request.
+    # The last one added runs first: canonical address, then the files of static/, then the token and the language of the request.
     app.add_middleware(LanguageMiddleware, offered=offered, catalog=catalog)
     app.add_middleware(CsrfCookieMiddleware)
     app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES, "/import": import_page.MAX_REQUEST_BYTES})

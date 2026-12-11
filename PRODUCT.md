@@ -34,7 +34,7 @@ as plain JSON files, open source, no account.)
 
 ## Operating Context
 
-- Self-hosted web application: ASP.NET Core Razor Pages, server-rendered, small vanilla JavaScript, no external service.
+- Self-hosted web application: Python (FastAPI and Jinja2 templates), server-rendered, small vanilla JavaScript, no external service.
   The chat streams over `fetch`. Everything except the chat works without JavaScript.
 - One person per instance, no authentication in V0. For personal use, not exposed to the Internet unprotected.
 - The user brings an OpenAI-compatible API key (OpenAI, local servers, other vendors) and chooses one model to analyze

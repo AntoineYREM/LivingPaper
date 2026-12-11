@@ -32,7 +32,7 @@ body:
       label: How do you run it?
       options:
         - Docker (docker compose)
-        - From source (dotnet run)
+        - From source (uv run livingpaper)
         - Other
   - type: input
     id: model

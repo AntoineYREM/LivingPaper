@@ -1,5 +1,5 @@
 """The page of a request that cannot be answered, in the language of the visitor, with the status kept. Nothing of an exception
-is ever shown. (Error.cshtml in .NET, with UseStatusCodePagesWithReExecute and UseExceptionHandler.)"""
+is ever shown."""
 
 import logging
 

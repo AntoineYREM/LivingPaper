@@ -12,7 +12,7 @@ PLURALS = {"book": "books", "character": "characters"}
 
 def canonical_path(path: str) -> str:
     segments = path.split("/")
-    # The files of wwwroot (a dot in the last segment) keep their name.
+    # The files of static/ (a dot in the last segment) keep their name.
     if "." in segments[-1]:
         return path
     result = []

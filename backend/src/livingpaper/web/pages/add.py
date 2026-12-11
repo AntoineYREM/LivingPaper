@@ -1,4 +1,4 @@
-"""Sending a book (Add.cshtml in .NET). A book that is accepted takes the user to its page, where the analysis shows its progress and
+"""Sending a book. A book that is accepted takes the user to its page, where the analysis shows its progress and
 then the characters. The file and the text of a book never go in a log. The size of the request is checked before it is read
 (upload_limit.py)."""
 

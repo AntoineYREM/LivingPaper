@@ -4,11 +4,11 @@ from datetime import UTC, datetime, timedelta
 
 from livingpaper.application.passages import BookShelf
 from livingpaper.domain.book import Book, BookId, BookStatus, Character
-from livingpaper.web.config import DOTNET_WEB, REPOSITORY_ROOT
+from livingpaper.web.config import PACKAGE, REPOSITORY_ROOT
 
 NOW = datetime(2026, 11, 27, 10, 15, 30, 123456, tzinfo=UTC)
 EXAMPLES = REPOSITORY_ROOT / "examples"
-DEFAULT_PROMPTS = DOTNET_WEB.parent / "LivingPaper.Persistence" / "prompts.default.json"
+DEFAULT_PROMPTS = PACKAGE / "persistence" / "prompts.default.json"
 
 
 def new_book(sent_at: datetime = NOW, title: str = "Le Malade imaginaire") -> Book:

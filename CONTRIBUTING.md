@@ -29,11 +29,11 @@ If you contribute for your employer, read article 8 of the CLA first.
 ## How to propose a change
 
 1. **Fork** the repository and create a branch from `main`.
-2. **Set up** with [docs/how-to-run.md](docs/how-to-run.md) (.NET 10 SDK; Docker is optional).
+2. **Set up** with [docs/how-to-run.md](docs/how-to-run.md) ([uv](https://docs.astral.sh/uv/), which brings Python 3.12; Docker is optional).
 3. **Write a test first** for any business logic or bug fix, then the minimal code. Keep the change small and focused: one
    subject per pull request, no unrelated clean-up.
-4. **Run `dotnet build` and `dotnet test`** (see [docs/how-to-test.md](docs/how-to-test.md)). Both must pass, with no warning:
-   warnings are errors.
+4. **Run `uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and `uv run mypy`** from `backend/` (see
+   [docs/how-to-test.md](docs/how-to-test.md)). All must pass: in the tests, warnings are errors.
 5. **Update the documentation** that your change makes wrong (README, `docs/`, `CHANGELOG.md` under *Unreleased*) and the two
    translation files if you add a text for the user.
 6. **Open a pull request** with the template filled in. The CI must be green. The maintainer reviews it; expect remarks.
@@ -102,7 +102,7 @@ analyzed a book (it is also the format of an export). To make one:
    vectorization) holds the whole text: propose it only if the book **and the translation** you analyzed are in the public
    domain, with vectors made by `bge-m3`. Without passages, the file must hold no passage of the text and no quotation longer
    than a few words. The file holds no key, no address and no path of your machine (it never does: look anyway).
-5. **Run `dotnet test`.** One test reads every file of `examples/` with the same validation as an imported book (schema, sizes,
+5. **Run `uv run pytest`.** One test reads every file of `examples/` with the same validation as an imported book (schema, sizes,
    lengths of the texts) and refuses a file that is not an analyzed book with at least one character and the story of the book
    (`storySummary`, not partial), or that has the same id or title as another example. A file that fails these rules is ignored by the application, with a warning in its logs.
 
@@ -118,7 +118,7 @@ Every text the user reads is in a translation file, never in a view or in the co
 
 ### Where the texts are
 
-`src/LivingPaper.Web/Resources/en.json` and `fr.json`: one flat object of `"key": "text"` pairs.
+`backend/src/livingpaper/web/translations/en.json` and `fr.json`: one flat object of `"key": "text"` pairs.
 
 ```json
 {
@@ -162,14 +162,14 @@ name of the file and the key.
 
 ### Adding a language
 
-1. Copy `Resources/en.json` to `Resources/<code>.json` (for example `de.json`) and translate every text. Keep the
+1. Copy `translations/en.json` to `translations/<code>.json` (for example `de.json`) and translate every text. Keep the
    `{variables}`; add the plural forms your language needs under `.one` and `.other`.
-2. Add the language to the list in `src/LivingPaper.Web/Localization/SupportedLanguages.cs`, with its code and its own name
-   (`new("de", "Deutsch")`). The site only offers the languages of the `LANGUAGES` setting (English alone by default): add
+2. Add the language to `SUPPORTED_LANGUAGES` in `backend/src/livingpaper/web/localization/languages.py`, with its code and its
+   own name (`LanguageInfo("de", "Deutsch")`). The site only offers the languages of the `LANGUAGES` setting (English alone by default): add
    the code to it to see the new language.
 3. If the language does not use the rule of English or French for plurals (`one` for 1, or for 0 and 1), add its rule in
-   `TextLocalizer.IsSingular`.
-4. Run `dotnet test`: it tells you which key or variable is missing.
+   `Localizer._is_singular` (`web/localization/localizer.py`).
+4. Run `uv run pytest`: it tells you which key or variable is missing.
 
 The language of a visitor is their choice (a cookie, set by the switcher in the running head), else the language of their
 browser if it is one of ours, else English.

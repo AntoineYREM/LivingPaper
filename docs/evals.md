@@ -24,8 +24,8 @@ Each question is asked several times (3 by default), because a model does not an
 | 40 questions to Emma Bovary, and 20 to Cyrano (a second character, to check that a finding is not specific to Emma) | `evals/bovary/questions.json`, `evals/cyrano/questions.json` | done |
 | 26 factual questions to Emma, each with its expected answer and the phrases of the book that hold it | `evals/bovary/factual.json` | done |
 | Prompt of the judge of the role, and of the judge of the facts | `evals/judge.json`, `evals/accuracy-judge.json` | done |
-| Search of the passages of an indexed book (`--embedding`), kept and reported for each try | `tools/LivingPaper.Evals` | done |
-| Console tool, command `run` (report in the terminal) | `tools/LivingPaper.Evals` | done |
+| Search of the passages of an indexed book (`--embedding`), kept and reported for each try | `backend/src/livingpaper/evals` | done |
+| Console tool, command `run` (report in the terminal) | `backend/src/livingpaper/evals` | done |
 | Every run kept in a file (`evals/runs/`), shareable ones in `evals/published/` | same | done |
 | Sending dataset, one trace per answer and the scores to Langfuse | same | done, to be checked on your Langfuse |
 | Command `compare` (two runs, tokens, cost) and the price file `evals/prices.json` | same | done |
@@ -38,18 +38,14 @@ Each question is asked several times (3 by default), because a model does not an
 
 ## How to run it
 
-> **Python version** (PAPER-126): the same tool is in `backend/` (`src/livingpaper/evals/`), with the same four commands, files,
-> options and outputs. From `backend/`, replace `dotnet run --project tools/LivingPaper.Evals --` by `uv run livingpaper-evals`, for
-> example `uv run livingpaper-evals run --repeats 1` or `uv run livingpaper-evals compare <run A> <run B>`. The data folder it reads
-> by default is that of the Python site, `backend/data` (found by going up), and the keys of `settings.json` must have been saved by
-> the Python version (it cannot read those of the .NET one). See [the Python version](#the-python-version) below.
-
 From the repository, with a model for the character and a model for the judge already saved on the Settings page (or added from the tool):
 
 ```bash
-dotnet run --project tools/LivingPaper.Evals -- run --repeats 1     # 20 answers and 20 grades: a first, cheap try
-dotnet run --project tools/LivingPaper.Evals -- run                 # 3 times each: 60 answers and 60 grades
+uv run --project backend livingpaper-evals run --repeats 1     # 20 answers and 20 grades: a first, cheap try
+uv run --project backend livingpaper-evals run                 # 3 times each: 60 answers and 60 grades
 ```
+
+From `backend/`, `uv run livingpaper-evals ...` is the same command (paths are then relative to `backend/`).
 
 **Cost:** every answer and every grade is a call to your language models, so a run costs tokens. The report shows how many.
 
@@ -61,7 +57,8 @@ The tool does not need the web application to be running. What it reads:
   and analysis is never changed.
 - **The data folder**: `DATA_DIRECTORY`, by default `./data` of the folder you run the command from. It must be **the site's**, because the
   keys in `settings.json` are encrypted with the keys of that folder, and the prompts are read from it too (the character is played with
-  the prompts you edited). The tool prints the folder it uses. For a site run with `dotnet run`, that is `src/LivingPaper.Web/data`;
+  the prompts you edited). The tool prints the folder it uses. For a site run with `uv run livingpaper` from `backend/`, that is `backend/data` (found by
+  going up);
   for a site in Docker, the data is in a Docker volume that the tool cannot read, so add the models from the tool instead.
 - **The book**: `examples/madame-bovary.json`, found by going up from the current folder (`EXAMPLES_DIRECTORY` to move it), or the
   book of a library with `--book-data` (see [Facts and passages](#facts-and-passages)).
@@ -112,9 +109,9 @@ chosen, then give the tool the data folder of the site (`--book-data`). Both run
 difference is what the character is given:
 
 ```bash
-facts="--questions evals/bovary/factual.json --judge-prompt evals/accuracy-judge.json --book-data src/LivingPaper.Web/data"
-dotnet run --project tools/LivingPaper.Evals -- run $facts --label story
-dotnet run --project tools/LivingPaper.Evals -- run $facts --label recent-5 --embedding <name> --query-mode recent --passages 5
+facts="--questions evals/bovary/factual.json --judge-prompt evals/accuracy-judge.json --book-data backend/data"
+uv run --project backend livingpaper-evals run $facts --label story
+uv run --project backend livingpaper-evals run $facts --label recent-5 --embedding <name> --query-mode recent --passages 5
 ```
 
 Run the role questions the same two ways (without `--questions` and `--judge-prompt`) to check that the passages do not cost
@@ -159,7 +156,7 @@ local file stays the reference. `--local-only` skips Langfuse.
 ## Comparing two runs
 
 ```bash
-dotnet run --project tools/LivingPaper.Evals -- compare 20261123-173454-deepseek-deepseek-v4-1-flash 20261124-091200-gemma3-4b
+uv run --project backend livingpaper-evals compare 20261123-173454-deepseek-deepseek-v4-1-flash 20261124-091200-gemma3-4b
 ```
 
 A run is the path of its file, or its id (the name of the file in `evals/runs/` or `evals/published/`, with or without `.json`). A is the
@@ -185,7 +182,7 @@ The page shows, in this order:
 ## Time to answer
 
 ```bash
-dotnet run --project tools/LivingPaper.Evals -- latency 20261123-191324-deepseek-deepseek-v4-1-flash 20261123-200404-anthropic-claude-opus-5-5 --out evals/published/latency.json
+uv run --project backend livingpaper-evals latency 20261123-191324-deepseek-deepseek-v4-1-flash 20261123-200404-anthropic-claude-opus-5-5 --out evals/published/latency.json
 ```
 
 Langfuse records, for each answer of the chat, how long the model took (from the request to the end of the streamed reply) and when the first
@@ -201,7 +198,7 @@ provider was; the tool does not hide that, and the README says where and when th
 ## The charts
 
 ```bash
-dotnet run --project tools/LivingPaper.Evals -- charts
+uv run --project backend livingpaper-evals charts
 ```
 
 Draws the three pictures of `evals/README.md` in `docs/images/evals/`, each as an SVG for a light page (`-light`) and for a dark one (`-dark`); the
@@ -255,64 +252,33 @@ Lowest scores (2 or less), with the reason of the judge:
 ## How it is built
 
 ```text
-tools/LivingPaper.Evals/
-  Program.cs            entry point, exit codes
-  EvalOptions.cs        the command line
-  EvalCommand.cs        assembles the pieces (settings, prompts, examples, chat) for one run
-  QuestionFile.cs       reads and checks the questions file
-  PassageCheck.cs       before a run with passages: the book is indexed, the phrases of the questions are in it
-  RetrievalRecorder.cs  keeps what each try searched, found and cost; PassageQuotes.cs compares a phrase and a passage
-  TraceSummary.cs       the tokens, time and passages found per reply
-  JudgePrompt.cs        reads the judge file, fills the prompt
-  JudgeVerdict.cs       reads the judge's answer (score and reason)
-  EvalRunner.cs         questions x repeats: answer, then grade (each try is traced when Langfuse is on)
-  RunRecord.cs, RunStore.cs   the file of a run, and how it is saved and read
-  CompareCommand.cs, CompareOptions.cs   the command `compare`
-  RunComparison.cs      the maths: averages by category, paired differences, 95% interval, warnings
-  ComparisonWriter.cs   the page of `compare`
-  LatencyCommand.cs, LatencyOptions.cs, LatencyWriter.cs, RunLatency.cs, ChatTiming.cs   the command `latency`: the time to answer of each run
-  ChartsCommand.cs, ChartData.cs, ChartSvg.cs, LatencyFile.cs   the command `charts`: the figures, then the SVG pictures
-  PriceList.cs          evals/prices.json and the cost of a run
-  RunLocator.cs         finds a run from its id or its path
-  LangfuseApi.cs        the REST calls: dataset, items, scores, the timings of the chat calls
-  LangfuseExperimentTracer.cs   the OpenTelemetry root span of each try, with the experiment attributes
-  LangfuseScores.cs     the scores of a run, attached to the root spans
-  ReportWriter.cs       averages by category, lowest scores, tokens
-  ProviderChooser.cs    the choice of a model in the list of the site
-  ProviderAdder.cs      adding a model from the terminal
-  ChatOverrideSettings.cs, ChatServiceReplier.cs, ModelJudge.cs, MeteredChatModelFactory.cs
+backend/src/livingpaper/evals/
+  cli.py              entry point (`livingpaper-evals`), exit codes; options.py the command lines
+  run_command.py      assembles one run: settings, prompts, the book, the chat of the site, the judge, Langfuse
+  questions.py, judge.py, prices.py   the files of evals/, read and checked like any file that comes from outside
+  runner.py           questions x repeats: answer, then grade (each try is traced when Langfuse is on)
+  replier.py          the character answers through CharacterChat, the code of the site's chat (its LangGraph graph)
+  recorder.py         what each try searched, found and cost; the check of the passages before a run
+  records.py, report.py   the file of a run and how it is saved and read; its page (averages by category, lowest scores, tokens)
+  compare.py          the command `compare`: averages by category, paired differences, 95% interval, warnings, cost
+  latency.py          the command `latency`: the time to answer of each run, read from Langfuse
+  charts.py           the command `charts`: the figures, then the SVG pictures
+  langfuse_api.py     the REST calls: dataset, items, scores, the timings of the chat calls
+  experiment.py       the root span of each try, with the experiment attributes
+  providers.py        the choice of a model in the list of the site, and adding one from the terminal
+  files.py            reading files, finding folders, and how numbers are written
 ```
 
-- The character answers through `CharacterChatService`, the code of the site's chat. The tool gives it the site's settings with only the
-  model of the chat replaced, in memory: `ChatOverrideSettings` never writes anything.
+- The character answers through `CharacterChat`, the code of the site's chat. The tool gives it the site's settings with only the
+  model of the chat replaced, in memory: nothing is written to `settings.json`.
 - Each question is a conversation of its own (one message), so questions do not influence each other.
 - The judge receives the question (with the earlier messages), the reply and, for the facts, the expected answer; never the
   prompt the character had.
 - With `--prompts-file`, the `prompts.json` of the data folder is neither read nor updated.
-- The tests (`tests/LivingPaper.Evals.Tests`) use fake models: none calls a real provider.
-
-## The Python version
-
-```text
-backend/src/livingpaper/evals/
-  cli.py              entry point (`livingpaper-evals`), exit codes; options.py the command lines
-  run_command.py      assembles one run: settings, prompts, the book, the chat of the site, the judge, Langfuse
-  questions.py, judge.py, prices.py   the files of evals/, checked as the .NET tool checks them
-  runner.py           questions x repeats: answer, then grade
-  replier.py          the character answers through CharacterChat, the code of the site's chat (its LangGraph graph)
-  recorder.py         what each try searched, found and cost; the check of the passages before a run
-  records.py, report.py   the file of a run (same JSON as the .NET tool) and its page
-  compare.py, latency.py, charts.py   the three other commands
-  langfuse_api.py     the REST calls (dataset, items, scores, timings); experiment.py the root span of each try
-  providers.py        the choice of a model in the list of the site, and adding one from the terminal
-  files.py            reading files, finding folders, and the numbers written as .NET writes them
-```
-
-- The pages of `compare` and the pictures of `charts` are those of the .NET tool, to the byte: the tests compare them with pages it
-  wrote (`backend/tests/evals/golden/`) and with `docs/images/evals/`. Numbers are added one after the other and rounded as .NET does.
-- With Langfuse on, each try is a trace `character-eval` whose root span (`experiment-item`) carries the experiment attributes; the
-  graph of the chat and the call of the judge are inside it, and the score is attached to the root span, as with the .NET tool.
-- The tests (`backend/tests/evals/`) use fake models and a fake Langfuse: nothing leaves the machine.
+- The tool was first written in .NET (up to 0.8.0). The run files are the same, and the pages of `compare` and the pictures of
+  `charts` are the same to the byte: the tests compare them with pages the .NET tool wrote (`backend/tests/evals/golden/`) and with
+  `docs/images/evals/`. Numbers are added one after the other and rounded as .NET did.
+- The tests (`backend/tests/evals`) use fake models and a fake Langfuse: none calls a real provider, nothing leaves the machine.
 
 ## Limits to keep in mind
 

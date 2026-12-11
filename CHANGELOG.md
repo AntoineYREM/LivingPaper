@@ -7,7 +7,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
+### Changed
+
+- **The server is written in Python** (epic PAPER-116, [decision 0013](docs/decisions/0013-move-to-python.md)): FastAPI and
+  Jinja2 templates with the same pages, LangChain for the calls to the models, LangGraph for the analysis and the chat. The
+  interface, the data folder and the Docker volume are the same. How each part maps from the .NET version:
+  [docs/python-backend.md](docs/python-backend.md). **When you update:**
+  - **enter the keys of your providers again** on the settings page: the keys saved by the .NET version (ASP.NET Data
+    Protection) cannot be read by Python; your providers, models, books, examples, prompts and passages are kept;
+  - an analysis left unfinished by 0.8.0 starts over;
+  - to go back, run the image `:0.8.0` on the same volume and enter the keys again there (0.8.0 ignores `analysis.db` and
+    `keys/settings.fernet.key`).
+- From source, the application starts with `uv run livingpaper` from `backend/` and listens on port 8080 (it was `dotnet run`, on
+  port 5059). The evaluation tool is `uv run livingpaper-evals`.
+- Langfuse: each chat message is its own trace, grouped by the session of the conversation.
+
 ### Added
+
+- `RAG_QUERY_MODE=tool`: the chat model gets a tool to search the passages of the book when it needs to.
+
+### Removed
+
+- The .NET code (`src/`, `tests/`, `tools/`, the solution), PAPER-128. The files the pages use (CSS, scripts, fonts, translations)
+  and the default prompts moved into the Python package.
+
+### How it was built
 
 - **The server starts its move to Python** (PAPER-116): FastAPI, Jinja2 templates with the same pages, LangGraph for the
   analysis and the chat. It is built step by step in `backend/`, next to the .NET code, which stays the version you run until
@@ -476,7 +502,8 @@ no new analysis, no new indexing. A prompt you never edited is updated by itself
 - The tests of the web application no longer reach the limit of file watchers (inotify) of Linux machines, and the test of a
   connection cut in the middle of a reply no longer depends on timing.
 
-[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.5.0...v0.6.0
