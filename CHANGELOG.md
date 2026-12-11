@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   book, which could read pages twice or fail as unexpected (PAPER-134).
 - The analysis writes the book, and the settings page its file, in a thread: the chat no longer pauses while they wait for the
   disk (PAPER-135).
+- The page of a big book with passages no longer builds its whole export file each time it is shown to say what the export
+  leaves out: the answer is kept until the book or its passages change (PAPER-136).
 
 ## [0.9.0] - 2026-12-11
 

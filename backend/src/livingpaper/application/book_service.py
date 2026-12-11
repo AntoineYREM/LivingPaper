@@ -74,6 +74,8 @@ class BookService:
         self.archive = archive
         # What is known of the indexing of each example, which is never changed itself. Lost at a restart, as the queue is.
         self._example_indexing: dict[BookId, Book] = {}
+        # What the export of a big book leaves out, found by building its file: kept until the book or its passages change.
+        self._export_omissions: dict[BookId, tuple[object, ExportOmission]] = {}
         self.steps = steps
         self.passages = passages
         self.indexer = indexer
@@ -287,8 +289,14 @@ class BookService:
         # About 8,000 bytes of text and scenes a passage at most in practice, and less than 6 for each number of a vector.
         if state.passages * (8000 + state.vector_size * 6) <= _EXPORT_TO_CHECK_BYTES:
             return ExportDescription(True)
+        signature = (found[0].updated_at, state)
+        known = self._export_omissions.get(book_id)
+        if known is not None and known[0] == signature:
+            return ExportDescription(True, known[1])
         exported = self.export(book_id)
-        return ExportDescription(True, exported.omitted if exported else ExportOmission.NONE)
+        omitted = exported.omitted if exported else ExportOmission.NONE
+        self._export_omissions[book_id] = (signature, omitted)
+        return ExportDescription(True, omitted)
 
     def import_book(self, content: bytes | None, replace: bool) -> ImportBookResult:
         """Adds the book of an exported file to the library. The file is untrusted input: at most MAX_IMPORT_BYTES + 1 bytes read,
@@ -466,6 +474,7 @@ class BookService:
         # between its steps goes with the book, or a new book sent under the same address would resume from the notes of the old
         # one. Its passages go with it.
         self.queue.cancel(book_id)
+        self._export_omissions.pop(book_id, None)
         if self.steps is not None:
             self.steps.forget(book_id)
         existed = self.books.delete(book_id)
