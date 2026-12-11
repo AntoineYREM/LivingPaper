@@ -507,3 +507,6 @@ evals/runs/
 
 # Graphify (optional tool, see CONTRIBUTING.md): the knowledge graph it builds on your machine.
 graphify-out/
+
+# Screenshots and traces of the browser tests that failed (backend/tests/e2e).
+e2e-artifacts/

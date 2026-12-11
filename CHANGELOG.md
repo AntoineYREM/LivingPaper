@@ -50,6 +50,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   conversation are now one trace each, grouped by the Langfuse session of the conversation. The evaluation tool is ported with
   its four commands (`uv run livingpaper-evals run`, `compare`, `latency`, `charts`): same files, same run files (the 326 kept
   runs are read), same pages and the same pictures, byte for byte; a run is still a Langfuse experiment with its scores.
+  Eleventh step (PAPER-127): the browser tests, the image and the CI. The 28 browser scenarios run against the Python version
+  with Playwright for Python and a fake model server. `backend/Dockerfile` builds its image (amd64 and arm64, the same `/data`
+  volume, port and user as the .NET image, so an existing volume is used as it is). The CI runs them, checks the licenses of the
+  Python dependencies, builds the image and starts it on a data folder with a book of the .NET version.
 
 ## [0.8.0] - 2026-11-29
 

@@ -70,9 +70,9 @@ ignored by git). Set `DATA_DIRECTORY` to put it elsewhere.
 
 ### The Python version (in progress)
 
-The server is being rewritten in Python in `backend/` (epic PAPER-116). For now it shows the pages that read (My library,
-Examples, the page of a book) from the same `data/` folder; adding, analyzing a book and the chat are still in the .NET version
-above, which is the one to use. To start what exists, you need [uv](https://docs.astral.sh/uv/):
+The server is being rewritten in Python in `backend/` (epic PAPER-116). It does everything the .NET version does, from the same
+`data/` folder; the .NET version stays the one of `docker compose up` until it is removed. To start the Python one, you need
+[uv](https://docs.astral.sh/uv/):
 
 ```bash
 cd backend
@@ -84,6 +84,13 @@ It listens on <http://127.0.0.1:8080> (`HOST` and `PORT` change it), reads the s
 `EXAMPLES_DIRECTORY`, `LANGUAGES`) and, with `ENVIRONMENT=development`, your `.env` too. It uses the same data folder, but
 it encrypts the API keys with a key of its own (`keys/settings.fernet.key`): the providers saved by the .NET version show a key
 that cannot be read, until you replace it on the settings page. The .NET version cannot read the keys the Python one saves.
+
+Its Docker image is built from the root of the repository, and uses the same `/data` volume, port and user as the .NET image:
+
+```bash
+docker build --file backend/Dockerfile --tag livingpaper:python .
+docker run --rm -p 127.0.0.1:8080:8080 -v livingpaper_livingpaper-data:/data livingpaper:python
+```
 
 ## Configuration
 
