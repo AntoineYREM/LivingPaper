@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The messages of the application itself (an analysis that starts or ends, the examples offered) are shown in the log again;
+  `LOG_LEVEL` chooses the level, `INFO` by default (PAPER-131).
+
 ## [0.9.0] - 2026-12-11
 
 ### Changed
