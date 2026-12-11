@@ -33,11 +33,26 @@ from livingpaper.application.passage_retriever import QUERY_LETTERS, PassageRetr
 from livingpaper.application.passages import BookKey, BookShelf, FoundPassage, text_to_vectorize
 from livingpaper.application.prompts import PromptFileError, PromptKeys, PromptProvider, PromptVariables
 from livingpaper.application.settings import SettingsFileError
+from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.book import Book, Character
 from livingpaper.domain.limits import clip
 from livingpaper.domain.providers import LlmProvider
 
 logger = logging.getLogger(__name__)
+
+# The trace of one message: the calls of the graph to the models are its observations (docs/langfuse.md).
+CHAT_TRACE = "character-chat"
+
+
+def is_conversation_id(text: object) -> bool:
+    """32 lowercase hexadecimal digits, not all zeros: what the page makes. Anything else is ignored, never trusted."""
+    return (
+        isinstance(text, str)
+        and len(text) == 32
+        and all(character in "0123456789abcdef" for character in text)
+        and text != "0" * 32
+    )
+
 
 # The name the model sees for the tool of the tool mode.
 SEARCH_TOOL_NAME = "search_passages"
@@ -108,8 +123,10 @@ class CharacterChat:
         prompts: PromptProvider,
         retriever: PassageRetriever | None = None,
         options: RagOptions | None = None,
+        tracing: Tracing | None = None,
     ) -> None:
         self.settings = settings
+        self.tracing = tracing or NoTracing()
         self.models = models
         self.prompts = prompts
         self.retriever = retriever
@@ -117,10 +134,18 @@ class CharacterChat:
         self._graph = self._build()
 
     async def reply(
-        self, book: Book, character: Character, conversation: Sequence[ChatMessage], shelf: BookShelf = BookShelf.LIBRARY
+        self,
+        book: Book,
+        character: Character,
+        conversation: Sequence[ChatMessage],
+        shelf: BookShelf = BookShelf.LIBRARY,
+        conversation_id: str | None = None,
     ) -> AsyncIterator[ChatEvent]:
         """The notices, then the reply piece by piece as the model writes it. The conversation must have been checked
-        (check_conversation): only its last MAX_SENT_MESSAGES messages go to the model. Raises ChatReplyError."""
+        (check_conversation): only its last MAX_SENT_MESSAGES messages go to the model. conversation_id: the id the page made for
+        the conversation it shows (32 hexadecimal digits, see is_conversation_id): each message is a
+        trace, and the traces of a conversation share it as their session.
+        Raises ChatReplyError."""
         state: _State = {
             "book": book,
             "character": character,
@@ -131,7 +156,12 @@ class CharacterChat:
             "answered": False,
         }
         try:
-            async for event in self._graph.astream(state, stream_mode="custom"):
+            config = self.tracing.config(
+                CHAT_TRACE,
+                metadata={"book.id": str(book.id), "character.position": str(character.position)},
+                session_id=conversation_id if is_conversation_id(conversation_id) else None,
+            )
+            async for event in self._graph.astream(state, config, stream_mode="custom"):
                 yield event
         except ChatReplyError:
             raise

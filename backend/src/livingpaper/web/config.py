@@ -1,9 +1,11 @@
 """The configuration, from environment variables: the same names as the .NET version (DATA_DIRECTORY, LANGUAGES...)."""
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
+from dotenv import dotenv_values
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/src/livingpaper/web/config.py: four folders up is the repository.
@@ -40,6 +42,18 @@ def load_settings() -> Settings:
         if dotenv is not None:
             return Settings(_env_file=dotenv, _env_file_encoding="utf-8")
     return Settings()
+
+
+def environment_variables() -> Mapping[str, str]:
+    """The variables the other options are read from (analysis, chat, Langfuse): the environment, and in development the .env
+    file too, as load_settings reads it. The real environment variables win over the file."""
+    variables: dict[str, str] = {}
+    if os.environ.get("ENVIRONMENT", "").lower() == "development":
+        dotenv = _find_dotenv(Path.cwd())
+        if dotenv is not None:
+            variables.update({name: value for name, value in dotenv_values(dotenv).items() if value is not None})
+    variables.update(os.environ)
+    return variables
 
 
 def _find_dotenv(start: Path) -> Path | None:

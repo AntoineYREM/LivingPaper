@@ -3,9 +3,11 @@ piece; an indexed book gives the passages that answer the message in place of th
 tool mode lets the model decide when to search."""
 
 import asyncio
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pytest
+from langchain_core.runnables import RunnableConfig
 
 from livingpaper.application.character_chat import CharacterChat, ChatEvent, ChatFailure, ChatReplyError
 from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, ToolReply
@@ -316,3 +318,43 @@ def test_the_book_of_an_example_is_searched_on_its_own_shelf() -> None:
     asyncio.run(read())
 
     assert "story=[chat.passages]" in bench.models.system()
+
+
+class RecordingTracing:
+    def __init__(self) -> None:
+        self.traces: list[tuple[str, dict[str, str] | None, str | None]] = []
+
+    def config(
+        self,
+        trace_name: str,
+        *,
+        metadata: Mapping[str, str] | None = None,
+        session_id: str | None = None,
+        trace_id: str | None = None,
+    ) -> RunnableConfig:
+        self.traces.append((trace_name, dict(metadata) if metadata else None, session_id))
+        return {"metadata": {"traced": "yes"}}
+
+
+@pytest.mark.parametrize(
+    ("conversation_id", "session"),
+    [
+        ("0123456789abcdef" * 2, "0123456789abcdef" * 2),
+        ("0" * 32, None),
+        ("ABCDEF" + "0" * 26, None),
+        ("short", None),
+        (None, None),
+    ],
+)
+def test_each_message_is_a_trace_of_the_book_and_character_grouped_by_a_valid_conversation_id(
+    conversation_id: str | None, session: str | None
+) -> None:
+    bench = Bench(indexed=False)
+    tracing = RecordingTracing()
+    chat = CharacterChat(bench.settings, bench.models, bench.prompts, None, bench.options, tracing)
+
+    async def read() -> list[ChatEvent]:
+        return [event async for event in chat.reply(bench.book, EMMA, hello(), conversation_id=conversation_id)]
+
+    assert asyncio.run(read()) == text("Hello", ", reader.")
+    assert tracing.traces == [("character-chat", {"book.id": str(bench.book.id), "character.position": "1"}, session)]

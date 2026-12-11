@@ -59,6 +59,7 @@ from livingpaper.application.prompts import PromptFileError, PromptKeys, PromptP
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.application.story_budget import TIGHTENING, TOLERANCE, count_words, story_words
 from livingpaper.application.story_fitter import fit_story
+from livingpaper.application.tracing import NoTracing, Tracing, merged
 from livingpaper.domain.book import Book, BookId, BookStatus, Character
 from livingpaper.domain.limits import BookLimits, CharacterLimits, clip
 from livingpaper.domain.providers import LlmProvider
@@ -116,8 +117,10 @@ class BookAnalyzer:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         passages: PassageIndex | None = None,
         indexer: BookIndexer | None = None,
+        tracing: Tracing | None = None,
     ) -> None:
         self.books = books
+        self.tracing = tracing or NoTracing()
         self.texts = texts
         self.settings = settings
         self.models = models
@@ -211,7 +214,8 @@ class _AnalysisRun:
             self._remember(values)
         self.told = values.get("told", 0)
         self._update(lambda book: _show_start(book, len(self.parts), values))
-        state = await graph.ainvoke(None if resume else {}, self.config, durability="sync")
+        traced = merged(self.config, self.analyzer.tracing.config("book-analysis", metadata={"book.id": str(self.book.id)}))
+        state = await graph.ainvoke(None if resume else {}, traced, durability="sync")
         self._finish(state)
         # The book is saved as done first. What is left over (the steps, the text) is cleaned up after: if that fails the book is
         # still done, and deleting the book deletes the rest.

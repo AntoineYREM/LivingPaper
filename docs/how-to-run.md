@@ -106,7 +106,8 @@ A value that is not valid stops the application at start with a message that nam
 
 For local development you can copy `.env.example` to `.env` (never committed). With `dotnet run` in the Development environment the
 application reads it (in the current folder or a parent one); a variable already set in your terminal wins over the file. Outside
-development it is ignored (Docker Compose reads it on its own). The application does not need it: your models are added in the
+development it is ignored (Docker Compose reads it on its own). The Python version (`uv run livingpaper`) does the same when
+`ENVIRONMENT=development`. The application does not need it: your models are added in the
 **Settings** page.
 
 ## Add a language model

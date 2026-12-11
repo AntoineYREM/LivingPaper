@@ -75,6 +75,30 @@ failure and the HTTP status, for example `RateLimited (HTTP 429)`. A cancelled c
 
 Book text and chat messages are otherwise never written to logs. Turn content capture on only for a Langfuse you control.
 
+## The Python version
+
+The Python version (`backend/`, PAPER-126) reads the same four variables, with the same checks, and keeps the same rules of what is
+sent. Langfuse has a Python SDK: it is used with its LangChain callback instead of hand-made spans.
+
+```text
+Application     Tracing (application/tracing.py): gives the LangChain config of a trace; NoTracing when Langfuse is off
+Infrastructure  LangfuseTracing (infrastructure/langfuse_tracing.py): the Langfuse client, its CallbackHandler, and a mask
+                that removes the prompts and replies (unless captured) and every error message before export
+                LangChainChatModel names its calls llm-call, chat-reply and chat-search-decision, with the provider name
+Web             app.py builds it from the variables and closes it (flush) when the server stops
+```
+
+| Trace | Where it starts | Notes |
+|---|---|---|
+| `book-analysis` | the LangGraph graph of an analysis | Metadata `book.id`; each node of the graph and each `llm-call` under it. |
+| `connection-test` | the test of a model | Its own trace. |
+| `character-chat` | one message of the chat | One trace a message (the graph: search, reply). Metadata `book.id`, `character.position`; the id the page sends with each message is the Langfuse **session**, so the messages of a conversation are grouped. An invalid id gives no session. |
+| `character-eval` | one try of the evaluation tool | Root span `experiment-item` with the experiment attributes; the chat and the `judge` call inside. |
+
+The generations carry the model, the provider name (metadata `provider`), the tokens and, for a streamed reply, the time of the
+first piece. Tests: `backend/tests/infrastructure/test_langfuse_tracing.py` (spans read from an exporter in memory, a fake model
+server, no real Langfuse).
+
 ## Tests
 
 - `tests/LivingPaper.Infrastructure.Tests/TracingChatModelTests.cs`: attributes, tokens, failures, streaming, content on and off

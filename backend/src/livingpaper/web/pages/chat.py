@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import Response, StreamingResponse
 
-from livingpaper.application.character_chat import CharacterChat, ChatFailure, ChatReplyError
+from livingpaper.application.character_chat import CharacterChat, ChatFailure, ChatReplyError, is_conversation_id
 from livingpaper.application.chat_models import ChatMessage
 from livingpaper.application.conversation import ConversationLimits, check_conversation
 from livingpaper.application.passages import BookShelf
@@ -56,7 +56,7 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
         raise HTTPException(status_code=400)
     found, character = find_character(request, book_id, position)
     body = await _read_body(request)
-    conversation = _conversation(body)
+    conversation, conversation_id = _conversation(body)
     problem = check_conversation(conversation) if conversation is not None else "UnknownRole"
     if problem is not None or conversation is None:
         logger.info("A conversation was refused: %s.", problem)
@@ -64,7 +64,7 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
     if not model_choices_of(request).chat_available():
         return Response(status_code=409)
     shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
-    events = _events(character_chat_of(request), found.book, character, conversation, shelf)
+    events = _events(character_chat_of(request), found.book, character, conversation, shelf, conversation_id)
     # A proxy in front must not hold the reply back.
     headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     return StreamingResponse(events, media_type="application/x-ndjson; charset=utf-8", headers=headers)
@@ -77,10 +77,15 @@ def character_chat_of(request: Request) -> CharacterChat:
 
 
 async def _events(
-    chat: CharacterChat, book: Book, character: Character, conversation: list[ChatMessage], shelf: BookShelf
+    chat: CharacterChat,
+    book: Book,
+    character: Character,
+    conversation: list[ChatMessage],
+    shelf: BookShelf,
+    conversation_id: str | None,
 ) -> AsyncIterator[str]:
     try:
-        async for event in chat.reply(book, character, conversation, shelf):
+        async for event in chat.reply(book, character, conversation, shelf, conversation_id):
             if event.kind == "notice":
                 yield _line({"type": "notice", "code": event.value})
             else:
@@ -113,23 +118,27 @@ async def _read_body(request: Request) -> bytes:
     return b"".join(chunks)
 
 
-def _conversation(body: bytes) -> list[ChatMessage] | None:
-    """{"messages": [{"role": "user", "content": "..."}], "conversationId": "..."}: None when it is not that."""
+def _conversation(body: bytes) -> tuple[list[ChatMessage] | None, str | None]:
+    """{"messages": [{"role": "user", "content": "..."}], "conversationId": "..."}: the messages, None when it is not that, and the
+    id of the conversation, which only groups the traces (None when it is not a valid one, see is_conversation_id)."""
     try:
         incoming = json.loads(body)
     except (ValueError, UnicodeDecodeError):
         raise HTTPException(status_code=400) from None
     messages = incoming.get("messages") if isinstance(incoming, dict) else None
+    conversation_id = incoming.get("conversationId") if isinstance(incoming, dict) else None
+    if not is_conversation_id(conversation_id):
+        conversation_id = None
     if not isinstance(messages, list):
-        return None
+        return None, None
     conversation: list[ChatMessage] = []
     for message in messages:
         role = message.get("role") if isinstance(message, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
         if role not in ("user", "assistant") or not isinstance(content, str):
-            return None
+            return None, None
         conversation.append(ChatMessage(role, content))
-    return conversation
+    return conversation, conversation_id
 
 
 def _script_texts(t: Localizer, character: Character) -> dict[str, Any]:
