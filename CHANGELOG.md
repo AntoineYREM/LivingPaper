@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The page of a big book with passages no longer builds its whole export file each time it is shown to say what the export
   leaves out: the answer is kept until the book or its passages change (PAPER-136).
 
+### Security
+
+- Every answer says it may not be shown inside a frame of another site (`X-Frame-Options: SAMEORIGIN`) and must not be read as
+  another type (`X-Content-Type-Options: nosniff`); a request without a file larger than 3 MB is refused before it is read; a
+  damaged encryption key file no longer breaks the settings page: the keys are entered again and the damaged file is kept
+  aside as `settings.fernet.key.damaged`; a new key file is readable by its owner only from its creation (PAPER-137).
+
 ## [0.9.0] - 2026-12-11
 
 ### Changed

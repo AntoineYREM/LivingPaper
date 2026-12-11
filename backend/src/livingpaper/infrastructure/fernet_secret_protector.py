@@ -44,16 +44,32 @@ class FernetSecretProtector:
     def _key(self, create: bool) -> Fernet | None:
         with self._lock:
             if self._fernet is None:
-                if self.key_path.is_file():
-                    self._fernet = Fernet(self.key_path.read_bytes().strip())
+                existing = self._read_key()
+                if existing is not None:
+                    self._fernet = existing
                 elif create:
-                    key = Fernet.generate_key()
-                    self.key_path.parent.mkdir(parents=True, exist_ok=True)
-                    # Written whole or not at all, readable by its owner alone (where the system allows it).
-                    temporary = self.key_path.with_suffix(".tmp")
-                    temporary.write_bytes(key)
-                    if os.name == "posix":
-                        temporary.chmod(0o600)
-                    temporary.replace(self.key_path)
-                    self._fernet = Fernet(key)
+                    if self.key_path.is_file():
+                        # A damaged key cannot read the keys saved with it: it is set aside, never deleted, and a new one made.
+                        self.key_path.replace(self.key_path.with_name(f"{KEY_FILE_NAME}.damaged"))
+                    self._fernet = self._make_key()
             return self._fernet
+
+    def _read_key(self) -> Fernet | None:
+        if not self.key_path.is_file():
+            return None
+        try:
+            return Fernet(self.key_path.read_bytes().strip())
+        except ValueError:
+            # Not a key: the keys saved with it are unreadable, and are entered again.
+            return None
+
+    def _make_key(self) -> Fernet:
+        key = Fernet.generate_key()
+        self.key_path.parent.mkdir(parents=True, exist_ok=True)
+        # Written whole or not at all, and readable by its owner alone from its creation (where the system allows it).
+        temporary = self.key_path.with_suffix(".tmp")
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(key)
+        temporary.replace(self.key_path)
+        return Fernet(key)

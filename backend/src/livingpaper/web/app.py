@@ -67,6 +67,7 @@ from livingpaper.web.pages import (
     provider,
 )
 from livingpaper.web.pages import settings as settings_page
+from livingpaper.web.security_headers import SecurityHeadersMiddleware
 from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
 from livingpaper.web.upload_limit import UploadLimitMiddleware
 from livingpaper.web.version import app_version
@@ -204,6 +205,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES, "/import": import_page.MAX_REQUEST_BYTES})
     app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
     app.add_middleware(CanonicalAddressMiddleware)
+    # Outermost: every answer, even a redirect or a file, carries the headers.
+    app.add_middleware(SecurityHeadersMiddleware)
     return app
 
 

@@ -1,4 +1,7 @@
+import os
 from pathlib import Path
+
+import pytest
 
 from livingpaper.infrastructure.fernet_secret_protector import KEY_FILE_NAME, FernetSecretProtector
 
@@ -25,3 +28,32 @@ def test_reading_makes_no_key_file(tmp_path: Path) -> None:
     FernetSecretProtector(tmp_path / "keys").unprotect("anything")
 
     assert not (tmp_path / "keys").exists()
+
+
+def test_a_damaged_key_file_makes_the_keys_unreadable_and_is_set_aside_when_a_key_is_saved_again(tmp_path: Path) -> None:
+    keys = tmp_path / "keys"
+    protected = FernetSecretProtector(keys).protect("sk-old")
+    (keys / KEY_FILE_NAME).write_bytes(b"not a key")
+
+    assert FernetSecretProtector(keys).unprotect(protected) is None
+
+    protector = FernetSecretProtector(keys)
+    again = protector.protect("sk-new")
+
+    assert protector.unprotect(again) == "sk-new"
+    assert (keys / f"{KEY_FILE_NAME}.damaged").read_bytes() == b"not a key"
+
+
+def test_the_key_file_is_readable_by_its_owner_only_from_the_start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    modes: list[int] = []
+    real_open = os.open
+
+    def watching_open(path: str, flags: int, mode: int = 0o777) -> int:
+        modes.append(mode)
+        return real_open(path, flags, mode)
+
+    monkeypatch.setattr(os, "open", watching_open)
+
+    FernetSecretProtector(tmp_path / "keys").protect("sk-secret")
+
+    assert modes and all(mode == 0o600 for mode in modes)
