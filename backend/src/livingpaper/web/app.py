@@ -28,7 +28,11 @@ from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
-from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
+from livingpaper.infrastructure.langchain_models import (
+    LangChainChatModelFactory,
+    LangChainEmbeddingModelFactory,
+    close_http_clients,
+)
 from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
@@ -227,6 +231,8 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             serving.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await serving
+            # The connections to the providers, shared by the models of this loop.
+            await close_http_clients()
             if isinstance(app.state.tracing, LangfuseTracing):
                 # The traces still waiting are sent before the application stops.
                 app.state.tracing.shutdown()

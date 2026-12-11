@@ -4,8 +4,10 @@ OpenRouter, a local server such as Ollama or LM Studio.
 The rules of every call to a provider hold (see provider_http.py): no redirect followed, a time limit, and errors that never carry
 the body of an HTTP answer, the address or the key. LangChain's own retries are off: the application decides when to try again."""
 
+import asyncio
 import math
 import time
+import weakref
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -51,8 +53,32 @@ def _base_url(provider: LlmProvider) -> str:
     return address.rstrip("/")
 
 
+# A model is made for each chat message and each analysis: they share the client of their loop, so its connections are reused
+# instead of being left open by each model. A client belongs to the loop it was made on (its connections cannot cross loops).
+_clients: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict[float, httpx2.AsyncClient]]" = weakref.WeakKeyDictionary()
+
+
 def _http_client(timeout: float) -> httpx2.AsyncClient:
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        # Made outside a loop (a script, a test): a client of its own.
+        return _new_http_client(timeout)
+    clients = _clients.setdefault(loop, {})
+    client = clients.get(timeout)
+    if client is None or client.is_closed:
+        client = clients[timeout] = _new_http_client(timeout)
+    return client
+
+
+def _new_http_client(timeout: float) -> httpx2.AsyncClient:
     return httpx2.AsyncClient(follow_redirects=False, timeout=httpx2.Timeout(timeout, connect=15.0))
+
+
+async def close_http_clients() -> None:
+    """Closes the clients of the running loop: when the application stops."""
+    for client in _clients.pop(asyncio.get_running_loop(), {}).values():
+        await client.aclose()
 
 
 def provider_error(error: Exception) -> ChatProviderError:

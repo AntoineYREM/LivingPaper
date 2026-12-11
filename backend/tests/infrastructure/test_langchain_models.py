@@ -282,3 +282,31 @@ def test_the_model_given_the_tool_may_ask_to_search() -> None:
 
 def test_the_model_given_the_tool_may_answer_at_once() -> None:
     assert answer_or_search(completion("Hello, reader."), []) == ToolReply(text="Hello, reader.")
+
+
+# ---- The connections to the providers ----
+
+
+def test_the_models_made_on_one_loop_share_one_http_client_which_is_closed_at_the_end() -> None:
+    async def scenario() -> tuple[bool, bool, bool]:
+        first = langchain_models._http_client(30.0)
+        second = langchain_models._http_client(30.0)
+        await langchain_models.close_http_clients()
+        third = langchain_models._http_client(30.0)
+        shared = first is second
+        closed = first.is_closed
+        await langchain_models.close_http_clients()
+        return shared, closed, third is not first
+
+    shared, closed, renewed = asyncio.run(scenario())
+
+    assert shared and closed and renewed
+
+
+def test_each_loop_has_its_own_http_client() -> None:
+    async def make() -> httpx2.AsyncClient:
+        client = langchain_models._http_client(30.0)
+        await langchain_models.close_http_clients()
+        return client
+
+    assert asyncio.run(make()) is not asyncio.run(make())

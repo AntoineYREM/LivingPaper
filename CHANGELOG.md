@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The messages of the application itself (an analysis that starts or ends, the examples offered) are shown in the log again;
   `LOG_LEVEL` chooses the level, `INFO` by default (PAPER-131).
+- The connections to the providers are shared and reused, and closed when the application stops: each chat message used to
+  open new ones and leave them open (PAPER-132).
 
 ## [0.9.0] - 2026-12-11
 
