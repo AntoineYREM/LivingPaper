@@ -7,29 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Fixed
-
-- The messages of the application itself (an analysis that starts or ends, the examples offered) are shown in the log again;
-  `LOG_LEVEL` chooses the level, `INFO` by default (PAPER-131).
-- The connections to the providers are shared and reused, and closed when the application stops: each chat message used to
-  open new ones and leave them open (PAPER-132).
-- A character sheet saved while the passages of its book are turned into vectors is no longer lost when the indexing writes
-  its progress (PAPER-133).
-- An analysis retried after a change of `ANALYSIS_PAGES_PER_PART` starts over instead of mixing the parts of two cuts of the
-  book, which could read pages twice or fail as unexpected (PAPER-134).
-- The analysis writes the book, and the settings page its file, in a thread: the chat no longer pauses while they wait for the
-  disk (PAPER-135).
-- The page of a big book with passages no longer builds its whole export file each time it is shown to say what the export
-  leaves out: the answer is kept until the book or its passages change (PAPER-136).
-
-### Security
-
-- Every answer says it may not be shown inside a frame of another site (`X-Frame-Options: SAMEORIGIN`) and must not be read as
-  another type (`X-Content-Type-Options: nosniff`); a request without a file larger than 3 MB is refused before it is read; a
-  damaged encryption key file no longer breaks the settings page: the keys are entered again and the damaged file is kept
-  aside as `settings.fernet.key.damaged`; a new key file is readable by its owner only from its creation (PAPER-137).
-
-## [0.9.0] - 2026-12-11
+## [0.9.0] - 2026-12-14
 
 ### Changed
 
@@ -54,6 +32,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The .NET code (`src/`, `tests/`, `tools/`, the solution), PAPER-128. The files the pages use (CSS, scripts, fonts, translations)
   and the default prompts moved into the Python package.
+
+### Fixed
+
+- The messages of the application itself (an analysis that starts or ends, the examples offered) are shown in the log again;
+  `LOG_LEVEL` chooses the level, `INFO` by default (PAPER-131).
+- The connections to the providers are shared and reused, and closed when the application stops: each chat message used to
+  open new ones and leave them open (PAPER-132).
+- A character sheet saved while the passages of its book are turned into vectors is no longer lost when the indexing writes
+  its progress (PAPER-133).
+- An analysis retried after a change of `ANALYSIS_PAGES_PER_PART` starts over instead of mixing the parts of two cuts of the
+  book, which could read pages twice or fail as unexpected (PAPER-134).
+- The analysis writes the book, and the settings page its file, in a thread: the chat no longer pauses while they wait for the
+  disk (PAPER-135).
+- The page of a big book with passages no longer builds its whole export file each time it is shown to say what the export
+  leaves out: the answer is kept until the book or its passages change (PAPER-136).
+
+### Security
+
+- Every answer says it may not be shown inside a frame of another site (`X-Frame-Options: SAMEORIGIN`) and must not be read as
+  another type (`X-Content-Type-Options: nosniff`); a request without a file larger than 3 MB is refused before it is read; a
+  damaged encryption key file no longer breaks the settings page: the keys are entered again and the damaged file is kept
+  aside as `settings.fernet.key.damaged`; a new key file is readable by its owner only from its creation (PAPER-137).
 
 ### How it was built
 
