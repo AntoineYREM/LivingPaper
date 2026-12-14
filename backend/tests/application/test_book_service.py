@@ -21,12 +21,13 @@ from livingpaper.application.passages import (
     StoredPassage,
 )
 from livingpaper.domain.book import Book, BookId, BookStatus
+from livingpaper.domain.character_validation import CharacterDraft
 from livingpaper.domain.limits import BookLimits
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from tests.analysis_fakes import EMBEDDING, ChosenModel, FakeEmbeddings, MemoryPassageIndex
-from tests.samples import EXAMPLES, NOW, FakeQueue
+from tests.samples import EXAMPLES, NOW, FakeQueue, complete_book
 
 FILE = b"%PDF- a book"
 
@@ -375,3 +376,33 @@ def test_the_worker_indexes_a_book_and_writes_where_it_is_on_the_book(tmp_path: 
     asyncio.run(books.index(book.id))
     failed = books.books.get(book.id)
     assert failed is not None and failed.index_error_code == str(IndexFailure.MODEL_UNREACHABLE)
+
+
+def test_a_character_saved_while_an_indexing_writes_its_progress_is_kept(tmp_path: Path) -> None:
+    books = service(tmp_path)
+    book = complete_book()
+    books.books.save(book)
+    started, go = threading.Event(), threading.Event()
+
+    def progress(current: Book) -> None:
+        # The indexing has read the book and is about to write it back.
+        started.set()
+        go.wait(2)
+        current.index_done = 5
+
+    indexing = threading.Thread(target=books._updater(book.id), args=(progress,))
+    indexing.start()
+    started.wait(2)
+    edit = threading.Thread(
+        target=books.update_character, args=(book.id, 1, CharacterDraft("Argan Purgon", "A hypochondriac.", "I am Argan."))
+    )
+    edit.start()
+    edit.join(0.3)
+    go.set()
+    indexing.join(2)
+    edit.join(2)
+
+    saved = books.books.get(book.id)
+    assert saved is not None
+    assert saved.characters[0].name == "Argan Purgon"
+    assert saved.index_done == 5

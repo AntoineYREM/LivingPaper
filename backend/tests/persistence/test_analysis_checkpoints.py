@@ -55,6 +55,7 @@ def test_a_failed_analysis_resumes_from_the_file_after_a_restart_and_leaves_noth
 
     setup.model.handler = default_reply
     setup.book.status = BookStatus.WAITING
+    setup.books.save(setup.book)
     assert setup.analyze() is None
 
     assert setup.model.calls_of("analysis.readPart") == 1

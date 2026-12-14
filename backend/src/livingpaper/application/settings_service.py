@@ -403,11 +403,15 @@ class SettingsService:
 
     async def _change(self, change: Callable[[LlmSettings], bool]) -> bool:
         async with self._lock:
-            settings = self.repository.load()
-            if not change(settings):
-                return False
-            self.repository.save(settings)
-            return True
+            # Reading, decrypting and writing the file (with its fsync) is made in a thread: the loop serves the chat meanwhile.
+            return await asyncio.to_thread(self._apply, change)
+
+    def _apply(self, change: Callable[[LlmSettings], bool]) -> bool:
+        settings = self.repository.load()
+        if not change(settings):
+            return False
+        self.repository.save(settings)
+        return True
 
 
 def _chosen(settings: LlmSettings, use: ModelUse) -> str | None:

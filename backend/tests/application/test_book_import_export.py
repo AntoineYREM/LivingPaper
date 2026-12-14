@@ -6,7 +6,16 @@ import json
 from array import array
 from pathlib import Path
 
-from livingpaper.application.book_archive import MAX_IMPORT_BYTES, ExampleRejection, ExportOmission, ImportRejection
+import pytest
+
+from livingpaper.application import book_service
+from livingpaper.application.book_archive import (
+    MAX_IMPORT_BYTES,
+    ArchivedBook,
+    ExampleRejection,
+    ExportOmission,
+    ImportRejection,
+)
 from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import BookService
 from livingpaper.application.passages import (
@@ -378,3 +387,36 @@ def test_the_file_of_an_export_holds_nothing_but_the_book(tmp_path: Path) -> Non
         "partsTotal", "profilesDone", "profilesTotal", "providerName", "model", "partsSkipped", "inputTokens",
         "cachedInputTokens", "outputTokens", "sentAt", "startedAt", "updatedAt", "finishedAt", "characters",
     }  # fmt: skip
+
+
+class CountingArchive(JsonBookArchive):
+    def __init__(self) -> None:
+        super().__init__()
+        self.built = 0
+
+    def export_with_passages(self, book: Book, passages: PassageSet) -> ArchivedBook:
+        self.built += 1
+        return super().export_with_passages(book, passages)
+
+
+def test_what_a_big_export_leaves_out_is_found_once_until_its_passages_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every book counts as big: its file must be built to know what it leaves out.
+    monkeypatch.setattr(book_service, "_EXPORT_TO_CHECK_BYTES", 0)
+    bench = Bench(tmp_path)
+    archive = CountingArchive()
+    bench.service.archive = archive
+    book = bench.stored(malade())
+    bench.passages.save_passages(library(book.id), PASSAGES)
+    bench.passages.save_vectors(library(book.id), "bge-m3", [[1.0, 2.0]] * 3)
+
+    first = bench.service.describe_export(book.id)
+    second = bench.service.describe_export(book.id)
+    built_twice = archive.built
+    bench.passages.save_vectors(library(book.id), "other-model", [[1.0, 2.0, 3.0]] * 3)
+    bench.service.describe_export(book.id)
+
+    assert first == second and first.has_passages
+    assert built_twice == 1
+    assert archive.built == 2
