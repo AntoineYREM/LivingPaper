@@ -1,0 +1,40 @@
+{#- Where the analysis of a book is (PAPER-104): its status, what went wrong and the retry button, then its steps as a table of
+    contents whose dotted leaders ink as they advance. It is part of the page of the book and is also served alone
+    (?handler=Progress): the script updates what changed while the analysis runs, and reloads the page as soon as the state is no
+    longer "active", to show the characters or the error. Takes "panel". #}
+{% set row = panel.row %}
+<div data-state="{{ 'active' if row.active else 'stopped' }}">
+    <h2 id="progress">{{ row.status }}</h2>
+    {% if row.problem is not none %}
+    <p class="entry__problem">{{ row.problem }}</p>
+    {% endif %}
+    {% if row.can_retry %}
+    <form class="form" method="post" action="/books/{{ row.book.id }}?handler=Retry">
+        <div class="form__actions">
+            <button type="submit" class="button">{{ t("books.retry") }}</button>
+        </div>
+        {{ csrf_input() }}
+    </form>
+    {% endif %}
+    <ol class="toc">
+        {% for chapter in panel.chapters %}
+        <li class="toc__item toc__item--{{ chapter.kind }}" style="--share: {{ chapter.share }}">
+            <span class="toc__numeral">{{ chapter.numeral }}</span>
+            <div class="toc__row">
+                <span class="toc__title">{{ chapter.title }}</span>
+                <span class="toc__leader" aria-hidden="true"><span class="toc__dots"></span><span class="toc__ink"></span></span>
+                <span class="toc__state">{{ chapter.state }}</span>
+            </div>
+            {% if chapter.note is not none %}
+            <p class="toc__note">{{ chapter.note }}</p>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% if row.active %}
+    {% if row.book.status == "Waiting" %}
+    <p class="toc__turn">{{ t("books.chapter.turn") }}</p>
+    {% endif %}
+    <p class="field__hint">{{ t("book.progress.leave") }}</p>
+    {% endif %}
+</div>

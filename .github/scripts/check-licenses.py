@@ -1,84 +1,99 @@
 #!/usr/bin/env python3
-"""Fails when a NuGet dependency (direct or transitive) has a license that is not on the allowlist.
+"""Fails when a Python dependency of the application (direct or transitive, development tools left out) has a license that is
+not on the allowlist.
 
-Run after `dotnet restore`. It reads obj/project.assets.json of every project, finds the .nuspec of each package in the
-NuGet cache and checks its license. With --write NOTICES.md it also writes the list of the packages and their licenses.
-The allowlist holds permissive licenses that can be combined with the AGPL-3.0.
+Run with the interpreter of the project, from backend/: `uv run python ../.github/scripts/check-licenses.py`. It starts
+from the requirements of the package livingpaper, follows those of each dependency (with the extras asked, and the markers of
+this machine), and reads the license each one declares: License-Expression, else the License field when it is a short
+identifier, else the "License ::" classifiers. The allowlist holds permissive licenses that can be combined with the AGPL-3.0.
 """
-import json
-import pathlib
+
 import re
 import sys
-import xml.etree.ElementTree as ET
+from importlib import metadata
+
+from packaging.markers import default_environment
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 ALLOWED = {
-    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense", "CC0-1.0", "Zlib",
-    "MS-PL", "Unicode-3.0", "Unicode-DFS-2016", "PostgreSQL", "BlueOak-1.0.0",
-    "blessing",  # The public domain dedication of SQLite.
+    "MIT", "MIT-CMU", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense", "CC0-1.0", "Zlib",
+    "PSF-2.0", "Python-2.0", "MPL-2.0", "Unicode-3.0", "BlueOak-1.0.0", "MIT-0",
+    "CNRI-Python",  # Part of the history of the license of Python, in regex: permissive.
 }
-# Packages that declare their license with a file only. Each entry was checked by hand, for that version: reading the file
-# again is the price of an update. SQLite (the native library): its LICENSE.txt says "SQLite is Public Domain".
-PACKAGE_LICENSES = {
-    ("SQLite", "3.53.4"): "blessing",
+# What the classifiers say, as SPDX identifiers.
+CLASSIFIERS = {
+    "License :: OSI Approved :: MIT License": "MIT",
+    "License :: OSI Approved :: Apache Software License": "Apache-2.0",
+    "License :: OSI Approved :: BSD License": "BSD-3-Clause",
+    "License :: OSI Approved :: ISC License (ISCL)": "ISC",
+    "License :: OSI Approved :: Python Software Foundation License": "PSF-2.0",
+    "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
+    "License :: OSI Approved :: The Unlicense (Unlicense)": "Unlicense",
 }
-# Packages published before SPDX expressions, with only a license URL. Each entry was checked by hand.
-URL_LICENSES = {
-    "https://aka.ms/deprovlicense": "MIT",
-    "https://go.microsoft.com/fwlink/?linkid=2028464": "MIT",
-    "https://licenses.nuget.org/mit": "MIT",
-    "https://licenses.nuget.org/apache-2.0": "Apache-2.0",
+# Packages whose metadata say nothing usable. Each entry was checked by hand, for that version: reading the license file again
+# is the price of an update.
+CHECKED_BY_HAND: dict[tuple[str, str], str] = {
+    ("sqlite-vec", "0.1.9"): "MIT OR Apache-2.0",  # License field: "MIT License, Apache License, Version 2.0" (dual license).
+    ("tiktoken", "0.14.0"): "MIT",  # License field: the full text of the MIT license.
 }
 
 
-def read_license(nuspec: pathlib.Path) -> str:
-    root = ET.parse(nuspec).getroot()
-    ns = {"n": root.tag.split("}")[0].strip("{")}
-    meta = root.find("n:metadata", ns)
-    lic = meta.find("n:license", ns)
-    if lic is not None and (lic.text or "").strip():
-        return lic.text.strip()
-    url = meta.find("n:licenseUrl", ns)
-    if url is not None and (url.text or "").strip():
-        return URL_LICENSES.get(url.text.strip(), "UNKNOWN (" + url.text.strip() + ")")
-    return "UNKNOWN (no license declared)"
+def license_of(dist: metadata.Distribution) -> str:
+    meta = dist.metadata
+    expression = (meta.get("License-Expression") or "").strip()
+    if expression:
+        return expression
+    name = canonicalize_name(meta["Name"])
+    if (name, dist.version) in CHECKED_BY_HAND:
+        return CHECKED_BY_HAND[(name, dist.version)]
+    field = (meta.get("License") or "").strip()
+    if field and "\n" not in field and len(field) < 40 and ok(field):
+        return field
+    found = sorted({CLASSIFIERS[c] for c in meta.get_all("Classifier") or [] if c in CLASSIFIERS})
+    if found:
+        return " OR ".join(found)
+    return f"UNKNOWN ({field[:60]!r})" if field else "UNKNOWN (no license declared)"
 
 
 def ok(expression: str) -> bool:
-    parts = [p for p in re.split(r"[()\s]+|\bOR\b|\bAND\b|\bWITH\b", expression) if p]
+    parts = [p for p in re.split(r"[()\s]+|\bOR\b|\bAND\b|\bWITH\b|\bor\b|\band\b", expression) if p]
     return bool(parts) and all(p in ALLOWED for p in parts)
 
 
+def dependencies(root: str) -> dict[str, metadata.Distribution]:
+    environment = default_environment()
+    found: dict[str, metadata.Distribution] = {}
+    waiting: list[tuple[str, frozenset[str]]] = [(root, frozenset())]
+    seen: set[tuple[str, frozenset[str]]] = set()
+    while waiting:
+        name, extras = waiting.pop()
+        if (name, extras) in seen:
+            continue
+        seen.add((name, extras))
+        dist = metadata.distribution(name)
+        found[canonicalize_name(name)] = dist
+        for line in dist.requires or []:
+            requirement = Requirement(line)
+            wanted = requirement.marker is None or any(
+                requirement.marker.evaluate({**environment, "extra": extra}) for extra in (extras or {""})
+            )
+            if wanted:
+                waiting.append((canonicalize_name(requirement.name), frozenset(requirement.extras)))
+    found.pop("livingpaper", None)
+    return found
+
+
 def main() -> int:
-    write = sys.argv[sys.argv.index("--write") + 1] if "--write" in sys.argv else None
-    found = {}
-    for assets in pathlib.Path(".").glob("**/obj/project.assets.json"):
-        data = json.loads(assets.read_text(encoding="utf-8"))
-        folders = [pathlib.Path(p) for p in data.get("packageFolders", {})]
-        for key, lib in data.get("libraries", {}).items():
-            if lib.get("type") != "package":
-                continue
-            name, version = key.split("/")
-            for folder in folders:
-                nuspec = folder / lib["path"] / (name.lower() + ".nuspec")
-                if nuspec.exists():
-                    found[(name, version)] = PACKAGE_LICENSES.get((name, version)) or read_license(nuspec)
-                    break
-            else:
-                found[(name, version)] = "UNKNOWN (package not found in the cache)"
-    if not found:
-        print("No project.assets.json found: run `dotnet restore` first.")
-        return 2
-    bad = {k: v for k, v in found.items() if not ok(v)}
-    for (name, version), lic in sorted(found.items()):
-        print(("FAIL " if (name, version) in bad else "ok   ") + f"{name} {version}: {lic}")
-    if write:
-        lines = ["| Package | Version | License |", "|---|---|---|"]
-        lines += [f"| {n} | {v} | {l} |" for (n, v), l in sorted(found.items())]
-        pathlib.Path(write).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    if bad:
-        print(f"\n{len(bad)} package(s) with a license that is not on the allowlist.")
+    wrong = []
+    for name, dist in sorted(dependencies("livingpaper").items()):
+        found = license_of(dist)
+        if not ok(found):
+            wrong.append(f"{name} {dist.version}: {found}")
+    if wrong:
+        print("Dependencies with a license that is not allowed, or not found:", *wrong, sep="\n  ")
         return 1
-    print(f"\n{len(found)} packages, all with an allowed license.")
+    print(f"{len(dependencies('livingpaper'))} Python dependencies, all with an allowed license.")
     return 0
 
 

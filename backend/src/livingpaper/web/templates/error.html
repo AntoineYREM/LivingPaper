@@ -1,0 +1,26 @@
+{#- What went wrong with a request, in the language of the visitor. Nothing of an exception is ever shown. kind: not_found,
+    expired_form or other. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("notfound.title") if kind == "not_found" else t("error.expired.title") if kind == "expired_form" else t("error.title") }}{% endblock %}
+{% block content %}
+<h1>{{ self.title() }}</h1>
+{% if kind == "not_found" %}
+<div class="empty">
+    <p class="empty__title">{{ t("notfound.lead") }}</p>
+    <p>{{ t("notfound.body") }}</p>
+    <p><a class="button" href="/">{{ t("nav.backToLibrary") }}</a></p>
+</div>
+{% elif kind == "expired_form" %}
+<div class="empty">
+    <p class="empty__title">{{ t("error.expired.lead") }}</p>
+    <p>{{ t("error.expired.body") }}</p>
+    <p><a class="button" href="{{ reload_address }}">{{ t("error.expired.reload") }}</a></p>
+</div>
+{% else %}
+<div class="empty">
+    <p class="empty__title">{{ t("error.lead") }}</p>
+    <p>{{ t("error.body") }}</p>
+    <p><a class="button" href="/">{{ t("nav.backToLibrary") }}</a></p>
+</div>
+{% endif %}
+{% endblock %}

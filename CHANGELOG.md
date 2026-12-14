@@ -7,6 +7,80 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
+### Changed
+
+- **The server is written in Python** (epic PAPER-116, [decision 0013](docs/decisions/0013-move-to-python.md)): FastAPI and
+  Jinja2 templates with the same pages, LangChain for the calls to the models, LangGraph for the analysis and the chat. The
+  interface, the data folder and the Docker volume are the same. How each part maps from the .NET version:
+  [docs/python-backend.md](docs/python-backend.md). **When you update:**
+  - **enter the keys of your providers again** on the settings page: the keys saved by the .NET version (ASP.NET Data
+    Protection) cannot be read by Python; your providers, models, books, examples, prompts and passages are kept;
+  - an analysis left unfinished by 0.8.0 starts over;
+  - to go back, run the image `:0.8.0` on the same volume and enter the keys again there (0.8.0 ignores `analysis.db` and
+    `keys/settings.fernet.key`).
+- From source, the application starts with `uv run livingpaper` from `backend/` and listens on port 8080 (it was `dotnet run`, on
+  port 5059). The evaluation tool is `uv run livingpaper-evals`.
+- Langfuse: each chat message is its own trace, grouped by the session of the conversation.
+
+### Added
+
+- `RAG_QUERY_MODE=tool`: the chat model gets a tool to search the passages of the book when it needs to.
+
+### Removed
+
+- The .NET code (`src/`, `tests/`, `tools/`, the solution), PAPER-128. The files the pages use (CSS, scripts, fonts, translations)
+  and the default prompts moved into the Python package.
+
+### How it was built
+
+- **The server starts its move to Python** (PAPER-116): FastAPI, Jinja2 templates with the same pages, LangGraph for the
+  analysis and the chat. It is built step by step in `backend/`, next to the .NET code, which stays the version you run until
+  the Python one does everything the same. First step (PAPER-117): the base of the project, the texts of the interface,
+  the protection of the forms, the files of the pages with their version, and the canonical addresses.
+  Second step (PAPER-118): the books, their characters and the prompts, read and written in the same files as before (a book
+  written by one version opens in the other), and the renaming of the oldest book addresses.
+  Third step (PAPER-119): the pages that read, the same HTML as before: My library, Examples, the page of a book with its
+  progress, the error pages, the language switch and the design page in development.
+  Fourth step (PAPER-120): the settings, the same pages as before. Providers are connected and their models searched, kept
+  and chosen for each use; the calls go through LangChain, with the same rules (no redirect followed, time limits, no error
+  body shown). The keys are encrypted with a key of the Python version (`data/keys/settings.fernet.key`): a key saved by the
+  .NET version cannot be read by it and must be entered again on the settings page.
+  Fifth step (PAPER-121): adding a book (EPUB or PDF, checked by its content, 20 MB at most) and deleting one. The text of a
+  book and its parts are the same as with the .NET version; PDFs are read with pdfminer.six. Until the analysis comes to the
+  Python version (PAPER-122), a book sent waits.
+  Sixth step (PAPER-122): the analysis, as a LangGraph graph (read each part, merge the characters, then the profiles, the
+  summary and the story, then the plot), run in the background one book at a time, with the same prompts, limits and retries
+  as before. What each step found is kept in `data/analysis.db` (LangGraph's SQLite checkpointer), so a failed or cut
+  analysis is retried from the library or its page and resumes where it stopped; it is deleted once the book is done, or with
+  the book. The steps kept by the .NET version are not read: an analysis it left unfinished starts over.
+  Seventh step (PAPER-123): the passages of books. With a model chosen for vectorization, an analysis reads each part passage
+  by passage, keeps the passages with their scenes in `data/rag.db` (SQLite with sqlite-vec, the same file and format as the
+  .NET version, which is read as it is) and turns them into vectors; a failure there does not fail the analysis. The page of a
+  book says where its passages are, with a button to index them again, run in the background. The characters use them in the
+  chat with the next step (PAPER-124).
+  Eighth step (PAPER-124): the sheet of a character (read and edit) and the chat, with the same page and script. Each message
+  runs a small LangGraph graph: the passages are searched as before (`RAG_QUERY_MODE` rewrite, recent or last), then the reply
+  streams as NDJSON. A new mode, `RAG_QUERY_MODE=tool`, gives the chat model a tool to search the passages when it needs to
+  (new prompts `chat.searchTool` and `chat.toolStory`, added to `data/prompts.json` by themselves); a model that cannot use
+  tools gets the passages of the `recent` mode. Langfuse tracing is not in the Python version yet.
+  Ninth step (PAPER-125): export, import and the examples. A book is downloaded with its passages and vectors in the same file
+  as before (30 MB at most, vectors then passages left out when it is larger); a file of either version imports in the other.
+  An imported file is checked before anything is kept, and its vectors are used only once one passage shows they are those of
+  the model chosen, checked in the background. An example is copied into the library with its passages, and indexed on
+  demand from its page. A form refused for its token no longer leaves the file it carried in a temporary file.
+  Tenth step (PAPER-126): Langfuse and the evaluation tool. With the same `LANGFUSE_*` variables as before, the analysis, the
+  chat and the connection test are traced with the Langfuse SDK and its LangChain callback (same rules: off without the keys,
+  no prompt or reply without `LANGFUSE_CAPTURE_CONTENT=true`, never a key, an address or an upstream error). The messages of a
+  conversation are now one trace each, grouped by the Langfuse session of the conversation. The evaluation tool is ported with
+  its four commands (`uv run livingpaper-evals run`, `compare`, `latency`, `charts`): same files, same run files (the 326 kept
+  runs are read), same pages and the same pictures, byte for byte; a run is still a Langfuse experiment with its scores.
+  Eleventh step (PAPER-127): the browser tests, the image and the CI. The 28 browser scenarios run against the Python version
+  with Playwright for Python and a fake model server. `backend/Dockerfile` builds its image (amd64 and arm64, the same `/data`
+  volume, port and user as the .NET image, so an existing volume is used as it is). The CI runs them, checks the licenses of the
+  Python dependencies, builds the image and starts it on a data folder with a book of the .NET version.
+
 ## [0.8.0] - 2026-11-29
 
 Connect a provider once, search its models, and say which one does what. Your settings are converted by themselves (see
@@ -428,7 +502,8 @@ no new analysis, no new indexing. A prompt you never edited is updated by itself
 - The tests of the web application no longer reach the limit of file watchers (inotify) of Linux machines, and the test of a
   connection cut in the middle of a reply no longer depends on timing.
 
-[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/AntoineYREM/LivingPaper/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/AntoineYREM/LivingPaper/compare/v0.5.0...v0.6.0

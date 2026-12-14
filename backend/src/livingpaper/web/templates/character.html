@@ -1,0 +1,88 @@
+{#- The sheet of a character. (Books/Character.cshtml in .NET.) #}
+{% extends "layout.html" %}
+{% block title %}{{ character.name }}{% endblock %}
+{% macro described(id, error) %}{{ id }}-hint{% if error %} {{ id }}-error{% endif %}{% endmacro %}
+{% block content %}
+<p class="crumb"><a href="/books/{{ book.id }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
+<h1>{{ character.name }}</h1>
+{% include "partials/spoilers.html" %}
+{% if summary %}
+{% include "partials/error_summary.html" %}
+{% endif %}
+
+{% if notice is not none %}
+<div class="alert alert--success" role="status">
+    <strong class="alert__title">{{ t("books.alert.done") }}</strong>
+    <p>{{ notice }}</p>
+</div>
+{% endif %}
+
+{#- The chat is offered before the long texts, and again, quietly, once the profile is read (PAPER-100). #}
+{% if chat_available %}
+<p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+{% else %}
+{% include "partials/chat_off.html" %}
+{% endif %}
+
+<p class="lead" lang="en">{{ character.short_description }}</p>
+
+<section aria-labelledby="profile">
+    <h2 id="profile">{{ t("character.profile.title") }}</h2>
+    <div class="prose" lang="en">
+        {% for paragraph in paragraphs %}
+        <p{% if loop.first %} class="dropcap"{% endif %}>{{ paragraph }}</p>
+        {% endfor %}
+    </div>
+</section>
+
+{% if chat_available %}
+<p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+{% endif %}
+
+<hr class="ornament" />
+
+{% if is_example %}
+<div class="alert" role="note">
+    <strong class="alert__title">{{ t("book.example.tag") }}</strong>
+    <p>{{ t("character.example.note") }}</p>
+</div>
+{% else %}
+<section aria-labelledby="edit">
+    <h2 id="edit">{{ t("character.edit.title") }}</h2>
+    <p>{{ t("character.edit.lead") }}</p>
+    <form class="form" method="post">
+        {% set error = field_errors.get("name") %}
+        <div class="field">
+            <label class="field__label" for="character-name">{{ t("character.name") }}</label>
+            <input class="input" id="character-name" name="name" type="text" value="{{ typed.name or '' }}" autocomplete="off"{% if error %} aria-invalid="true"{% endif %} aria-describedby="{{ described('character-name', error) }}" />
+            <p class="field__hint" id="character-name-hint">{{ t("character.nameHint", max=fields["name"][2]) }}</p>
+            {% if error %}
+            <p class="field__error" id="character-name-error">{{ error }}</p>
+            {% endif %}
+        </div>
+        {% set error = field_errors.get("shortDescription") %}
+        <div class="field">
+            <label class="field__label" for="character-description">{{ t("character.shortDescription") }}</label>
+            <textarea class="textarea" id="character-description" name="shortDescription" rows="3"{% if error %} aria-invalid="true"{% endif %} aria-describedby="{{ described('character-description', error) }}">{{ typed.short_description or '' }}</textarea>
+            <p class="field__hint" id="character-description-hint">{{ t("character.shortDescriptionHint", max=fields["shortDescription"][2]) }}</p>
+            {% if error %}
+            <p class="field__error" id="character-description-error">{{ error }}</p>
+            {% endif %}
+        </div>
+        {% set error = field_errors.get("chatProfile") %}
+        <div class="field">
+            <label class="field__label" for="character-profile">{{ t("character.chatProfile") }}</label>
+            <textarea class="textarea" id="character-profile" name="chatProfile" rows="14"{% if error %} aria-invalid="true"{% endif %} aria-describedby="{{ described('character-profile', error) }}">{{ typed.chat_profile or '' }}</textarea>
+            <p class="field__hint" id="character-profile-hint">{{ t("character.chatProfileHint", max=fields["chatProfile"][2]) }}</p>
+            {% if error %}
+            <p class="field__error" id="character-profile-error">{{ error }}</p>
+            {% endif %}
+        </div>
+        <div class="form__actions">
+            <button type="submit" class="button">{{ t("character.save") }}</button>
+        </div>
+        {{ csrf_input() }}
+    </form>
+</section>
+{% endif %}
+{% endblock %}

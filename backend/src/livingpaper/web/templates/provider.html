@@ -1,0 +1,156 @@
+{#- The models of a provider (Provider.cshtml in .NET). The key of a provider is never written into this page. The names of the
+    models come from the provider: they are only ever written as text. #}
+{% extends "layout.html" %}
+{% block title %}{{ page.provider.name }}{% endblock %}
+{% block content %}
+{% set provider_address = "/settings/providers/" ~ page.provider.id %}
+<p class="crumb"><a href="/settings">{{ t("provider.back") }}</a></p>
+
+<div class="browse">
+    <h1>{{ page.provider.name }}</h1>
+    <p class="lead browse__lead">{{ t("provider.lead") }}</p>
+
+    <div id="model-notices">
+        {% if page.summary %}
+        {% with summary = page.summary %}{% include "partials/error_summary.html" %}{% endwith %}
+        {% endif %}
+        {% if page.notice is not none %}
+        <div class="alert alert--success" role="status">
+            <strong class="alert__title">{{ t("settings.alert.done") }}</strong>
+            <p>{{ page.notice }}</p>
+        </div>
+        {% endif %}
+        {% if page.warning is not none %}
+        <div class="alert alert--warning" role="status">
+            <strong class="alert__title">{{ t("settings.alert.attention") }}</strong>
+            <p>{{ page.warning }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if unreadable %}
+    <div class="alert alert--warning" role="status">
+        <strong class="alert__title">{{ t("settings.alert.attention") }}</strong>
+        <p>{{ t("provider.keyUnreadable") }}</p>
+        <p><a href="/settings">{{ t("provider.back") }}</a></p>
+    </div>
+    {% endif %}
+
+    {% if failed %}
+    <div class="alert alert--error" role="alert">
+        <strong class="alert__title">{{ t("settings.alert.error") }}</strong>
+        <p>{{ failure }}</p>
+    </div>
+    <form class="form" method="post" action="{{ provider_address }}?handler=Refresh">
+        {{ csrf_input() }}
+        <div class="form__actions">
+            <button type="submit" class="button button--quiet">{{ t("provider.retry") }}</button>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if no_list %}
+    <p>{{ t("provider.noList") }}</p>
+    <form class="form" method="post" action="{{ provider_address }}?handler=Type">
+        {{ csrf_input() }}
+        <div class="field">
+            <label class="field__label" for="typed-model">{{ t("settings.add.model") }}</label>
+            <input class="input" id="typed-model" name="model" type="text"{% if page.typed_model is not none %} value="{{ page.typed_model }}"{% endif %} autocomplete="off" spellcheck="false"{% if page.model_error is not none %} aria-invalid="true" aria-describedby="typed-model-hint typed-model-error"{% else %} aria-describedby="typed-model-hint"{% endif %} />
+            <p class="field__hint" id="typed-model-hint">{{ t("provider.typedHint") }}</p>
+            {% if page.model_error is not none %}
+            <p class="field__error" id="typed-model-error">{{ page.model_error }}</p>
+            {% endif %}
+        </div>
+        <div class="form__actions">
+            <button type="submit" class="button button--quiet">{{ t("provider.keepTyped") }}</button>
+        </div>
+    </form>
+    <div id="model-results">
+        <ul class="models">
+            {% for item in page.kept %}
+            <li class="model" data-model="{{ item.model }}">
+                <span class="model__name">{{ item.display_name }}</span>
+                <form class="model__action" method="post" action="{{ provider_address }}?handler=Drop" data-keep>
+                    {{ csrf_input() }}
+                    <input type="hidden" name="kept" value="{{ item.id }}" />
+                    <button type="submit" class="button button--small button--quiet" aria-pressed="true" aria-label="{{ t("provider.removeLabel", name=item.display_name) }}">{{ t("provider.kept") }}</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if listed %}
+    <form class="model-search" method="get" action="{{ provider_address }}" role="search" data-model-search>
+        <div class="model-search__field">
+            <label class="visually-hidden" for="model-search">{{ t("provider.search.label", name=page.provider.name) }}</label>
+            <input class="input" id="model-search" name="q" type="search" value="{{ search.query }}" maxlength="100" placeholder="{{ t("provider.search.placeholder") }}" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="model-search__filters">
+            <fieldset class="segments">
+                <legend class="visually-hidden">{{ t("provider.filter.label") }}</legend>
+                {% for value, key in filters %}
+                <label class="segment"><input type="radio" name="kind" value="{{ value }}"{% if search.kind.value == value %} checked="checked"{% endif %} /><span>{{ t(key) }}</span></label>
+                {% endfor %}
+            </fieldset>
+            <label class="choice"><input type="checkbox" name="free" value="true"{% if search.free %} checked="checked"{% endif %} /> {{ t("provider.filter.free") }}</label>
+            <button type="submit" class="button button--small button--quiet model-search__submit">{{ t("provider.search.submit") }}</button>
+        </div>
+    </form>
+    <p class="visually-hidden" role="status" id="model-live"></p>
+
+    <div id="model-results">
+        {% if not shown %}
+        <div class="empty">
+            <p class="empty__title" data-count>{{ t("provider.empty.title") }}</p>
+            <p>{{ hidden or t("provider.empty.body") }}</p>
+            <p><a class="button button--quiet" href="{{ provider_address }}">{{ t("provider.empty.reset") }}</a></p>
+        </div>
+        {% else %}
+        <p class="models__count"><span data-count>{{ t.plural("provider.count", total) }}</span> {{ hidden or "" }}</p>
+        <ul class="models">
+            {% for row in shown %}
+            {% set kept = row.kept %}
+            <li class="model" data-model="{{ row.item.id }}">
+                <span class="model__name">{{ row.highlighted }}</span>
+                <span class="model__facts">
+                    <span class="model__use">{{ row.abilities }}</span>
+                    <span>{{ row.context }}</span>
+                    <span>{{ row.price }}</span>
+                    {% if row.item.label is not none %}
+                    <span>{{ row.item.id }}</span>
+                    {% endif %}
+                </span>
+                <form class="model__action" method="post" action="{{ provider_address }}?handler={{ "Keep" if kept is none else "Drop" }}" data-keep>
+                    {{ csrf_input() }}
+                    <input type="hidden" name="{{ "model" if kept is none else "kept" }}" value="{{ row.item.id if kept is none else kept.id }}" />
+                    <input type="hidden" name="q" value="{{ search.query }}" />
+                    <input type="hidden" name="kind" value="{{ search.kind.value }}" />
+                    <input type="hidden" name="free" value="{{ "true" if search.free else "false" }}" />
+                    <input type="hidden" name="show" value="{{ search.show }}" />
+                    <button type="submit" class="button button--small button--quiet" aria-pressed="{{ "false" if kept is none else "true" }}" aria-label="{{ t("provider.keepLabel" if kept is none else "provider.removeLabel", name=row.name) }}">{{ t("provider.keep" if kept is none else "provider.kept") }}</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if rest %}
+        <p class="models__more"><a class="button button--quiet" href="{{ more_address }}" data-more>{{ t("provider.more", count=rest) }}</a></p>
+        {% endif %}
+        {% endif %}
+    </div>
+    <form method="post" action="{{ provider_address }}?handler=Refresh">
+        {{ csrf_input() }}
+        <button type="submit" class="button button--small button--quiet">{{ t("provider.refresh") }}</button>
+    </form>
+    {% endif %}
+
+    <div class="done" id="model-done">
+        <p>{{ t.plural("provider.keptCount", page.kept | length) }}</p>
+        <a class="button" href="/settings">{{ t("provider.done") }}</a>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+    <script src="{{ asset('js/provider.js') }}" defer></script>
+{% endblock %}

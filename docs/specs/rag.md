@@ -193,6 +193,7 @@ graphics card).
 | `rewrite` | The **chat model** writes a standalone search query from the recent messages (prompt in `prompts.json`) |
 | `recent` (default) | **Two searches**: the user's message with the previous ones (3 previous), for **1 passage**; the user's message alone, for **the others** |
 | `last` | The user's message only |
+| `tool` (Python version, PAPER-124) | The **chat model** gets a tool "search the passages" (prompts `chat.searchTool` and `chat.toolStory`) and calls it when it needs it, with its own query; it may also answer at once. A provider or a model that refuses tools (HTTP 400, 404, 405, 422, 501) gets the passages of `recent`. Not measured yet |
 
 Environment variables `RAG_QUERY_MODE` (default `recent`) and `RAG_PASSAGES` (default `4`, 1 to 10). No setting
 in the interface.

@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "src-livingpaper-web-pages-design-cshtml"
-primary_target: "src/LivingPaper.Web/Pages/Design.cshtml"
-related_targets: ["src/LivingPaper.Web/Pages/Shared/_Layout.cshtml"]
+primary_target: "backend/src/livingpaper/web/templates/design.html"
+related_targets: ["backend/src/livingpaper/web/templates/layout.html"]
 ---
 
 # Surface brief: the design reference page and the shared identity

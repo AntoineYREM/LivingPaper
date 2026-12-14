@@ -1,0 +1,261 @@
+"""The composition root: the only place where the parts of the application are wired together."""
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import AsyncIterator
+from typing import Any
+
+from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from starlette.exceptions import HTTPException
+
+from livingpaper.application.analysis_options import read_analysis_options
+from livingpaper.application.book_analyzer import BookAnalyzer
+from livingpaper.application.book_indexer import BookIndexer
+from livingpaper.application.book_service import BookService
+from livingpaper.application.character_chat import CharacterChat
+from livingpaper.application.chat_models import EmbeddingModel
+from livingpaper.application.chat_options import read_rag_options
+from livingpaper.application.connection_tester import LlmConnectionTester
+from livingpaper.application.library import Library
+from livingpaper.application.model_choices import SettingsModelChoices
+from livingpaper.application.passage_retriever import PassageRetriever
+from livingpaper.application.prompts import PromptFileError
+from livingpaper.application.settings_service import SettingsService
+from livingpaper.application.tracing import NoTracing, Tracing
+from livingpaper.domain.providers import LlmProvider
+from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
+from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
+from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, LangChainEmbeddingModelFactory
+from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
+from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
+from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
+from livingpaper.persistence.book_address_migration import migrate_book_addresses
+from livingpaper.persistence.file_book_text_store import FileBookTextStore
+from livingpaper.persistence.json_book_archive import JsonBookArchive
+from livingpaper.persistence.json_book_repository import JsonBookRepository
+from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
+from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
+from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
+from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
+from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
+from livingpaper.web.analysis_worker import AnalysisWorker
+from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
+from livingpaper.web.canonical import CanonicalAddressMiddleware
+from livingpaper.web.config import Settings, environment_variables, load_settings
+from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_csrf
+from livingpaper.web.localization.catalog import TranslationCatalog
+from livingpaper.web.localization.languages import OfferedLanguages
+from livingpaper.web.localization.middleware import LanguageMiddleware
+from livingpaper.web.pages import (
+    add,
+    book,
+    character,
+    chat,
+    design,
+    errors,
+    examples,
+    import_page,
+    language,
+    library,
+    provider,
+)
+from livingpaper.web.pages import settings as settings_page
+from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
+from livingpaper.web.upload_limit import UploadLimitMiddleware
+from livingpaper.web.version import app_version
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    # A value of ANALYSIS_PAGES_PER_PART or ANALYSIS_PARALLEL_CALLS that cannot be used stops the application here, with its name.
+    variables = environment_variables()
+    analysis_options = read_analysis_options(variables)
+    # The same for RAG_QUERY_MODE and RAG_PASSAGES, the search of passages in the chat.
+    rag_options = read_rag_options(variables)
+    # And for the LANGFUSE_* variables: the traces are sent only when both keys are set (docs/langfuse.md).
+    langfuse = read_langfuse_options(variables)
+    tracing: Tracing = LangfuseTracing(langfuse) if langfuse is not None else NoTracing()
+    if langfuse is not None:
+        # The address only: never a key. Sending the prompts and replies (the text of the books and the chats) is a warning.
+        if langfuse.capture_content:
+            logger.warning("Langfuse tracing is on (%s), with the prompts and replies.", langfuse.base_url)
+        else:
+            logger.info("Langfuse tracing is on (%s), without the prompts and replies.", langfuse.base_url)
+
+    # An unknown language in LANGUAGES or an invalid translation file stops the application here, with its name.
+    offered = OfferedLanguages.parse(settings.languages)
+    catalog = TranslationCatalog.load(settings.translations_directory)
+    assets = AssetVersions(settings.static_directory)
+
+    # No generated API documentation: the application is a web site, not a public API.
+    app = FastAPI(
+        title="LivingPaper",
+        version=app_version(),
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        dependencies=[Depends(verify_csrf)],
+        # In development an unexpected error shows its details (the page of the framework); elsewhere, the error page.
+        debug=settings.environment == "development",
+        lifespan=_run_analyses,
+    )
+    app.state.settings = settings
+    app.state.tracing = tracing
+    app.state.offered_languages = offered
+    app.state.assets = assets
+    app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
+    app.state.prompts = FilePromptProvider(settings.data_directory)
+
+    try:
+        ensure_prompt_file(settings.data_directory, settings.default_prompts_file)
+    except PromptFileError as error:
+        # The application starts anyway so the pages can be reached; the same error is raised, with the same message, each time a
+        # prompt is used. The file is never overwritten. The message holds no prompt text.
+        logger.error("The prompts file cannot be used: %s", error)
+
+    books_directory = settings.data_directory / "books"
+    example_catalog = JsonExampleCatalog(settings.examples_directory)
+    _load_examples(example_catalog)
+    # 0.3.0: a book of the library that still has an address of 32 characters gets the slug of its title.
+    for old, new in migrate_book_addresses(
+        books_directory, settings.data_directory / "uploads", [str(example.id) for example in example_catalog.list().books]
+    ):
+        logger.info("The address of a book changed from %s to %s.", old, new)
+    books = JsonBookRepository(books_directory)
+    # The books are analyzed in the background, one at a time; the worker starts with the application (_run_analyses).
+    queue = AnalysisWorker()
+    app.state.analysis_worker = queue
+    # The passages of the books and their vectors (data/rag.db, made at the first save only).
+    passages = SqlitePassageIndex(settings.data_directory / PASSAGES_FILE_NAME)
+    app.state.passages = passages
+    app.state.library = Library(books, example_catalog, queue, passages=passages)
+    texts = FileBookTextStore(settings.data_directory / "uploads")
+    steps = SqliteAnalysisSteps(settings.data_directory)
+    indexer = BookIndexer(passages, _ChosenEmbeddingModel(app), _EmbeddingModels(app))
+    app.state.book_service = BookService(
+        books,
+        texts,
+        FileBookTextExtractor(),
+        example_catalog,
+        queue,
+        steps,
+        passages=passages,
+        indexer=indexer,
+        archive=JsonBookArchive(),
+    )
+    # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
+    repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
+    chat_models = LangChainChatModelFactory()
+    embedding_models = LangChainEmbeddingModelFactory()
+    tester = LlmConnectionTester(chat_models, embedding_models, app.state.prompts, tracing=tracing)
+    app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
+    app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
+
+    def analyzer(checkpointer: BaseCheckpointSaver[Any]) -> BookAnalyzer:
+        return BookAnalyzer(
+            books,
+            texts,
+            app.state.llm_settings,
+            app.state.chat_models,
+            app.state.prompts,
+            checkpointer,
+            analysis_options,
+            passages=passages,
+            indexer=indexer,
+            tracing=tracing,
+        )
+
+    # Replaced in the tests by fake models, which never call a real provider.
+    app.state.chat_models = chat_models
+    app.state.embedding_models = embedding_models
+    app.state.make_analyzer = analyzer
+
+    def character_chat() -> CharacterChat:
+        # Made for each message with the settings, models and prompts of the moment (the tests replace them).
+        settings_now = app.state.llm_settings
+        retriever = PassageRetriever(
+            passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
+        )
+        return CharacterChat(settings_now, app.state.chat_models, app.state.prompts, retriever, rag_options, tracing)
+
+    app.state.make_character_chat = character_chat
+
+    for page in (library, add, import_page, examples, book, character, chat, language, design, settings_page, provider):
+        app.include_router(page.router)
+
+    app.add_exception_handler(HTTPException, errors.http_error)
+    app.add_exception_handler(RequestValidationError, errors.invalid_request)
+    app.add_exception_handler(ExpiredFormError, errors.expired_form)
+    if settings.environment != "development":
+        app.add_exception_handler(Exception, errors.unexpected_error)
+
+    # The last one added runs first: canonical address, then the files of static/, then the token and the language of the request.
+    app.add_middleware(LanguageMiddleware, offered=offered, catalog=catalog)
+    app.add_middleware(CsrfCookieMiddleware)
+    app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES, "/import": import_page.MAX_REQUEST_BYTES})
+    app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
+    app.add_middleware(CanonicalAddressMiddleware)
+    return app
+
+
+@contextlib.asynccontextmanager
+async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
+    """Opens what the analyses keep between their steps (data/analysis.db), finds again what a restart cut, then serves the queue
+    until the application stops. A book being analyzed then stays "running", and is interrupted at the next start."""
+    settings: Settings = app.state.settings
+    async with open_checkpointer(settings.data_directory) as checkpointer:
+        analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
+        worker: AnalysisWorker = app.state.analysis_worker
+        service: BookService = app.state.book_service
+        serving = asyncio.create_task(
+            worker.run(
+                analyzer.analyze,
+                service.recover,
+                service.index,
+                check=service.check_vectors,
+                index_example=service.index_example,
+            )
+        )
+        try:
+            yield
+        finally:
+            serving.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await serving
+            if isinstance(app.state.tracing, LangfuseTracing):
+                # The traces still waiting are sent before the application stops.
+                app.state.tracing.shutdown()
+
+
+class _ChosenEmbeddingModel:
+    """The model chosen for vectorization, read from the settings of the application when asked (the tests replace them)."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def embedding_provider(self) -> LlmProvider | None:
+        provider: LlmProvider | None = self.app.state.llm_settings.embedding_provider()
+        return provider
+
+
+class _EmbeddingModels:
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> EmbeddingModel:
+        model: EmbeddingModel = self.app.state.embedding_models.create(provider, retry_passing_failures)
+        return model
+
+
+def _load_examples(catalog: JsonExampleCatalog) -> None:
+    """The examples are read at start, like the prompts: one that is not valid is ignored with a warning, the others stay. Only
+    the name of the file and the reason are logged, never its content."""
+    listing = catalog.list()
+    for ignored in listing.unreadable:
+        logger.warning("The example %s is ignored: %s.", ignored.storage_name, ignored.reason)
+    logger.info("%d examples are offered.", len(listing.books))

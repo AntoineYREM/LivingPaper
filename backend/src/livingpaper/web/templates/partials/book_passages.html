@@ -1,0 +1,20 @@
+{#- Where the passages of a book are, why they are not indexed, and the button that asks for it. Part of the page of the book, and
+    served alone (?handler=Passages) for the page to refresh it while they are indexed (wwwroot/js/book.js). Takes "passages". #}
+<div data-state="{{ 'active' if passages.active else 'stopped' }}">
+    <p>{{ passages.text }}</p>
+    {% if passages.active %}
+    <progress class="progress"{% if passages.done is not none %} value="{{ passages.done }}"{% endif %}{% if passages.total is not none %} max="{{ passages.total }}"{% endif %} aria-label="{{ t('book.passages.checkingLabel' if passages.total is none else 'book.passages.label', title=passages.book.title) }}">{{ passages.progress }}</progress>
+    <p class="field__hint">{{ t("book.progress.leave") }}</p>
+    {% endif %}
+    {% if passages.problem is not none %}
+    <p class="entry__problem">{{ passages.problem }}</p>
+    {% endif %}
+    {% if passages.action is not none %}
+    <form class="form" method="post" action="/books/{{ passages.book.id }}?handler=Reindex">
+        <div class="form__actions">
+            <button type="submit" class="button">{{ passages.action }}</button>
+        </div>
+        {{ csrf_input() }}
+    </form>
+    {% endif %}
+</div>

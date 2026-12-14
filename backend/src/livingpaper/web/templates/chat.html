@@ -1,0 +1,75 @@
+{#- The chat with a character. It needs JavaScript (see pages/chat.py). The script receives the words it shows as JSON
+    (chat-texts). (Books/Chat.cshtml in .NET.) #}
+{% extends "layout.html" %}
+{% block title %}{{ t("chat.title", name=character.name) }}{% endblock %}
+{% block content %}
+{% set sheet = "/books/" ~ book.id ~ "/characters/" ~ character.position %}
+{% set back = t("nav.backToSheet", name=character.name) %}
+{% if not chat_available %}
+<p class="crumb"><a href="{{ sheet }}">{{ back }}</a></p>
+<h1>{{ t("chat.title", name=character.name) }}</h1>
+{% include "partials/spoilers.html" %}
+{% include "partials/chat_off.html" %}
+{% else %}
+{#- One line of head, so the conversation gets the screen (PAPER-43). #}
+<header class="chat-head">
+    <a class="chat-head__back" href="{{ sheet }}" aria-label="{{ back }}">{{ t("chat.back") }}</a>
+    <div class="chat-head__who">
+        <h1 class="chat-head__name" id="chat-name">{{ character.name }}</h1>
+        <p class="chat-head__book">{{ book.title }}</p>
+    </div>
+</header>
+
+<noscript>
+    <div class="alert alert--warning" role="status">
+        <strong class="alert__title">{{ t("chat.noscript.title") }}</strong>
+        <p>{{ t("chat.noscript.body") }}</p>
+    </div>
+</noscript>
+
+<div class="chat js-only" id="chat" data-endpoint="{{ sheet }}/chat?handler=Message" data-max-length="{{ max_length }}">
+    {#- Asked by the script when the way back is taken with something said (PAPER-101): in the page, not a browser dialog. #}
+    <div class="chat-leave" id="chat-leave" role="alertdialog" aria-labelledby="chat-leave-title" aria-describedby="chat-leave-text" hidden>
+        <p><strong id="chat-leave-title">{{ t("chat.leave.title") }}</strong> <span id="chat-leave-text">{{ t("chat.leave.body") }}</span></p>
+        <div class="chat-leave__actions">
+            <button type="button" class="button button--small button--quiet" id="chat-stay">{{ t("chat.leave.stay") }}</button>
+            <a class="button button--small button--danger" id="chat-go" href="{{ sheet }}">{{ t("chat.leave.go") }}</a>
+        </div>
+    </div>
+    <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
+        {#- What an empty conversation says. The script hides it at the first message; an opening is sent as soon as it is chosen. #}
+        <div class="chat__intro" id="chat-intro">
+            {% include "partials/spoilers.html" %}
+            <p class="chat__description">{{ character.short_description }}</p>
+            <div class="chat__starters">
+                <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.who") }}</button>
+                <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.want") }}</button>
+                <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.love") }}</button>
+            </div>
+            <p class="field__hint">{{ t("chat.unsaved") }}</p>
+        </div>
+        <ol class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="{{ t('chat.log', name=character.name) }}"></ol>
+        <div class="alert alert--error" role="alert" id="chat-error" hidden>
+            <strong class="alert__title">{{ t("chat.error.title") }}</strong>
+            <p id="chat-error-text"></p>
+        </div>
+    </div>
+    <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
+    <p class="field__hint chat__hint" id="chat-hint">{{ t("chat.hint") }}</p>
+    <form class="chat__composer" id="chat-form">
+        <div class="field">
+            <label class="field__label" for="chat-message">{{ t("chat.message") }}</label>
+            <textarea class="textarea" id="chat-message" name="message" rows="1" maxlength="{{ max_length }}" autocomplete="off" aria-describedby="chat-hint"></textarea>
+        </div>
+        <button type="submit" class="button" id="chat-send">{{ t("chat.send") }}</button>
+    </form>
+    {{ csrf_input() }}
+</div>
+<script type="application/json" id="chat-texts">{{ script_texts | safe }}</script>
+{% endif %}
+{% endblock %}
+{#- The foot of the page would only push the field of the message out of the screen. #}
+{% block folio %}{% endblock %}
+{% block scripts %}
+    <script src="{{ asset('js/chat.js') }}" defer></script>
+{% endblock %}

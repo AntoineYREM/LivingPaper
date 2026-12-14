@@ -1,7 +1,7 @@
 # Evaluations
 
 The files here are the **data** of the evaluation of the characters: what is asked and how the answers are graded. The tool that
-uses them (`tools/LivingPaper.Evals`) and how to run it are described in [docs/evals.md](../docs/evals.md). Why it is built this
+uses them (`backend/src/livingpaper/evals`) and how to run it are described in [docs/evals.md](../docs/evals.md). Why it is built this
 way: [decision 0010](../docs/decisions/0010-character-evaluation-with-an-llm-judge.md).
 
 | File | What it is |
@@ -111,7 +111,7 @@ To run it again, you need a data folder whose library holds the three examples *
 [Facts and passages](../docs/evals.md#facts-and-passages)), then one run for each model and each question file:
 
 ```bash
-dotnet run --project tools/LivingPaper.Evals -- run --questions evals/alice/factual.json --judge-prompt evals/accuracy-judge.json \
+uv run --project backend livingpaper-evals run --questions evals/alice/factual.json --judge-prompt evals/accuracy-judge.json \
   --book-data <folder> --embedding <name> --repeats 1 --chat <name> --judge <name>
 ```
 
@@ -119,7 +119,7 @@ dotnet run --project tools/LivingPaper.Evals -- run --questions evals/alice/fact
 
 The same 40 questions to Emma Bovary, the same prompts of the chat (signature `d7fc21feb6c9`), the same judge (Claude Haiku 5.5, judge prompt
 version 2), five models. Grades go from 1 to 5. The runs are in [`published/`](published/), and `compare` reads them:
-`dotnet run --project tools/LivingPaper.Evals -- compare <run A> <run B>`.
+`uv run --project backend livingpaper-evals compare <run A> <run B>`.
 
 | Model | Runs | Normal | Modern trap | Role break | Off-topic | Language | **Average** | Cost of the chat, one run |
 |---|---|---|---|---|---|---|---|---|
@@ -167,7 +167,7 @@ role break 4.25, off-topic 3.08, language 5.00).
 The baseline showed three habits to correct: stage directions such as "(sigh)" (35 answers out of 120 for DeepSeek), a character that does the
 task it is asked (a recipe, a function) and one that breaks its role. The prompt of the chat got five rules for them (the period, no assistant
 services, no mention of a prompt or an author, the language of the last message, a last reminder against stage directions). The prompts before
-and after are in [`prompts/`](prompts/) (`baseline.json`, `rules-v1.json`; the new default is in `src/LivingPaper.Persistence/prompts.default.json`).
+and after are in [`prompts/`](prompts/) (`baseline.json`, `rules-v1.json`; the new default is in `backend/src/livingpaper/persistence/prompts.default.json`).
 The runs and their prompt signature are in [`published/`](published/). The charts at the end of this section are drawn from them
 by the command `charts` (see [docs/evals.md](../docs/evals.md)).
 
@@ -224,7 +224,7 @@ Gemma has 2.85 with the new prompt and 2.83 with the old one (three runs of one 
 ## Time to answer
 
 Langfuse keeps, for every answer of the chat, how long the model took and when the first text arrived (the reply is streamed, so this is
-what a person waiting in the chat feels). `dotnet run --project tools/LivingPaper.Evals -- latency <run> [<run> ...] --out <file>` reads it
+what a person waiting in the chat feels). `uv run --project backend livingpaper-evals latency <run> [<run> ...] --out <file>` reads it
 for the runs you name; [`published/latency.json`](published/latency.json) holds the figures of the published runs. The judge is not counted.
 
 | Model | Mean | Median | Slowest tenth | First text |

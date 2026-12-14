@@ -12,6 +12,9 @@ LivingPaper is an open-source web app. You add a book (EPUB or PDF), an AI reads
 personality profile, then you chat with a character as if texting them. It is **self-hosted** and for one person: you bring your
 own API key for any OpenAI-compatible provider (OpenAI, another vendor, or a model running on your computer).
 
+It is written in Python: FastAPI and Jinja2 for the pages, LangChain for the calls to the models, LangGraph for the analysis of a
+book (a graph of steps that resumes where it stopped) and for the chat, SQLite with sqlite-vec for the passages of a book.
+
 ## Try the examples
 
 The **Examples** page holds three public-domain books that are already analyzed, in English: *Alice's Adventures in Wonderland*,
@@ -136,7 +139,9 @@ Then open <http://localhost:8080>:
 2. On the home page, **Add a book**. The analysis starts by itself; the list shows where it is.
 3. Open the book, pick a character and press **Chat**.
 
-Your data is kept in the Docker volume `livingpaper-data` and survives `docker compose down` (not `down -v`). To use the
+Your data is kept in the Docker volume `livingpaper-data` and survives `docker compose down` (not `down -v`). **Coming from 0.8.0
+or earlier?** Your books are kept, but enter the keys of your providers again on the settings page: the Python version cannot
+read the keys the .NET one encrypted (see [CHANGELOG.md](CHANGELOG.md)). To use the
 published image instead of building it, run from source, change a setting or reach a model on your computer (Ollama, LM Studio), see [docs/how-to-run.md](docs/how-to-run.md).
 
 ### Use a model running on your computer
@@ -181,6 +186,7 @@ With passages, the chat model needs a context of **at least 8,192 tokens**. Some
 | [docs/reference.md](docs/reference.md) | Each part in detail: prompts, models and keys, books, analysis, chat, examples, export and import |
 | [docs/how-to-test.md](docs/how-to-test.md) | Run and write tests, reproduce the CI |
 | [docs/architecture.md](docs/architecture.md) | The layers, the ports, the main flows |
+| [docs/python-backend.md](docs/python-backend.md) | How the Python version works, compared with the .NET one (up to 0.8.0) |
 | [docs/decisions](docs/decisions/README.md) | Why the project is the way it is (ADRs) |
 | [ROADMAP.md](ROADMAP.md) | What exists, what may come |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute (fork and pull request, CLA, AI-assisted contributions) |

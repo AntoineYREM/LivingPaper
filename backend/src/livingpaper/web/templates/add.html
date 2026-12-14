@@ -1,0 +1,48 @@
+{#- Sending a book (Add.cshtml in .NET). #}
+{% extends "layout.html" %}
+{% block title %}{{ t("books.add.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/">{{ t("nav.backToLibrary") }}</a></p>
+<h1>{{ t("books.add.title") }}</h1>
+<p class="lead">{{ t("books.add.lead" if vectorization_model is none else "books.add.leadPassages", max=max_megabytes) }}</p>
+
+{% if analysis_off %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("home.analysisOff.title") }}</strong>
+    <p>{{ t("home.analysisOff.body") }}</p>
+    <p><a href="/settings">{{ t("home.analysisOff.link") }}</a></p>
+</div>
+{% endif %}
+
+<form class="form" method="post" enctype="multipart/form-data">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="book-file">{{ t("books.add.file") }}</label>
+        <input class="input" id="book-file" name="file" type="file" accept=".epub,.pdf,application/epub+zip,application/pdf"{% if file_error is not none %} aria-invalid="true" aria-describedby="book-file-hint book-file-error"{% else %} aria-describedby="book-file-hint"{% endif %} />
+        <p class="field__hint" id="book-file-hint">{{ t("books.add.fileHint") }}</p>
+        {% if file_error is not none %}
+        <p class="field__error" id="book-file-error">{{ file_error }}</p>
+        {% endif %}
+    </div>
+    <div class="field">
+        <label class="field__label" for="book-title">{{ t("books.add.titleLabel") }}</label>
+        <input class="input" id="book-title" name="title" type="text"{% if typed_title is not none %} value="{{ typed_title }}"{% endif %} autocomplete="off" aria-describedby="book-title-hint" />
+        <p class="field__hint" id="book-title-hint">{{ t("books.add.titleHint") }}</p>
+    </div>
+    <div class="field">
+        <label class="choice" for="book-replace"><input id="book-replace" type="checkbox" name="replace" value="true"{% if replace %} checked="checked"{% endif %} aria-describedby="book-replace-hint" /> {{ t("books.add.replace") }}</label>
+        <p class="field__hint" id="book-replace-hint">{{ t("books.add.replaceHint") }}</p>
+    </div>
+    {#- What sending a book does, said before it is sent (PAPER-102). When analysis is off, the warning above says it. #}
+    {% if analysis_model is not none %}
+    <div class="alert" role="note">
+        <strong class="alert__title">{{ t("books.add.before.title") }}</strong>
+        <p>{{ analysis_around[0] }}<em>{{ analysis_model }}</em>{{ analysis_around[-1] }}</p>
+    </div>
+    {% endif %}
+    <div class="form__actions">
+        <button type="submit" class="button" aria-describedby="book-wait">{{ t("books.add.submit") }}</button>
+    </div>
+    <p class="field__hint" id="book-wait">{{ t("books.add.wait") }}</p>
+</form>
+{% endblock %}

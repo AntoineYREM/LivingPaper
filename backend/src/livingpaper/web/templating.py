@@ -1,0 +1,65 @@
+"""The Jinja2 templates of the pages.
+
+Every template gets, without the page having to pass them:
+- t: the texts in the language of the request, {{ t("key") }} and {{ t.plural("key", count) }};
+- csrf_input(): the hidden field of a form (see csrf.py);
+- asset(path): the address of a file of static/ with its version;
+- app_version: the version shown in the footer;
+- path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
+Autoescaping is on: a value is always written as text, never as HTML.
+A variable the page forgot is an error, not an empty text."""
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import Request
+from fastapi.templating import Jinja2Templates
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from starlette.responses import Response
+
+from livingpaper.web.assets import AssetVersions
+from livingpaper.web.csrf import csrf_input
+from livingpaper.web.localization.middleware import localizer_of
+from livingpaper.web.version import app_version
+
+TEMPLATES_DIRECTORY = Path(__file__).parent / "templates"
+
+
+class Templates:
+    def __init__(self, directory: Path, assets: AssetVersions) -> None:
+        self.env = Environment(
+            loader=FileSystemLoader(directory),
+            autoescape=select_autoescape(["html"], default_for_string=True),
+            undefined=StrictUndefined,
+            trim_blocks=True,
+            lstrip_blocks=True,
+        )
+        self.env.globals["asset"] = assets.url
+        self.env.globals["app_version"] = app_version()
+        self._jinja = Jinja2Templates(env=self.env, context_processors=[self.context_for])
+
+    @staticmethod
+    def context_for(request: Request) -> dict[str, Any]:
+        localizer = localizer_of(request)
+        path = request.url.path
+        query = request.url.query
+        return {
+            "t": localizer,
+            "language": localizer.language,
+            "csrf_input": lambda: csrf_input(request),
+            "path": path,
+            # After a form was posted the address carries a handler (?handler=Add) that a plain visit cannot use: the page only.
+            "return_url": f"{path}?{query}" if request.method == "GET" and query else path,
+            "offered": request.app.state.offered_languages,
+        }
+
+    def response(self, request: Request, name: str, context: dict[str, Any] | None = None, status_code: int = 200) -> Response:
+        return self._jinja.TemplateResponse(request, name, context or {}, status_code=status_code)
+
+    def render_string(self, request: Request, source: str, **context: Any) -> str:
+        return self.env.from_string(source).render({**self.context_for(request), **context})
+
+
+def templates_of(request: Request) -> Templates:
+    templates: Templates = request.app.state.templates
+    return templates

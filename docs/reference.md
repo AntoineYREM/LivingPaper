@@ -26,7 +26,7 @@ default, the `data/` volume in Docker; set `DATA_DIRECTORY` to move it). Nothing
   again.
 
 The default prompts and the exact variables of each one are in
-[`src/LivingPaper.Persistence/prompts.default.json`](../src/LivingPaper.Persistence/prompts.default.json).
+[`backend/src/livingpaper/persistence/prompts.default.json`](../backend/src/livingpaper/persistence/prompts.default.json).
 
 Prompts are written in English: everything the analysis writes (book summary, character descriptions and profiles) is
 in English whatever the language of the book, and the chat prompt tells the AI to answer in the language you write in.

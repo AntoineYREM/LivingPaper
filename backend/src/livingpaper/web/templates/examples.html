@@ -1,0 +1,47 @@
+{#- The examples: books already analyzed, read only. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("examples.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("examples.title") }}</h1>
+<p class="lead">{{ t("examples.lead") }}</p>
+
+{% if error is not none %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
+{% if not rows %}
+<div class="empty">
+    <p class="empty__title">{{ t("examples.empty.title") }}</p>
+    <p>{{ t("examples.empty.body") }}</p>
+</div>
+{% endif %}
+
+{% if rows %}
+<ul class="contents">
+    {% for row in rows %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/books/{{ row.book.id }}">{{ row.book.title }}</a>
+            <span class="contents__leader" aria-hidden="true"></span>
+            <span class="contents__status status">{{ t("book.example.tag") }}</span>
+        </div>
+        {% if row.book.summary %}
+        <p class="contents__meta" lang="en">{{ row.book.summary }}</p>
+        {% endif %}
+        <p class="contents__meta">{{ row.meta }}</p>
+        <div class="contents__actions">
+            <a class="button button--small button--quiet" href="/books/{{ row.book.id }}">{{ t("library.open") }}</a>
+            <form class="form" method="post" action="/examples?handler=Add">
+                <input type="hidden" name="id" value="{{ row.book.id }}" />
+                <button type="submit" class="button button--small" aria-label="{{ t('examples.add.label', title=row.book.title) }}">{{ t("examples.add") }}</button>
+                {{ csrf_input() }}
+            </form>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
