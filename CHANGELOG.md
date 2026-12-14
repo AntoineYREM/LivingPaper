@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The scripts `js-flag.js`, `book.js` and `books.js` have the version of their content in their address, like the others:
+  a browser that kept an old copy asks for the new one after an update. A test refuses any script or style sheet written
+  without it (PAPER-140).
+
 ## [0.9.0] - 2026-12-14
 
 ### Changed

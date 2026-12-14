@@ -1,5 +1,6 @@
 """The style sheets, scripts, fonts and images (web/static), each with its version in its address (PAPER-115)."""
 
+import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -61,3 +62,18 @@ def test_the_application_uses_the_versions_of_its_static_files(make_app: AppFact
     app = make_app()
 
     assert app.state.assets.url("css/tokens.css").startswith("/css/tokens.css?v=")
+
+
+def test_every_script_and_style_sheet_of_the_templates_has_its_version_in_its_address() -> None:
+    # A script written by hand (src="/js/x.js") has no ?v=, so a browser keeps an old copy after an update (PAPER-140).
+    templates = Path(__file__).parents[2] / "src" / "livingpaper" / "web" / "templates"
+    by_hand = re.compile(r"""(?:src|href)\s*=\s*["']/(?:js|css)/""")
+
+    written_by_hand = [
+        f"{page.relative_to(templates)}:{number}"
+        for page in sorted(templates.rglob("*.html"))
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), start=1)
+        if by_hand.search(line)
+    ]
+
+    assert written_by_hand == [], "use {{ asset('js/x.js') }} for: " + ", ".join(written_by_hand)
