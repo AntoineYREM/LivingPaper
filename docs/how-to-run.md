@@ -92,6 +92,7 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATA_DIRECTORY` | `./data` (`/data` in Docker) | Where books, settings, keys and prompts are kept |
+| `DATABASE_URL` | empty: `livingpaper.db` in the data directory | The database of the accounts, conversations and costs. Empty in personal mode: a SQLite file made by itself. The online site gives its SQL Server, see below. Never written in the log with its password |
 | `LANGUAGES` | `en` | Languages of the interface, separated by commas (`en,fr`). English is always offered; the language switch is only shown when there are two or more |
 | `EXAMPLES_DIRECTORY` | `examples` next to the application | Where the example books are read from |
 | `ANALYSIS_PAGES_PER_PART` | `40` | Pages per part when a book is analyzed; lower it for a model with a small context window |
@@ -104,6 +105,19 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 | `LANGFUSE_CAPTURE_CONTENT` | `false` | `true` also records the prompts and replies, which hold the text of your books and chats (see [reference](reference.md#traces-of-the-model-calls-langfuse)) |
 
 A value that is not valid stops the application at start with a message that names the variable.
+
+### The database on SQL Server (the online site)
+
+In personal mode there is nothing to do: the database is the file `livingpaper.db` of the data directory. For the online site, on
+an existing SQL Server:
+
+1. Create an **empty database** and a login that owns it, for example in SQL Server Management Studio:
+   `CREATE DATABASE livingpaper;` then a SQL login with the `db_owner` role on that database.
+2. Give its address to the application, with the `pymssql` driver (nothing else to install, also in Docker):
+   `DATABASE_URL=mssql+pymssql://livingpaper:<password>@<server>:1433/livingpaper`. A password with `@`, `:` or `/` must be written
+   with `%40`, `%3A` and `%2F`.
+3. Start the application: it makes its tables (and changes them after each update) before it serves a page. If the server cannot
+   be reached within 15 seconds, the start fails with the reason in the log.
 
 For local development you can copy `.env.example` to `.env` (never committed). With `ENVIRONMENT=development` the
 application reads it (in the current folder or a parent one); a variable already set in your terminal wins over the file. Outside

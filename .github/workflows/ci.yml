@@ -79,3 +79,53 @@ jobs:
           curl -sf -o /dev/null http://127.0.0.1:8080/settings
           docker logs app
 
+  # The database tests (tests/persistence/test_database.py) again, on a real SQL Server: the database of the online site. The
+  # other jobs test SQLite, the database of the personal mode.
+  database-on-sql-server:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      sqlserver:
+        # The free Developer edition, for tests only (its license: https://go.microsoft.com/fwlink/?linkid=857698).
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          # A password for this short-lived container only, never used elsewhere.
+          MSSQL_SA_PASSWORD: Ci-Only-Passw0rd
+        ports:
+          - 1433:1433
+    env:
+      TEST_DATABASE_URL: mssql+pymssql://sa:Ci-Only-Passw0rd@127.0.0.1:1433/livingpaper
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --locked
+
+      # SQL Server takes a few seconds to start; then an empty database is made, as the owner of the site makes one.
+      - name: Create the database
+        run: |
+          uv run python - <<'PY'
+          import time
+          import pymssql
+          for attempt in range(60):
+              try:
+                  connection = pymssql.connect(server="127.0.0.1", user="sa", password="Ci-Only-Passw0rd", autocommit=True)
+                  break
+              except pymssql.OperationalError:
+                  time.sleep(2)
+          else:
+              raise SystemExit("SQL Server did not start.")
+          connection.cursor().execute("CREATE DATABASE livingpaper")
+          connection.close()
+          PY
+
+      - name: Test the database
+        run: uv run pytest tests/persistence/test_database.py

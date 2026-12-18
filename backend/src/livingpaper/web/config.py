@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     # Everything the application stores (prompts, books, settings) lives in this one directory: a Docker volume in production.
     data_directory: Path = Path("data")
+    # The database of the accounts, conversations and costs. Empty: a SQLite file of the data directory (livingpaper.db), made by
+    # itself. The online site gives its SQL Server: mssql+pymssql://user:password@host:1433/livingpaper.
+    database_url: str | None = None
     # The languages of the interface besides English ("en,fr" brings French and the language switch back).
     languages: str = ""
     # development reads .env and shows the details of errors.

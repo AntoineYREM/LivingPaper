@@ -37,6 +37,7 @@ from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_la
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
+from livingpaper.persistence.database import database_url, describe, migrate, open_engine
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_archive import JsonBookArchive
 from livingpaper.persistence.json_book_repository import JsonBookRepository
@@ -85,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # And for the LANGFUSE_* variables: the traces are sent only when both keys are set (docs/langfuse.md).
     langfuse = read_langfuse_options(variables)
     tracing: Tracing = LangfuseTracing(langfuse) if langfuse is not None else NoTracing()
+    # A DATABASE_URL that is not an address stops the application here; the database is reached at start (_run_analyses).
+    database = database_url(settings.database_url, settings.data_directory)
     if langfuse is not None:
         # The address only: never a key. Sending the prompts and replies (the text of the books and the chats) is a warning.
         if langfuse.capture_content:
@@ -111,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.tracing = tracing
+    app.state.database = open_engine(database)
+    logger.info("The database is %s.", describe(database))
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
@@ -212,9 +217,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 @contextlib.asynccontextmanager
 async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
-    """Opens what the analyses keep between their steps (data/analysis.db), finds again what a restart cut, then serves the queue
-    until the application stops. A book being analyzed then stays "running", and is interrupted at the next start."""
+    """Brings the database to the last migration, opens what the analyses keep between their steps (data/analysis.db), finds
+    again what a restart cut, then serves the queue until the application stops. A book being analyzed then stays "running", and
+    is interrupted at the next start. A database that cannot be reached or migrated stops the start."""
     settings: Settings = app.state.settings
+    await asyncio.to_thread(migrate, app.state.database)
     async with open_checkpointer(settings.data_directory) as checkpointer:
         analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
         worker: AnalysisWorker = app.state.analysis_worker
@@ -236,6 +243,7 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
                 await serving
             # The connections to the providers, shared by the models of this loop.
             await close_http_clients()
+            app.state.database.dispose()
             if isinstance(app.state.tracing, LangfuseTracing):
                 # The traces still waiting are sent before the application stops.
                 app.state.tracing.shutdown()

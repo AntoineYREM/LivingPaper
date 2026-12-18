@@ -7,6 +7,9 @@ readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.12"
 dependencies = [
+    # The migrations of the database (accounts, conversations, costs: docs/architecture.md), run at each start so that the
+    # tables are always those of the version that runs. MIT.
+    "alembic>=1.20.1",
     # Encrypts the API keys before they are written to data/settings.json (Fernet), in place of ASP.NET Data Protection.
     "cryptography>=51.0.1",
     # Reads the XML of an EPUB (container.xml, content.opf) with document types refused: no entity is expanded or fetched.
@@ -32,10 +35,17 @@ dependencies = [
     "pdfminer-six>=20260107",
     # The configuration read from environment variables (and from .env in development).
     "pydantic-settings>=2.16.4",
+    # The driver of SQL Server, for the online site (DATABASE_URL=mssql+pymssql://...). Chosen over pyodbc and mssql-python because
+    # it needs nothing installed beside it (FreeTDS is inside its wheels, for amd64, arm64 and Windows) and is free software
+    # (LGPL-2.1): both others need Microsoft's ODBC driver, whose license is proprietary. Unused in personal mode.
+    "pymssql>=2.4.8",
     # .env in development, for the variables pydantic-settings does not read (LANGFUSE_*, RAG_*...); it already came with it.
     "python-dotenv>=1.2.4",
     # Reading the forms of the pages (FastAPI needs it for form fields and uploads).
     "python-multipart>=0.0.34",
+    # The database of the new data (accounts, conversations, costs), behind ports of application: a SQLite file in the data
+    # directory by default, created by itself, or SQL Server for the online site. Typed (2.x). MIT.
+    "sqlalchemy>=2.1.10",
     # The vector extension of SQLite (vec_distance_cosine): the passages of books and their vectors in data/rag.db, the same
     # extension as the .NET version.
     "sqlite-vec>=0.1.9",
