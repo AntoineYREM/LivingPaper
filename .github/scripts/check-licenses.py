@@ -20,6 +20,8 @@ ALLOWED = {
     "MIT", "MIT-CMU", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense", "CC0-1.0", "Zlib",
     "PSF-2.0", "Python-2.0", "MPL-2.0", "Unicode-3.0", "BlueOak-1.0.0", "MIT-0",
     "CNRI-Python",  # Part of the history of the license of Python, in regex: permissive.
+    # Weak copyleft: a library used as it is may be combined with the AGPL-3.0 (pymssql and the FreeTDS inside its wheels).
+    "LGPL-2.1-only", "LGPL-2.1-or-later",
 }
 # What the classifiers say, as SPDX identifiers.
 CLASSIFIERS = {
@@ -36,6 +38,7 @@ CLASSIFIERS = {
 CHECKED_BY_HAND: dict[tuple[str, str], str] = {
     ("sqlite-vec", "0.1.9"): "MIT OR Apache-2.0",  # License field: "MIT License, Apache License, Version 2.0" (dual license).
     ("tiktoken", "0.14.0"): "MIT",  # License field: the full text of the MIT license.
+    ("pymssql", "2.4.8"): "LGPL-2.1-only",  # License field: the full text of the LGPL 2.1.
 }
 
 

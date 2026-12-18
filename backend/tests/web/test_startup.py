@@ -3,7 +3,9 @@
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from livingpaper.persistence.database import DEFAULT_FILE_NAME, current_revision, head_revision
 from livingpaper.persistence.prompt_file import PROMPTS_FILE_NAME, FilePromptProvider
 from livingpaper.web.app import create_app
 from livingpaper.web.config import Settings
@@ -58,3 +60,30 @@ def test_langfuse_turned_off_says_nothing(
         create_app(Settings(data_directory=tmp_path))
 
     assert "Langfuse" not in caplog.text
+
+
+def test_the_start_creates_the_database_and_brings_it_to_the_last_migration(tmp_path: Path) -> None:
+    app = create_app(Settings(data_directory=tmp_path / "data"))
+
+    with TestClient(app):
+        assert current_revision(app.state.database) == head_revision()
+
+    assert (tmp_path / "data" / DEFAULT_FILE_NAME).is_file()
+
+
+def test_the_database_comes_from_database_url(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    other = tmp_path / "elsewhere" / "other.db"
+
+    with caplog.at_level("INFO", logger="livingpaper"):
+        app = create_app(Settings(data_directory=tmp_path / "data", database_url=f"sqlite:///{other.as_posix()}"))
+        with TestClient(app):
+            pass
+
+    assert other.is_file()
+    assert not (tmp_path / "data" / DEFAULT_FILE_NAME).exists()
+    assert "SQLite" in caplog.text
+
+
+def test_a_wrong_database_url_stops_the_application_with_the_name_of_the_variable(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        create_app(Settings(data_directory=tmp_path, database_url="nothing like an address"))

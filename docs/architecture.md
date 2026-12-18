@@ -59,6 +59,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `SettingsRepository`, `PromptProvider` | `data/settings.json` (providers, kept models, choices), `data/prompts.json` | persistence |
 | `PassageIndex` | The passages of the books and their vectors in `data/rag.db` (SQLite and the sqlite-vec extension) | persistence |
 | `ExampleCatalog`, `BookArchive` | `examples/*.json`, export and import of a book | persistence |
+| (none yet) | The database of the new data, `persistence/database.py`: SQLAlchemy and the Alembic migrations of `persistence/migrations/`. Its ports come with its first tables (accounts, PAPER-144) | persistence |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
 Every port is faked in the tests: **no test calls a real AI provider.**
@@ -91,8 +92,27 @@ Every port is faked in the tests: **no test calls a real AI provider.**
 ## Where the data lives
 
 Everything is in the `data/` directory (the `/data` volume in Docker): `books/`, `uploads/` (the text of a book until its analysis
-ends), `settings.json`, `keys/`, `prompts.json`, `analysis.db` (the steps of the analyses under way) and `rag.db` once passages of
-books are kept. The shipped examples are in `examples/`. See [ADR 0001](decisions/0001-json-files-instead-of-a-database.md).
+ends), `settings.json`, `keys/`, `prompts.json`, `analysis.db` (the steps of the analyses under way), `livingpaper.db` (the database, below)
+and `rag.db` once passages of books are kept. The shipped examples are in `examples/`. See [ADR 0001](decisions/0001-json-files-instead-of-a-database.md).
+
+### The database
+
+The books stay JSON files. The new data of version 1.0.0 (accounts, conversations, costs, later classes) goes into a database,
+reached with **SQLAlchemy** (2.x, typed) from `persistence` only:
+
+- **Personal mode** (the default): a SQLite file, `data/livingpaper.db`, made by itself at the first start. Nothing to install.
+- **The online site**: SQL Server, given by `DATABASE_URL` (`mssql+pymssql://user:password@host:1433/livingpaper`), through the
+  **pymssql** driver: FreeTDS is inside its wheels (amd64, arm64, Windows), so neither the computer nor the Docker image needs
+  Microsoft's ODBC driver, whose license is proprietary (it is what pyodbc and Microsoft's mssql-python use). pymssql is LGPL-2.1.
+  The database itself must exist (an empty one); the application makes its tables.
+
+Its tables are made and changed by the **Alembic** migrations of `persistence/migrations/versions/`, run at each start before the
+application serves a page (`migrate`, in the lifespan of `web/app.py`): a database that cannot be reached or migrated stops the
+start. The first migration only makes `schema_info`, which says which application owns the database. A new migration is a file
+`000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
+`backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
+and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,
+left out of this database.
 
 ## Decisions
 

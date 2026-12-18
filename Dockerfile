@@ -3,6 +3,8 @@
 
 # Build stage: uv installs the locked dependencies, then the application, into a virtual environment. Every package used has a
 # wheel for amd64 and arm64, so nothing is compiled.
+# The driver of SQL Server (pymssql, for the online site) carries FreeTDS and the libraries it needs inside its wheel: nothing to
+# install with apt, and the personal mode uses a SQLite file of /data.
 FROM python:3.12-slim-bookworm AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 \

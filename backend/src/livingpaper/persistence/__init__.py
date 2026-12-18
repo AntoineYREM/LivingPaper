@@ -1,1 +1,1 @@
-"""Adapters that store data: JSON files (and later the SQLite file of the passages)."""
+"""Adapters that store data: JSON files, the SQLite files of the passages and of the analyses, and the database (database.py)."""
