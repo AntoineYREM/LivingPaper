@@ -44,8 +44,16 @@ def test_the_language_switch_never_leads_to_another_site_and_refuses_an_unknown_
     assert unknown.status_code == 400
 
 
+def test_by_default_every_page_shows_the_language_switch_with_english_and_french(make_app: AppFactory) -> None:
+    page = TestClient(make_app()).get("/").text
+
+    assert 'class="language"' in page
+    assert 'value="en" lang="en" aria-label="English" aria-current="true"' in page
+    assert 'value="fr" lang="fr" aria-label="Français"' in page
+
+
 def test_with_english_alone_there_is_no_language_switch(make_app: AppFactory) -> None:
-    assert 'class="language"' not in TestClient(make_app()).get("/").text
+    assert 'class="language"' not in TestClient(make_app(languages="en")).get("/").text
 
 
 def test_opening_the_language_address_by_hand_goes_home(make_app: AppFactory) -> None:

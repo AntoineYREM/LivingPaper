@@ -41,7 +41,7 @@ as plain JSON files, open source, no account.)
   books and one to chat.
 - Books and analyses are JSON files in a `data/` directory. The book file is deleted after a successful analysis.
 - Analysis runs in the background, one book at a time, and can take minutes. Progress, tokens used and duration are shown.
-- Interface in English only for now (French is translated and kept in reserve). Everything the analysis writes is in English whatever the book's
+- Interface in French and English, with a visible switch. Everything the analysis writes is in English whatever the book's
   language; the chat answers in the language the user writes in.
 
 ## Capabilities and Constraints

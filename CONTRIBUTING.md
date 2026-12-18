@@ -165,7 +165,7 @@ name of the file and the key.
 1. Copy `translations/en.json` to `translations/<code>.json` (for example `de.json`) and translate every text. Keep the
    `{variables}`; add the plural forms your language needs under `.one` and `.other`.
 2. Add the language to `SUPPORTED_LANGUAGES` in `backend/src/livingpaper/web/localization/languages.py`, with its code and its
-   own name (`LanguageInfo("de", "Deutsch")`). The site only offers the languages of the `LANGUAGES` setting (English alone by default): add
+   own name (`LanguageInfo("de", "Deutsch")`). The site only offers the languages of the `LANGUAGES` setting (`en,fr` by default): add
    the code to it to see the new language.
 3. If the language does not use the rule of English or French for plurals (`one` for 1, or for 0 and 1), add its rule in
    `Localizer._is_singular` (`web/localization/localizer.py`).

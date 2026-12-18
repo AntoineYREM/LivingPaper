@@ -21,8 +21,8 @@ class Settings(BaseSettings):
 
     # Everything the application stores (prompts, books, settings) lives in this one directory: a Docker volume in production.
     data_directory: Path = Path("data")
-    # The languages of the interface besides English ("en,fr" brings French and the language switch back).
-    languages: str = ""
+    # The languages of the interface: French and English with the language switch by default; "en" alone hides the switch.
+    languages: str = "en,fr"
     # development reads .env and shows the details of errors.
     environment: Literal["development", "production"] = "production"
     # The style sheets, scripts, fonts and pictures, and the texts of the interface: files of the package.
