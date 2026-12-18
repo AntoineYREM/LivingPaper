@@ -16,8 +16,8 @@ def with_route(app: FastAPI) -> FastAPI:
     return app
 
 
-def test_by_default_the_site_is_in_english_whatever_the_browser_or_an_old_cookie_says(make_app: AppFactory) -> None:
-    with TestClient(with_route(make_app())) as client:
+def test_with_english_alone_the_site_is_in_english_whatever_the_browser_or_an_old_cookie_says(make_app: AppFactory) -> None:
+    with TestClient(with_route(make_app(languages="en"))) as client:
         client.cookies.set(LANGUAGE_COOKIE, "fr")
         response = client.get("/hello", headers={"Accept-Language": "fr-FR,fr"})
 
@@ -25,13 +25,23 @@ def test_by_default_the_site_is_in_english_whatever_the_browser_or_an_old_cookie
     assert response.headers["content-language"] == "en"
 
 
-def test_when_french_is_offered_the_cookie_chooses_it(make_app: AppFactory) -> None:
-    with TestClient(with_route(make_app(languages="en,fr"))) as client:
+def test_by_default_french_is_offered_and_the_cookie_chooses_it(make_app: AppFactory) -> None:
+    with TestClient(with_route(make_app())) as client:
         client.cookies.set(LANGUAGE_COOKIE, "fr")
         response = client.get("/hello")
 
     assert response.text == "Paramètres"
     assert response.headers["content-language"] == "fr"
+
+
+def test_by_default_a_french_browser_gets_french_and_any_other_gets_english(make_app: AppFactory) -> None:
+    with TestClient(with_route(make_app())) as client:
+        french = client.get("/hello", headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"})
+        german = client.get("/hello", headers={"Accept-Language": "de-DE"})
+        nothing = client.get("/hello")
+
+    assert french.text == "Paramètres"
+    assert german.text == "Settings" and nothing.text == "Settings"
 
 
 def test_the_response_says_it_varies_with_the_browser_language_and_the_cookie(make_app: AppFactory) -> None:

@@ -46,7 +46,8 @@ On a phone, the same pages fit the screen:
 - **Export and import** a book as a JSON file, to move it or share it. With passages kept (see below), the file holds the text of
   the book.
 - **Read and edit every prompt** in `data/prompts.json`.
-- **English** interface. French is translated and kept in reserve: add it to the `LANGUAGES` setting to bring it back.
+- Interface in **French and English**, with a switch at the top of every page. The book summaries and the character sheets
+  written by the analysis stay in English; characters answer in the language you write in.
 - **Your data stays with you**: plain JSON files in a folder, API keys encrypted at rest, book text deleted after the analysis
   (its passages are kept only if you choose a model for vectorization).
 

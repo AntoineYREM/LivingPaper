@@ -48,8 +48,8 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
 - Chat with a character: first person, short SMS-like replies, streamed. Conversations are not stored. For a book indexed
   with the chosen model for vectorization, the passages that answer the message replace the story, with fallbacks and a short
   notice (see `docs/specs/rag.md`). `RAG_QUERY_MODE=tool` gives the chat model a tool to search the passages itself.
-- UI in **English only** for now. The translation mechanism (JSON translation files) and `fr.json` are kept in reserve:
-  the language switch is hidden and the available languages come from the configuration (`en` alone by default).
+- UI in **French and English** with a visible language switch (JSON translation files; English is the source and the fallback).
+  The offered languages come from the configuration (`en,fr` by default; `en` alone hides the switch).
 
 **Version 1.0.0** (epic PAPER-141, decision record 0014, specification `docs/specs/platform.md`): two modes, chosen by one
 setting. **Personal** (the default) is everything above, exactly as today: no sign-in, conversations not stored, nothing to
@@ -213,8 +213,8 @@ never committed.
 - Every form field has a visible label; keyboard navigation is preserved; errors are shown in the interface.
 - Every user-facing string lives in JSON translation files (`web/translations/en.json`, `fr.json`: flat
   `key: text` pairs, `{name}` placeholders), loaded by a small localizer (`web/localization/`) with English as fallback.
-  Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source and the
-  only language offered for now; `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
+  Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source; French is
+  offered too, and `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
   it and adding the language to the configured list.
 - No decorative animation; respect `prefers-reduced-motion`. The one motion (an analysis at work on the page of a book) is
   described in `DESIGN.md`; a test refuses any other.

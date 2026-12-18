@@ -19,6 +19,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   install; the online site gives its SQL Server with `DATABASE_URL` (driver pymssql, in the Docker image already). For now it holds
   one table only, `schema_info`. The CI runs the database tests on a SQL Server container too.
 
+### Changed
+
+- **The interface is in French and English** (PAPER-149): the language switch is shown at the top of every page, and a
+  browser set to French gets French. English stays the source and the fallback. The `LANGUAGES` setting now defaults to
+  `en,fr`; `LANGUAGES=en` brings back English alone, without the switch. The French texts were reread page by page:
+  clumsy sentences rewritten, the same word for the chat everywhere (« discussion »), and non-breaking spaces before
+  `:`, `?` and inside « ».
+
 ## [0.9.0] - 2026-12-14
 
 ### Changed

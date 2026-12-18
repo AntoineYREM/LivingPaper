@@ -93,7 +93,7 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 |---|---|---|
 | `DATA_DIRECTORY` | `./data` (`/data` in Docker) | Where books, settings, keys and prompts are kept |
 | `DATABASE_URL` | empty: `livingpaper.db` in the data directory | The database of the accounts, conversations and costs. Empty in personal mode: a SQLite file made by itself. The online site gives its SQL Server, see below. Never written in the log with its password |
-| `LANGUAGES` | `en` | Languages of the interface, separated by commas (`en,fr`). English is always offered; the language switch is only shown when there are two or more |
+| `LANGUAGES` | `en,fr` | Languages of the interface, separated by commas. English is always offered; the language switch is only shown when there are two or more (`en` alone hides it) |
 | `EXAMPLES_DIRECTORY` | `examples` next to the application | Where the example books are read from |
 | `ANALYSIS_PAGES_PER_PART` | `40` | Pages per part when a book is analyzed; lower it for a model with a small context window |
 | `ANALYSIS_PARALLEL_CALLS` | `3` | Parts read at the same time; use `1` for a small local server or strict rate limits |
