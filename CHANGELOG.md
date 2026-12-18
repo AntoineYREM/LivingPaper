@@ -13,7 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [docs/specs/platform.md](docs/specs/platform.md) and [decision 0014](docs/decisions/0014-personal-and-platform-modes.md). It
   replaces [decision 0004](docs/decisions/0004-no-authentication-in-v0.md): a **personal mode**, the default, stays exactly as
   today with no sign-in; a **platform mode** for an online site adds accounts, budgets, stored conversations and a kill switch.
-  Nothing changes in the application yet.
+  The owner decided every open point of the specification on 18 December 2026 (its section 12). Nothing changes in the
+  application yet.
 - A database for the new data of 1.0.0 (accounts, conversations, costs; the books stay JSON files), PAPER-143: SQLAlchemy and
   Alembic migrations, run at each start. In personal mode it is `data/livingpaper.db`, a SQLite file made by itself, with nothing to
   install; the online site gives its SQL Server with `DATABASE_URL` (driver pymssql, in the Docker image already). For now it holds

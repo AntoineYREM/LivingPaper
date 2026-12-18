@@ -53,11 +53,12 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
 
 **Version 1.0.0** (epic PAPER-141, decision record 0014, specification `docs/specs/platform.md`): two modes, chosen by one
 setting. **Personal** (the default) is everything above, exactly as today: no sign-in, conversations not stored, nothing to
-install. **Platform** (the owner's online site): an admin created by a command; visitors chat with the examples without a key
-within budgets (1 USD a day for the site, 0.10 USD per visitor); stored conversations the admin can read; a safety rule in the
-chat prompt (every mode) and a kill switch; French and English with a visible switch; then teachers (request form, approval,
-e-mail invitation), classes with a code and a 2 USD monthly cap, students with a first name and initial and a 4-digit code, and a
-teacher dashboard. New data (accounts, conversations, costs) go to a database through SQLAlchemy and Alembic: a SQLite file in
+install. **Platform** (the owner's online site): one admin created by a command, signing in with a second factor; visitors chat
+with public-domain books without a key, from a home page of 3 featured characters, within budgets (1 USD a day for the site,
+0.05 USD a day per visitor, a rate limit and Turnstile); stored conversations the admin can read; a safety rule in the chat prompt
+(every mode) and a kill switch (OpenAI moderation); French and English with a visible switch; then teachers (request form,
+approval, e-mail invitation), classes with a code, a 2 USD monthly cap each and 20 USD for all, students with a first name and
+initial and a 4-digit code who can continue their conversations, and a teacher dashboard. New data (accounts, conversations, costs) go to a database through SQLAlchemy and Alembic: a SQLite file in
 personal mode, SQL Server online. Books stay JSON files.
 
 **Out of scope** (planned for later or not planned): portraits, group image, video, in-app reading, OCR for scanned PDFs, saved
