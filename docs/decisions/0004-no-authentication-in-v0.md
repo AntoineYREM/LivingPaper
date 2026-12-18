@@ -1,6 +1,7 @@
 # 0004. No authentication in version 0
 
-**Status:** accepted
+**Status:** superseded by [0014](0014-personal-and-platform-modes.md) (epic PAPER-141). Its rules still hold in personal
+mode, the default.
 
 ## Context
 

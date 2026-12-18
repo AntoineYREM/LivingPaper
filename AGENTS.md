@@ -5,7 +5,8 @@
 LivingPaper is an open-source web app. The user adds a book (EPUB or PDF), an AI reads it and extracts the main
 characters with a personality profile, then the user can **chat with a character** as if texting them.
 
-The user brings their own OpenAI API key. Single-user, self-hosted, no accounts.
+The user brings their own OpenAI API key. Single-user, self-hosted, no accounts: this is the **personal mode**, the default.
+Version 1.0.0 adds a **platform mode** for the owner's online site, with accounts (epic PAPER-141, below).
 
 This file is for AI coding agents (and humans) working on the repository. Keep it short, factual and free of
 personal data, secrets or private URLs.
@@ -50,8 +51,17 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
 - UI in **English only** for now. The translation mechanism (JSON translation files) and `fr.json` are kept in reserve:
   the language switch is hidden and the available languages come from the configuration (`en` alone by default).
 
-**Out of V0** (planned for later): portraits, group image, video, daily budget, user accounts or site password, in-app reading,
-OCR for scanned PDFs, saved conversations.
+**Version 1.0.0** (epic PAPER-141, decision record 0014, specification `docs/specs/platform.md`): two modes, chosen by one
+setting. **Personal** (the default) is everything above, exactly as today: no sign-in, conversations not stored, nothing to
+install. **Platform** (the owner's online site): an admin created by a command; visitors chat with the examples without a key
+within budgets (1 USD a day for the site, 0.10 USD per visitor); stored conversations the admin can read; a safety rule in the
+chat prompt (every mode) and a kill switch; French and English with a visible switch; then teachers (request form, approval,
+e-mail invitation), classes with a code and a 2 USD monthly cap, students with a first name and initial and a 4-digit code, and a
+teacher dashboard. New data (accounts, conversations, costs) go to a database through SQLAlchemy and Alembic: a SQLite file in
+personal mode, SQL Server online. Books stay JSON files.
+
+**Out of scope** (planned for later or not planned): portraits, group image, video, in-app reading, OCR for scanned PDFs, saved
+conversations in personal mode, a spoiler-free mode, a paid version.
 
 ## Stack and architecture
 
@@ -160,9 +170,14 @@ never committed.
   only by extension, and enforce a size limit (20 MB). There is no page limit.
 - Use the ORM or parameterized queries only; never concatenate user input into a query.
 - Forms use antiforgery protection (a token in a cookie and in the form, checked on every POST: `web/csrf.py`).
-- V0 has **no authentication**. Anyone who can reach the app can use the saved LLM keys. The README must warn
-  that the app is for personal use and must not be exposed to the Internet without a protecting reverse proxy.
-  Do not add accounts or a password without a validated ticket.
+- **Personal mode** (the default) has **no authentication**. Anyone who can reach the app can use the saved LLM keys. The
+  README must warn that this mode is for personal use and must not be exposed to the Internet without a protecting reverse
+  proxy. It must keep working with no sign-in and no external service.
+- **Platform mode** has accounts, allowed by epic PAPER-141 (decision record 0014). Its rules are in `docs/specs/platform.md`:
+  the first admin is created by a command, never by a web page; passwords hashed with Argon2; sessions on the server in
+  `HttpOnly`, `Secure`, `SameSite=Lax` cookies; rate limits on sign-in, student codes and public forms; single-use, expiring
+  e-mail links; each role sees only what the specification gives it. Do not add roles or accounts beyond that specification
+  without a validated ticket.
 
 ## Code rules
 
