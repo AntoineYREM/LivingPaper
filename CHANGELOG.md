@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The specification of LivingPaper 1.0.0, online for everyone and for classes (epic PAPER-141, PAPER-142):
+  [docs/specs/platform.md](docs/specs/platform.md) and [decision 0014](docs/decisions/0014-personal-and-platform-modes.md). It
+  replaces [decision 0004](docs/decisions/0004-no-authentication-in-v0.md): a **personal mode**, the default, stays exactly as
+  today with no sign-in; a **platform mode** for an online site adds accounts, budgets, stored conversations and a kill switch.
+  Nothing changes in the application yet.
+
 ## [0.9.0] - 2026-12-14
 
 ### Changed
