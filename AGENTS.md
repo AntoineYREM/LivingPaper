@@ -146,6 +146,7 @@ All from `backend/`, except Docker:
 ```bash
 uv sync                                       # install Python 3.12 if needed, and the dependencies
 uv run livingpaper                            # start it (http://127.0.0.1:8080); ENVIRONMENT=development reads .env
+uv run livingpaper create-admin               # platform mode: create the one admin, or reset its password
 uv run pytest                                 # run all tests (the browser tests install Chromium the first time)
 uv run ruff check && uv run ruff format --check && uv run mypy   # style, layout, types (strict)
 uv run python ../.github/scripts/check-licenses.py               # check the licenses of the dependencies
@@ -154,7 +155,7 @@ docker compose up --build                     # run the app in a container (http
 ```
 
 Configuration comes from environment variables. Copy `.env.example` to `.env` for local development; `.env` is
-never committed.
+never committed. `MODE` is `personal` (the default) or `platform`.
 
 ## Security rules
 

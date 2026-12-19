@@ -31,6 +31,8 @@ The direct dependencies of `backend/pyproject.toml` (each one with the reason it
 | [EB Garamond](https://github.com/octaviopardo/EBGaramond12) (The EB Garamond Project Authors) | SIL OFL 1.1 | Typeface, served by the application itself (`backend/src/livingpaper/web/static/fonts`, license in `OFL.txt`) |
 | [Langfuse Python SDK](https://github.com/langfuse/langfuse-python) (`langfuse`, with OpenTelemetry under Apache-2.0) | MIT | Optional traces of the model calls, and the runs of the evaluation tool as experiments; nothing is sent without the `LANGFUSE_*` variables |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | BSD-3-Clause | Reading `.env` in development, for the variables pydantic-settings does not read |
+| [argon2-cffi](https://github.com/hynek/argon2-cffi) (with argon2-cffi-bindings) | MIT | Argon2id hashes of the admin password and the recovery codes |
+| [qrcode](https://github.com/lincolnloop/python-qrcode) | BSD-3-Clause | The QR code of the admin TOTP secret, shown once by `create-admin` |
 
 The Docker image is built on the official Python images (`python:3.12-slim-bookworm`), which hold Debian packages under their own
 licenses, and uses [uv](https://github.com/astral-sh/uv) (MIT or Apache-2.0) to build its environment.

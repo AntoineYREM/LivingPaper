@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("signIn.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("signIn.title") }}</h1>
+<p class="lead">{{ t("signIn.lead") }}</p>
+{% if error %}
+<div class="alert alert--warning" role="alert">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/sign-in{% if next_url %}?next={{ next_url }}{% endif %}">
+    {{ csrf_input() }}
+    <input type="hidden" name="next" value="{{ next_url }}" />
+    <div class="field">
+        <label class="field__label" for="sign-in-email">{{ t("signIn.email") }}</label>
+        <input class="input" id="sign-in-email" name="email" type="email" autocomplete="username" value="{{ typed_email }}" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="sign-in-password">{{ t("signIn.password") }}</label>
+        <input class="input" id="sign-in-password" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="sign-in-code">{{ t("signIn.code") }}</label>
+        <input class="input" id="sign-in-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" />
+        <p class="field__hint" id="sign-in-code-hint">{{ t("signIn.codeHint") }}</p>
+    </div>
+    <div class="field">
+        <label class="field__label" for="sign-in-recovery">{{ t("signIn.recovery") }}</label>
+        <input class="input" id="sign-in-recovery" name="recovery" type="text" autocomplete="off" />
+        <p class="field__hint">{{ t("signIn.recoveryHint") }}</p>
+    </div>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("signIn.submit") }}</button>
+    </div>
+</form>
+{% endblock %}

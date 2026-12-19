@@ -7,6 +7,20 @@
 
   "nav.label": "Pages",
   "nav.settings": "Paramètres",
+  "nav.signIn": "Connexion",
+  "nav.signOut": "Déconnexion",
+
+  "signIn.title": "Connexion",
+  "signIn.lead": "L’administrateur se connecte avec l’e-mail, le mot de passe et un code de l’application d’authentification.",
+  "signIn.email": "E-mail",
+  "signIn.password": "Mot de passe",
+  "signIn.code": "Code d’authentification",
+  "signIn.codeHint": "Le code à 6 chiffres de l’application d’authentification.",
+  "signIn.recovery": "Code de secours",
+  "signIn.recoveryHint": "Utilisez un code de secours si vous ne pouvez pas ouvrir l’application d’authentification. Chaque code sert une fois.",
+  "signIn.submit": "Se connecter",
+  "signIn.failed": "L’e-mail, le mot de passe ou le code ne correspondent pas.",
+  "signIn.locked": "Trop de tentatives. Attendez 15 minutes, puis réessayez.",
 
   "settings.title": "Paramètres",
   "settings.lead": "Connectez un fournisseur, gardez les modèles qui vous plaisent, puis dites lequel fait quoi.",

@@ -7,6 +7,20 @@
 
   "nav.label": "Pages",
   "nav.settings": "Settings",
+  "nav.signIn": "Sign in",
+  "nav.signOut": "Sign out",
+
+  "signIn.title": "Sign in",
+  "signIn.lead": "The admin signs in with the e-mail, the password and a code from the authenticator app.",
+  "signIn.email": "E-mail",
+  "signIn.password": "Password",
+  "signIn.code": "Authenticator code",
+  "signIn.codeHint": "The 6-digit code of the authenticator app.",
+  "signIn.recovery": "Recovery code",
+  "signIn.recoveryHint": "Use a recovery code if you cannot open the authenticator app. Each code works once.",
+  "signIn.submit": "Sign in",
+  "signIn.failed": "The e-mail, the password or the code do not match.",
+  "signIn.locked": "Too many attempts. Wait 15 minutes, then try again.",
 
   "settings.title": "Settings",
   "settings.lead": "Connect a provider, keep the models you like, then say which one does what.",

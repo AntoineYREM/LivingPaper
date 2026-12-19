@@ -167,11 +167,18 @@ your last message and with the ones before it: it can then give details that a s
 With passages, the chat model needs a context of **at least 8,192 tokens**. Some local servers start with less: Ollama uses
 4,096 on a 4 GB graphics card, set `OLLAMA_CONTEXT_LENGTH=8192`.
 
+## Platform mode
+
+The default is **personal mode**: one person, no sign-in. For an online site, set `MODE=platform`, create the admin with
+`livingpaper create-admin`, and sign in with the e-mail, the password and a code from an authenticator app. The settings,
+adding a book and every other change then need that session. See [docs/how-to-run.md](docs/how-to-run.md#platform-mode).
+
 ## Warnings
 
-- **LivingPaper has no authentication.** Anyone who can reach it can use the API keys you saved. It is made for personal use on
-  your own computer or network. **Do not expose it to the Internet** without a reverse proxy that requires a sign-in. Docker
-  publishes the port on `127.0.0.1` only, on purpose. See [SECURITY.md](SECURITY.md).
+- **In personal mode, LivingPaper has no authentication.** Anyone who can reach it can use the API keys you saved. It is made
+  for personal use on your own computer or network. **Do not expose it to the Internet** without a reverse proxy that requires a
+  sign-in. Docker publishes the port on `127.0.0.1` only, on purpose. See [SECURITY.md](SECURITY.md). Platform mode is described
+  [above](#platform-mode).
 - **Spoilers.** Character sheets and the chat cover the **whole book**: a character may reveal the ending.
 - **Costs.** Analyzing a book calls your provider many times (one play, with a small model, used about 110,000 input and 75,000 output
   tokens). The tokens used are shown at the end of each analysis. A local model costs nothing.

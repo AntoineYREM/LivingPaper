@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Platform mode (PAPER-144): `MODE=platform` turns on the admin account. `livingpaper create-admin` creates the one
+  admin (Argon2 password, TOTP secret shown once with a QR code, hashed recovery codes) or resets its password and ends
+  every open admin session; a second e-mail is refused. The admin signs in with the password and a TOTP code or an unused recovery code, and signs out.
+  Sessions last 12 hours, live on the server, and travel in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS);
+  only a hash of the id is stored. After 5 wrong attempts the e-mail or the IP waits 15 minutes. Without the admin
+  session, the settings, add, import, export and every other change of data go to sign-in or 403. Personal mode, the
+  default, is unchanged: no sign-in page and no sign-in link.
 - The specification of LivingPaper 1.0.0, online for everyone and for classes (epic PAPER-141, PAPER-142):
   [docs/specs/platform.md](docs/specs/platform.md) and [decision 0014](docs/decisions/0014-personal-and-platform-modes.md). It
   replaces [decision 0004](docs/decisions/0004-no-authentication-in-v0.md): a **personal mode**, the default, stays exactly as
