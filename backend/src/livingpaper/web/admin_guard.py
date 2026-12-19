@@ -1,0 +1,60 @@
+"""In platform mode, the admin pages and every change of data need the admin session."""
+
+from urllib.parse import quote
+
+from starlette.requests import HTTPConnection
+from starlette.responses import RedirectResponse, Response
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from livingpaper.application.admin_account import session_is_valid
+from livingpaper.web.pages.language import is_local_url
+
+SESSION_COOKIE = "lp_session"
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+OPEN_PATHS = frozenset({"/sign-in", "/sign-out", "/language"})
+
+
+def needs_admin(method: str, path: str) -> bool:
+    if path in OPEN_PATHS or path.startswith("/css/") or path.startswith("/js/") or path.startswith("/fonts/"):
+        return False
+    if path in {"/settings", "/add", "/import", "/design"} or path.startswith("/settings/") or path.startswith("/design/"):
+        return True
+    if path.startswith("/books/") and path.endswith("/export"):
+        return True
+    if method not in SAFE_METHODS:
+        return not path.endswith("/chat")
+    return False
+
+
+def sign_in_redirect(path: str, query: str) -> RedirectResponse:
+    target = path if not query else f"{path}?{query}"
+    location = "/sign-in"
+    if is_local_url(target) and target not in {"/sign-in", "/sign-out"}:
+        location = f"/sign-in?next={quote(target, safe='/?=&')}"
+    return RedirectResponse(location, status_code=302)
+
+
+class AdminGuardMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        connection = HTTPConnection(scope)
+        method = str(scope.get("method", "GET"))
+        settings = connection.app.state.settings
+        session_id = connection.cookies.get(SESSION_COOKIE)
+        signed_in = False
+        if settings.mode == "platform":
+            signed_in = session_is_valid(connection.app.state.admin_store, connection.app.state.clock, session_id)
+        connection.state.admin_signed_in = signed_in
+        if settings.mode == "platform" and needs_admin(method, connection.url.path) and not signed_in:
+            if method in SAFE_METHODS:
+                response: Response = sign_in_redirect(connection.url.path, connection.url.query)
+            else:
+                response = Response(status_code=403)
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)

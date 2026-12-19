@@ -10,6 +10,8 @@ dependencies = [
     # The migrations of the database (accounts, conversations, costs: docs/architecture.md), run at each start so that the
     # tables are always those of the version that runs. MIT.
     "alembic>=1.20.1",
+    # Hashes the admin password and the recovery codes of platform mode (Argon2id). MIT.
+    "argon2-cffi>=25.1.0",
     # Encrypts the API keys before they are written to data/settings.json (Fernet), in place of ASP.NET Data Protection.
     "cryptography>=51.0.1",
     # Reads the XML of an EPUB (container.xml, content.opf) with document types refused: no entity is expanded or fetched.
@@ -43,6 +45,8 @@ dependencies = [
     "python-dotenv>=1.2.4",
     # Reading the forms of the pages (FastAPI needs it for form fields and uploads).
     "python-multipart>=0.0.34",
+    # Draws the QR code of the admin TOTP secret, shown once by create-admin. BSD-3-Clause.
+    "qrcode>=8.3.1",
     # The database of the new data (accounts, conversations, costs), behind ports of application: a SQLite file in the data
     # directory by default, created by itself, or SQL Server for the online site. Typed (2.x). MIT.
     "sqlalchemy>=2.1.10",
@@ -54,7 +58,7 @@ dependencies = [
 ]
 
 [project.scripts]
-livingpaper = "livingpaper.web.server:main"
+livingpaper = "livingpaper.web.cli:main"
 # The evaluation tool of the characters (docs/evals.md).
 livingpaper-evals = "livingpaper.evals.cli:main"
 
@@ -100,4 +104,9 @@ files = ["src", "tests"]
 # sqlite-vec ships no types: it only loads its extension into a connection.
 [[tool.mypy.overrides]]
 module = ["sqlite_vec"]
+ignore_missing_imports = true
+
+# qrcode ships no types: create-admin only draws the TOTP secret as a QR code in the terminal.
+[[tool.mypy.overrides]]
+module = ["qrcode"]
 ignore_missing_imports = true

@@ -51,6 +51,8 @@ class Templates:
             # After a form was posted the address carries a handler (?handler=Add) that a plain visit cannot use: the page only.
             "return_url": f"{path}?{query}" if request.method == "GET" and query else path,
             "offered": request.app.state.offered_languages,
+            "platform": request.app.state.settings.mode == "platform",
+            "admin_signed_in": bool(getattr(request.state, "admin_signed_in", False)),
         }
 
     def response(self, request: Request, name: str, context: dict[str, Any] | None = None, status_code: int = 200) -> Response:

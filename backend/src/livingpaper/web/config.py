@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     languages: str = "en,fr"
     # development reads .env and shows the details of errors.
     environment: Literal["development", "production"] = "production"
+    # personal (the default): no sign-in. platform: the online site, with the admin created by livingpaper create-admin.
+    mode: str = "personal"
     # The style sheets, scripts, fonts and pictures, and the texts of the interface: files of the package.
     static_directory: Path = WEB / "static"
     translations_directory: Path = WEB / "translations"

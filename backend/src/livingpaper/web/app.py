@@ -18,6 +18,7 @@ from livingpaper.application.book_service import BookService
 from livingpaper.application.character_chat import CharacterChat
 from livingpaper.application.chat_models import EmbeddingModel
 from livingpaper.application.chat_options import read_rag_options
+from livingpaper.application.clock import SystemClock
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import SettingsModelChoices
@@ -26,6 +27,7 @@ from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
+from livingpaper.infrastructure.argon2_passwords import Argon2Passwords
 from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
 from livingpaper.infrastructure.langchain_models import (
@@ -37,15 +39,17 @@ from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_la
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
-from livingpaper.persistence.database import database_url, describe, migrate, open_engine
+from livingpaper.persistence.database import database_url, describe, migrate, open_engine, open_sessions
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_archive import JsonBookArchive
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
+from livingpaper.persistence.sql_admin_store import SqlAdminStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
+from livingpaper.web.admin_guard import AdminGuardMiddleware
 from livingpaper.web.analysis_worker import AnalysisWorker
 from livingpaper.web.assets import AssetVersions, StaticFilesMiddleware
 from livingpaper.web.canonical import CanonicalAddressMiddleware
@@ -66,6 +70,7 @@ from livingpaper.web.pages import (
     language,
     library,
     provider,
+    sign_in,
 )
 from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.security_headers import SecurityHeadersMiddleware
@@ -74,10 +79,14 @@ from livingpaper.web.upload_limit import UploadLimitMiddleware
 from livingpaper.web.version import app_version
 
 logger = logging.getLogger(__name__)
+# One hash for the whole process: a missing e-mail then takes as long as a wrong password, without hashing at each start.
+_DUMMY_PASSWORD_HASH = Argon2Passwords().hash("not-the-admin-password")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
+    if settings.mode not in {"personal", "platform"}:
+        raise ValueError("MODE must be personal or platform.")
     # A value of ANALYSIS_PAGES_PER_PART or ANALYSIS_PARALLEL_CALLS that cannot be used stops the application here, with its name.
     variables = environment_variables()
     analysis_options = read_analysis_options(variables)
@@ -116,6 +125,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.tracing = tracing
     app.state.database = open_engine(database)
     logger.info("The database is %s.", describe(database))
+    secrets = FernetSecretProtector(settings.data_directory / "keys")
+    app.state.admin_store = SqlAdminStore(open_sessions(app.state.database), secrets)
+    app.state.passwords = Argon2Passwords()
+    app.state.dummy_password_hash = _DUMMY_PASSWORD_HASH
+    app.state.clock = SystemClock()
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
@@ -159,7 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         archive=JsonBookArchive(),
     )
     # The keys of the providers are encrypted with a key of their own, in data/keys (Data Protection in .NET).
-    repository = JsonSettingsRepository(settings.data_directory, FernetSecretProtector(settings.data_directory / "keys"))
+    repository = JsonSettingsRepository(settings.data_directory, secrets)
     chat_models = LangChainChatModelFactory()
     embedding_models = LangChainEmbeddingModelFactory()
     tester = LlmConnectionTester(chat_models, embedding_models, app.state.prompts, tracing=tracing)
@@ -195,7 +209,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.make_character_chat = character_chat
 
-    for page in (library, add, import_page, examples, book, character, chat, language, design, settings_page, provider):
+    for page in (library, add, import_page, examples, book, character, chat, language, design, settings_page, provider, sign_in):
         app.include_router(page.router)
 
     app.add_exception_handler(HTTPException, errors.http_error)
@@ -210,6 +224,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES, "/import": import_page.MAX_REQUEST_BYTES})
     app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
     app.add_middleware(CanonicalAddressMiddleware)
+    app.add_middleware(AdminGuardMiddleware)
     # Outermost: every answer, even a redirect or a file, carries the headers.
     app.add_middleware(SecurityHeadersMiddleware)
     return app

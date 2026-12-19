@@ -10,8 +10,17 @@
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
                 <li><a href="/examples"{% if current == "/examples" or current.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
                 <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
+                {% if platform and not admin_signed_in %}
+                <li><a href="/sign-in"{% if current == "/sign-in" %} aria-current="page"{% endif %}>{{ t("nav.signIn") }}</a></li>
+                {% endif %}
             </ul>
         </nav>
+        {% if platform and admin_signed_in %}
+        <form class="language" method="post" action="/sign-out">
+            {{ csrf_input() }}
+            <button class="button button--quiet" type="submit">{{ t("nav.signOut") }}</button>
+        </form>
+        {% endif %}
         {% if offered.can_switch %}
         <form class="language" method="post" action="/language" role="group" aria-label="{{ t('language.label') }}">
             {{ csrf_input() }}

@@ -2,8 +2,9 @@
 
 Two ways: **Docker** (nothing to install but Docker) or **from source** (to work on the code).
 
-> **LivingPaper has no sign-in.** Anyone who can reach it can use the API keys you save in it. Run it on your own computer or
-> home network. Do not expose it to the Internet without a reverse proxy that requires a sign-in.
+> **In personal mode, LivingPaper has no sign-in.** Anyone who can reach it can use the API keys you save in it. Run it on your
+> own computer or home network. Do not expose it to the Internet without a reverse proxy that requires a sign-in. Platform mode
+> (`MODE=platform`) is for the online site and asks the admin to sign in.
 
 ## With Docker
 
@@ -85,6 +86,20 @@ writable. Two things change:
 To go back to 0.8.0, run the image `ghcr.io/antoineyrem/livingpaper:0.8.0` on the same volume (or check out the tag `v0.8.0`).
 Your books are read again; the keys saved by the Python version cannot be read by 0.8.0, so enter them again there too.
 
+## Platform mode
+
+Personal mode stays the default: no sign-in. For the online site, set `MODE=platform`, start the application once so the
+database is migrated, then create the admin (from `backend/`, or in the container):
+
+```bash
+MODE=platform uv run livingpaper create-admin
+```
+
+The command asks for the e-mail and the password, then shows a QR code and the TOTP secret **once**, with recovery codes.
+Scan the QR code with an authenticator app. A second e-mail is refused; the same e-mail resets the password and ends every
+open admin session. Sign in at
+`/sign-in` with the e-mail, the password and a 6-digit code (or a recovery code). The session lasts 12 hours.
+
 ## Configuration
 
 Everything is optional. Set these as environment variables (in Docker, under `environment:` in `docker-compose.yml`).
@@ -92,6 +107,7 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATA_DIRECTORY` | `./data` (`/data` in Docker) | Where books, settings, keys and prompts are kept |
+| `MODE` | `personal` | `personal`: no sign-in, as today. `platform`: the online site; the admin is created by `livingpaper create-admin` |
 | `DATABASE_URL` | empty: `livingpaper.db` in the data directory | The database of the accounts, conversations and costs. Empty in personal mode: a SQLite file made by itself. The online site gives its SQL Server, see below. Never written in the log with its password |
 | `LANGUAGES` | `en,fr` | Languages of the interface, separated by commas. English is always offered; the language switch is only shown when there are two or more (`en` alone hides it) |
 | `EXAMPLES_DIRECTORY` | `examples` next to the application | Where the example books are read from |
