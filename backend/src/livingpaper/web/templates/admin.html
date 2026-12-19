@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("admin.title") }}</h1>
+<p class="lead">{{ t("admin.lead") }}</p>
+<p class="alert" role="note">{{ t("admin.publicDomain") }}</p>
+
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
+<section aria-labelledby="models">
+    <h2 id="models">{{ t("admin.models.title") }}</h2>
+    <form class="form" method="post" action="/admin?handler=Models">
+        {{ csrf_input() }}
+        <div class="field">
+            <label class="field__label" for="public-model">{{ t("admin.models.public") }}</label>
+            <select class="input" id="public-model" name="publicModel">
+                <option value="">{{ t("admin.models.none") }}</option>
+                {% for model in models %}
+                <option value="{{ model.id }}"{% if model.id == public_model_id %} selected{% endif %}>{{ model.display_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="class-model">{{ t("admin.models.classes") }}</label>
+            <select class="input" id="class-model" name="classModel">
+                <option value="">{{ t("admin.models.none") }}</option>
+                {% for model in models %}
+                <option value="{{ model.id }}"{% if model.id == class_model_id %} selected{% endif %}>{{ model.display_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form__actions">
+            <button class="button" type="submit">{{ t("admin.models.save") }}</button>
+        </div>
+    </form>
+</section>
+
+<section aria-labelledby="offer">
+    <h2 id="offer">{{ t("admin.books.title") }}</h2>
+    {% if books %}
+    <ul class="contents">
+        {% for row in books %}
+        <li class="contents__item">
+            <div class="contents__row">
+                <a class="contents__title" href="/books/{{ row.book.id }}">{{ row.book.title }}</a>
+            </div>
+            <p class="contents__meta">{% if row.public %}{{ t("admin.books.offeredPublic") }}{% endif %}{% if row.classes %} {{ t("admin.books.offeredClasses") }}{% endif %}</p>
+            <div class="contents__actions">
+                <form class="form" method="post" action="/admin?handler=Offer">
+                    {{ csrf_input() }}
+                    <input type="hidden" name="id" value="{{ row.book.id }}" />
+                    <input type="hidden" name="audience" value="public" />
+                    {% if row.public %}
+                    <button class="button button--small button--quiet" type="submit">{{ t("admin.books.withdrawPublic", title=row.book.title) }}</button>
+                    {% else %}
+                    <button class="button button--small" type="submit" aria-label="{{ t('admin.books.offerPublic', title=row.book.title) }}">{{ t("admin.books.offerPublic", title=row.book.title) }}</button>
+                    {% endif %}
+                </form>
+                <form class="form" method="post" action="/admin?handler=Offer">
+                    {{ csrf_input() }}
+                    <input type="hidden" name="id" value="{{ row.book.id }}" />
+                    <input type="hidden" name="audience" value="classes" />
+                    {% if row.classes %}
+                    <button class="button button--small button--quiet" type="submit">{{ t("admin.books.withdrawClasses", title=row.book.title) }}</button>
+                    {% else %}
+                    <button class="button button--small button--quiet" type="submit">{{ t("admin.books.offerClasses", title=row.book.title) }}</button>
+                    {% endif %}
+                </form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("admin.books.empty") }}</p>
+    {% endif %}
+</section>
+
+<section aria-labelledby="featured">
+    <h2 id="featured">{{ t("admin.featured.title") }}</h2>
+    <form class="form" method="post" action="/admin?handler=Feature">
+        {{ csrf_input() }}
+        {% for slot in slots %}
+        <div class="field">
+            <label class="field__label" for="featured-{{ slot }}">{{ t("admin.featured.slot", n=slot) }}</label>
+            <select class="input" id="featured-{{ slot }}" name="featured{{ slot }}">
+                <option value="">{{ t("admin.featured.choose") }}</option>
+                {% for item in characters %}
+                {% set value = item.book.id ~ ":" ~ item.character.position %}
+                {% set current = featured[slot - 1] %}
+                <option value="{{ value }}"{% if current and current.book_id == item.book.id|string and current.position == item.character.position %} selected{% endif %}>{{ item.character.name }} — {{ item.book.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endfor %}
+        <div class="form__actions">
+            <button class="button" type="submit">{{ t("admin.featured.save") }}</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -41,11 +41,13 @@
 
 <hr class="ornament" />
 
+{% if is_example or visitor %}
 {% if is_example %}
 <div class="alert" role="note">
     <strong class="alert__title">{{ t("book.example.tag") }}</strong>
     <p>{{ t("character.example.note") }}</p>
 </div>
+{% endif %}
 {% else %}
 <section aria-labelledby="edit">
     <h2 id="edit">{{ t("character.edit.title") }}</h2>

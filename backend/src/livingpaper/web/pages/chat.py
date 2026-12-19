@@ -25,6 +25,7 @@ from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.pages.character import find_character
 from livingpaper.web.pages.common import is_handler, model_choices_of
 from livingpaper.web.templating import templates_of
+from livingpaper.web.visitor import is_visitor, visitor_chat_available
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ MAX_BODY_BYTES = 2_000_000
 def chat_page(request: Request, book_id: str, position: int) -> Response:
     found, character = find_character(request, book_id, position)
     t = localizer_of(request)
-    available = model_choices_of(request).chat_available()
+    available = visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available()
     context = {
         "book": found.book,
         "character": character,
@@ -61,7 +62,8 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
     if problem is not None or conversation is None:
         logger.info("A conversation was refused: %s.", problem)
         return Response(status_code=400)
-    if not model_choices_of(request).chat_available():
+    available = visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available()
+    if not available:
         return Response(status_code=409)
     shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
     events = _events(character_chat_of(request), found.book, character, conversation, shelf, conversation_id)
@@ -72,7 +74,7 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
 
 def character_chat_of(request: Request) -> CharacterChat:
     make: Any = request.app.state.make_character_chat
-    chat: CharacterChat = make()
+    chat: CharacterChat = make(is_visitor(request))
     return chat
 
 

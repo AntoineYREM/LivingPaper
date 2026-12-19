@@ -7,11 +7,16 @@
         <a class="masthead__brand" href="/">{{ t("app.name") }}</a>
         <nav aria-label="{{ t('nav.label') }}">
             <ul class="nav">
+                {% if visitor %}
+                <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.home") }}</a></li>
+                <li><a href="/sign-in"{% if current == "/sign-in" %} aria-current="page"{% endif %}>{{ t("nav.signIn") }}</a></li>
+                {% else %}
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
                 <li><a href="/examples"{% if current == "/examples" or current.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
                 <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
-                {% if platform and not admin_signed_in %}
-                <li><a href="/sign-in"{% if current == "/sign-in" %} aria-current="page"{% endif %}>{{ t("nav.signIn") }}</a></li>
+                {% if platform and admin_signed_in %}
+                <li><a href="/admin"{% if current == "/admin" %} aria-current="page"{% endif %}>{{ t("nav.admin") }}</a></li>
+                {% endif %}
                 {% endif %}
             </ul>
         </nav>

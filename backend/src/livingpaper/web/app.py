@@ -23,6 +23,7 @@ from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.passage_retriever import PassageRetriever
+from livingpaper.application.platform_offer import LibraryOfferBooks, OfferService
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.application.tracing import NoTracing, Tracing
@@ -47,6 +48,7 @@ from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.persistence.sql_admin_store import SqlAdminStore
+from livingpaper.persistence.sql_offer_store import SqlOfferStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
 from livingpaper.web.admin_guard import AdminGuardMiddleware
@@ -60,6 +62,7 @@ from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
 from livingpaper.web.pages import (
     add,
+    admin_offer,
     book,
     character,
     chat,
@@ -127,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logger.info("The database is %s.", describe(database))
     secrets = FernetSecretProtector(settings.data_directory / "keys")
     app.state.admin_store = SqlAdminStore(open_sessions(app.state.database), secrets)
+    app.state.offer_store = SqlOfferStore(open_sessions(app.state.database))
     app.state.passwords = Argon2Passwords()
     app.state.dummy_password_hash = _DUMMY_PASSWORD_HASH
     app.state.clock = SystemClock()
@@ -179,6 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     tester = LlmConnectionTester(chat_models, embedding_models, app.state.prompts, tracing=tracing)
     app.state.llm_settings = SettingsService(repository, tester, OpenAiCompatibleModelCatalog())
     app.state.model_choices = SettingsModelChoices(app.state.llm_settings)
+    app.state.platform_offer = OfferService(app.state.offer_store, LibraryOfferBooks(app.state.library), app.state.llm_settings)
 
     def analyzer(checkpointer: BaseCheckpointSaver[Any]) -> BookAnalyzer:
         return BookAnalyzer(
@@ -199,17 +204,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.embedding_models = embedding_models
     app.state.make_analyzer = analyzer
 
-    def character_chat() -> CharacterChat:
+    def character_chat(visitor: bool = False) -> CharacterChat:
         # Made for each message with the settings, models and prompts of the moment (the tests replace them).
         settings_now = app.state.llm_settings
+        chat_settings: Any = _PublicChatSettings(app) if visitor else settings_now
         retriever = PassageRetriever(
             passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
         )
-        return CharacterChat(settings_now, app.state.chat_models, app.state.prompts, retriever, rag_options, tracing)
+        return CharacterChat(chat_settings, app.state.chat_models, app.state.prompts, retriever, rag_options, tracing)
 
     app.state.make_character_chat = character_chat
 
-    for page in (library, add, import_page, examples, book, character, chat, language, design, settings_page, provider, sign_in):
+    for page in (
+        library,
+        add,
+        import_page,
+        examples,
+        book,
+        character,
+        chat,
+        language,
+        design,
+        settings_page,
+        provider,
+        sign_in,
+        admin_offer,
+    ):
         app.include_router(page.router)
 
     app.add_exception_handler(HTTPException, errors.http_error)
@@ -262,6 +282,17 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             if isinstance(app.state.tracing, LangfuseTracing):
                 # The traces still waiting are sent before the application stops.
                 app.state.tracing.shutdown()
+
+
+class _PublicChatSettings:
+    """The chat model of a visitor: only the one chosen for the public, never the model of the settings page."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def chat_provider(self) -> LlmProvider | None:
+        provider: LlmProvider | None = self.app.state.platform_offer.public_chat_provider()
+        return provider
 
 
 class _ChosenEmbeddingModel:

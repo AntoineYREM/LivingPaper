@@ -22,13 +22,16 @@ from livingpaper.web.pages.common import (
     presenter_of,
 )
 from livingpaper.web.templating import templates_of
+from livingpaper.web.visitor import is_visitor, refuse_hidden_book, visitor_chat_available
 
 router = APIRouter()
 
 
 @router.get("/books/{book_id}")
 def book_page(request: Request, book_id: str, handler: str | None = None) -> Response:
-    found = library_of(request).find(parse_book_id(book_id))
+    parsed = parse_book_id(book_id)
+    refuse_hidden_book(request, parsed)
+    found = library_of(request).find(parsed)
     if found is None:
         raise HTTPException(status_code=404)
     book = found.book
@@ -42,7 +45,7 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
         panel = panel or presenter.progress(book, with_passages=_with_passages(request))
         return templates.response(request, "partials/book_progress.html", {"panel": panel})
     if is_handler(handler, "Passages"):
-        if passages is None:
+        if passages is None or is_visitor(request):
             raise HTTPException(status_code=404)
         return templates.response(request, "partials/book_passages.html", {"passages": passages})
 
@@ -55,8 +58,10 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
         "is_done": is_done,
         "characters": sorted(book.characters, key=lambda character: character.position),
         "facts": presenter.facts(book) if is_done else [],
-        "chat_available": is_done and model_choices_of(request).chat_available(),
-        "export": book_service_of(request).describe_export(book.id) if is_done else None,
+        "chat_available": is_done
+        and (visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available()),
+        "export": None if is_visitor(request) else (book_service_of(request).describe_export(book.id) if is_done else None),
+        "visitor": is_visitor(request),
         "notice": read_notice(request, localizer_of(request)),
     }
     response = templates.response(request, "book.html", context)
@@ -68,6 +73,9 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
 async def book_post(request: Request, book_id: str, handler: str | None = None) -> Response:
     """Retry the analysis of the book, or ask for the vectors of its passages (of an example too). An example is never analyzed."""
     parsed = parse_book_id(book_id)
+    refuse_hidden_book(request, parsed)
+    if is_visitor(request):
+        raise HTTPException(status_code=404)
     service = book_service_of(request)
     if is_handler(handler, "Reindex"):
         found = library_of(request).find(parsed)

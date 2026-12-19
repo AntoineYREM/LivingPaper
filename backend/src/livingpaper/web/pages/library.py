@@ -12,13 +12,17 @@ from livingpaper.domain.book import BookId
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.page_notice import DELETED, RETRIED, forget_notice, read_notice, set_notice
 from livingpaper.web.pages.common import book_service_of, is_handler, library_of, model_choices_of, presenter_of
+from livingpaper.web.pages.home import visitor_home
 from livingpaper.web.templating import templates_of
+from livingpaper.web.visitor import is_visitor
 
 router = APIRouter()
 
 
 @router.get("/")
 def library_page(request: Request, handler: str | None = None) -> Response:
+    if is_visitor(request):
+        return visitor_home(request)
     templates = templates_of(request)
     context = _load(request)
     if is_handler(handler, "List"):

@@ -60,6 +60,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `PassageIndex` | The passages of the books and their vectors in `data/rag.db` (SQLite and the sqlite-vec extension) | persistence |
 | `ExampleCatalog`, `BookArchive` | `examples/*.json`, export and import of a book | persistence |
 | `AdminStore`, `PasswordHasher` | The admin account, recovery codes, sessions and sign-in locks in the database (`SqlAdminStore`); Argon2id hashes (`Argon2Passwords`) | persistence, infrastructure |
+| `OfferStore` | The public offer of platform mode: chat models, books offered, featured characters (`SqlOfferStore`) | persistence |
 | `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
@@ -81,7 +82,10 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   story of the book (`chat.story`). For an indexed book, `PassageRetriever` vectorizes the recent messages and the last one (or a
   query the chat model writes, `RAG_QUERY_MODE=rewrite`) and takes the closest passages, which replace the story
   (`chat.passages`, with the short plot); with `RAG_QUERY_MODE=tool`, the chat model gets a tool and searches when it needs to. Any
-  failure falls back, with a notice.
+  failure falls back, with a notice. In platform mode a visitor chats with the model chosen for the public
+  (`OfferService.public_chat_provider`), never with the chat model of the settings page; with no public model the chat is off.
+- **Public offer** (`OfferService`, PAPER-145): the admin chooses the chat models, the books offered to the public and to
+  classes, and the 3 featured characters. A visitor sees only the books offered to the public; any other book answers 404.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,
@@ -110,7 +114,8 @@ reached with **SQLAlchemy** (2.x, typed) from `persistence` only:
 Its tables are made and changed by the **Alembic** migrations of `persistence/migrations/versions/`, run at each start before the
 application serves a page (`migrate`, in the lifespan of `web/app.py`): a database that cannot be reached or migrated stops the
 start. The first migration only makes `schema_info`, which says which application owns the database. The second adds the
-admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). A new migration is a file
+admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). The third adds the public offer:
+the chat models of the public and of classes, the books offered, and the 3 featured characters (PAPER-145). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

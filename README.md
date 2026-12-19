@@ -171,7 +171,10 @@ With passages, the chat model needs a context of **at least 8,192 tokens**. Some
 
 The default is **personal mode**: one person, no sign-in. For an online site, set `MODE=platform`, create the admin with
 `livingpaper create-admin`, and sign in with the e-mail, the password and a code from an authenticator app. The settings,
-adding a book and every other change then need that session. See [docs/how-to-run.md](docs/how-to-run.md#platform-mode).
+adding a book and every other change then need that session. On **Public offer** (`/admin`) the admin chooses the chat
+model for the public and for classes, which public-domain books are offered, and the 3 featured characters. A visitor
+lands on that home page, chats without a key, and never sees the library or the settings. See
+[docs/how-to-run.md](docs/how-to-run.md#platform-mode).
 
 ## Warnings
 
