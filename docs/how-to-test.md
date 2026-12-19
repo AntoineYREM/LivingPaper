@@ -26,7 +26,7 @@ The folders of `backend/tests` mirror the package `livingpaper`:
 |---|---|
 | `tests/domain` | The business rules |
 | `tests/application` | The use cases, with every port faked (`tests/analysis_fakes.py`, `tests/chat_fakes.py`, `tests/llm_fakes.py`): the analysis and the chat graphs, the settings, import and export |
-| `tests/infrastructure` | The LangChain models against a fake HTTP server (`httpx2.MockTransport`), EPUB and PDF reading, encryption, the traces sent to Langfuse (read from an exporter in memory) |
+| `tests/infrastructure` | The LangChain models against a fake HTTP server (`httpx2.MockTransport`), EPUB and PDF reading, encryption, the traces sent to Langfuse (read from an exporter in memory), SMTP against a fake server on localhost |
 | `tests/persistence` | JSON files: atomic writes, tolerant reading, prompts, examples, export format, SQLite (passages, analysis steps), files written by the .NET versions |
 | `tests/web` | The pages and endpoints through FastAPI's `TestClient`, with a temporary data directory; translations; the design system (contrast of the tokens, one animation, fonts) |
 | `tests/evals` | The evaluation tool: its files, the runner, the reports, a whole run with fake models and a fake Langfuse, and its outputs compared with pages and pictures of the .NET tool (`golden/`, `docs/images/evals`) |

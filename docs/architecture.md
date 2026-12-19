@@ -60,6 +60,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `PassageIndex` | The passages of the books and their vectors in `data/rag.db` (SQLite and the sqlite-vec extension) | persistence |
 | `ExampleCatalog`, `BookArchive` | `examples/*.json`, export and import of a book | persistence |
 | `AdminStore`, `PasswordHasher` | The admin account, recovery codes, sessions and sign-in locks in the database (`SqlAdminStore`); Argon2id hashes (`Argon2Passwords`) | persistence, infrastructure |
+| `EmailSender`, `LinkTokenStore`, `MailTexts` | SMTP (`SmtpMailer`, TLS, timeout); hashed single-use link tokens (`SqlLinkTokens`); the translation files | infrastructure, persistence, web |
 | `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
@@ -110,7 +111,8 @@ reached with **SQLAlchemy** (2.x, typed) from `persistence` only:
 Its tables are made and changed by the **Alembic** migrations of `persistence/migrations/versions/`, run at each start before the
 application serves a page (`migrate`, in the lifespan of `web/app.py`): a database that cannot be reached or migrated stops the
 start. The first migration only makes `schema_info`, which says which application owns the database. The second adds the
-admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). A new migration is a file
+admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). The sixth holds the hashed single-use
+e-mail link tokens (PAPER-151; revisions 0003 to 0005 land with the tickets in between and are re-chained at merge). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

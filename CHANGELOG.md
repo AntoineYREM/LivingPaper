@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Sending e-mails in platform mode (PAPER-151): an e-mail port and an SMTP adapter (standard library, Brevo by default, any
+  SMTP server, TLS required, a timeout). The four e-mails (teacher invitation, password reset, new teacher request, kill switch
+  alert) are in French and English from the translation files, in the language of the recipient. Links are single-use, stored
+  only as a hash, valid 7 days (invitation) or 1 hour (reset); a new link of the same purpose cancels the older one. Without
+  SMTP settings the platform starts and logs once that e-mails are off. Personal mode needs nothing. Teacher accounts and the
+  pages of those links come with later tickets.
 - Platform mode (PAPER-144): `MODE=platform` turns on the admin account. `livingpaper create-admin` creates the one
   admin (Argon2 password, TOTP secret shown once with a QR code, hashed recovery codes) or resets its password and ends
   every open admin session; a second e-mail is refused. The admin signs in with the password and a TOTP code or an unused recovery code, and signs out.

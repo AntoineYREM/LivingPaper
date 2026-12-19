@@ -427,5 +427,14 @@
   "import.error.newerVersion": "This book was exported by a newer LivingPaper than this one. Update LivingPaper to import it.",
   "import.error.invalid": "This file is not a valid book: {detail}.",
   "import.error.notAnalyzed": "This book is not analyzed: only a book whose analysis is done, with at least one character, can be imported.",
-  "import.error.conflict": "A book of the library has the same title or the same identifier."
+  "import.error.conflict": "A book of the library has the same title or the same identifier.",
+
+  "mail.invitation.subject": "Your invitation to LivingPaper",
+  "mail.invitation.body": "Hello {name},\n\nYour teacher request was approved. Open this link to set your password. It works once and is valid {days} days:\n{link}\n\nIf you did not ask for an account, ignore this e-mail.",
+  "mail.reset.subject": "Reset your LivingPaper password",
+  "mail.reset.body": "Hello {name},\n\nOpen this link to choose a new password. It works once and is valid {hours} hour:\n{link}\n\nIf you did not ask for a reset, ignore this e-mail.",
+  "mail.request.subject": "A new teacher request",
+  "mail.request.body": "A teacher asked for an account.\n\nName: {name}\nE-mail: {email}\nSchool: {school}\n\nOpen the requests: {link}",
+  "mail.alert.subject": "A conversation was blocked",
+  "mail.alert.body": "The kill switch blocked a conversation. The message itself is not in this e-mail. Open the alert: {link}"
 }

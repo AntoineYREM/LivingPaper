@@ -427,5 +427,14 @@
   "import.error.newerVersion": "Ce livre a été exporté par un LivingPaper plus récent que celui-ci. Mettez LivingPaper à jour pour l’importer.",
   "import.error.invalid": "Ce fichier n’est pas un livre valide : {detail}.",
   "import.error.notAnalyzed": "Ce livre n’est pas analysé : seul un livre dont l’analyse est terminée, avec au moins un personnage, peut être importé.",
-  "import.error.conflict": "Un livre de la bibliothèque a le même titre ou le même identifiant."
+  "import.error.conflict": "Un livre de la bibliothèque a le même titre ou le même identifiant.",
+
+  "mail.invitation.subject": "Votre invitation à LivingPaper",
+  "mail.invitation.body": "Bonjour {name},\n\nVotre demande de compte enseignant a été acceptée. Ouvrez ce lien pour choisir votre mot de passe. Il sert une fois et reste valable {days} jours :\n{link}\n\nSi vous n’avez pas demandé de compte, ignorez cet e-mail.",
+  "mail.reset.subject": "Réinitialiser votre mot de passe LivingPaper",
+  "mail.reset.body": "Bonjour {name},\n\nOuvrez ce lien pour choisir un nouveau mot de passe. Il sert une fois et reste valable {hours} heure :\n{link}\n\nSi vous n’avez pas demandé cette réinitialisation, ignorez cet e-mail.",
+  "mail.request.subject": "Une nouvelle demande d’enseignant",
+  "mail.request.body": "Un enseignant a demandé un compte.\n\nNom : {name}\nE-mail : {email}\nÉcole : {school}\n\nOuvrir les demandes : {link}",
+  "mail.alert.subject": "Une conversation a été bloquée",
+  "mail.alert.body": "Le coupe-circuit a bloqué une conversation. Le message lui-même n’est pas dans cet e-mail. Ouvrir l’alerte : {link}"
 }
