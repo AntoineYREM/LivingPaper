@@ -48,7 +48,7 @@ as plain JSON files, open source, no account.)
 
 V0 scope: a settings page (connect providers, keep models from their lists, choose the analysis, chat and optional vectorization model), add and
 delete a book, background analysis (book summary of era, place and tone, and the 10 main characters), "My library" and
-"Examples" pages (public-domain books shipped already analyzed, read-only), chat with a character (not stored).
+"Examples" pages (public-domain books shipped already analyzed, read-only), chat with a character (not stored in personal mode; stored in platform mode).
 
 Out of V0, to be designed for but not built: portraits, group image, video, daily budget, accounts or a password,
 in-app reading, OCR for scanned PDFs, saved conversations.

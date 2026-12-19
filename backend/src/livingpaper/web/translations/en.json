@@ -11,6 +11,7 @@
   "nav.signOut": "Sign out",
   "nav.home": "Home",
   "nav.admin": "Public offer",
+  "nav.conversations": "Conversations",
   "nav.backHome": "Back to the home page",
 
   "signIn.title": "Sign in",
@@ -357,6 +358,7 @@
   "chat.hint": "Enter sends, Shift+Enter starts a new line.",
   "chat.back": "Back",
   "chat.unsaved": "This conversation is not saved: it disappears when you leave this page.",
+  "chat.kept": "Conversations are kept and may be read by the admin.",
   "chat.starter.who": "Who are you, in your own words?",
   "chat.starter.want": "What do you want most?",
   "chat.starter.love": "Tell me about someone you love.",
@@ -366,6 +368,8 @@
   "chat.leave.body": "It is not saved and will be lost.",
   "chat.leave.stay": "Stay",
   "chat.leave.go": "Leave and lose it",
+  "chat.leave.kept": "It is kept, and you can open it again from this page.",
+  "chat.leave.keptGo": "Leave",
   "chat.limit.title": "Limit reached",
   "chat.limit": "This conversation has reached its limit of {max} messages. Leave this page to start a new one.",
   "chat.noscript.title": "This page needs JavaScript",
@@ -461,5 +465,14 @@
   "admin.featured.choose": "Choose a character",
   "admin.featured.save": "Save the featured characters",
   "admin.error.model": "That model cannot be chosen for the chat.",
-  "admin.error.featured": "A featured character must belong to a book offered to the public."
+  "admin.error.featured": "A featured character must belong to a book offered to the public.",
+
+  "admin.conversations.title": "Conversations",
+  "admin.conversations.lead": "The conversations of visitors, newest first. Each one shows the book, the character and the date.",
+  "admin.conversations.empty": "No conversation is stored yet.",
+  "admin.conversations.meta": "{character} · {book} · {date}",
+  "admin.conversations.back": "Back to the conversations",
+  "admin.conversations.backOffer": "Back to the public offer",
+  "admin.conversation.title": "Conversation with {name}",
+  "admin.conversation.delete": "Delete this conversation"
 }

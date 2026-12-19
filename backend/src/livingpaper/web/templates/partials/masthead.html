@@ -16,6 +16,7 @@
                 <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
                 {% if platform and admin_signed_in %}
                 <li><a href="/admin"{% if current == "/admin" %} aria-current="page"{% endif %}>{{ t("nav.admin") }}</a></li>
+                <li><a href="/admin/conversations"{% if current.startswith("/admin/conversations") %} aria-current="page"{% endif %}>{{ t("nav.conversations") }}</a></li>
                 {% endif %}
                 {% endif %}
             </ul>

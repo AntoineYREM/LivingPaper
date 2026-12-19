@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.conversations.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.conversations.backOffer") }}</a></p>
+<h1>{{ t("admin.conversations.title") }}</h1>
+<p class="lead">{{ t("admin.conversations.lead") }}</p>
+{% if conversations %}
+<ul class="contents">
+    {% for item in conversations %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/admin/conversations/{{ item.id }}">{{ item.character_name }} — {{ item.book_title }}</a>
+        </div>
+        <p class="contents__meta">{{ t("admin.conversations.meta", book=item.book_title, character=item.character_name, date=item.updated_at.strftime("%Y-%m-%d %H:%M")) }}</p>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("admin.conversations.empty") }}</p>
+{% endif %}
+{% endblock %}

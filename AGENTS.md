@@ -50,7 +50,9 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   and the 3 featured characters. A visitor with no session lands on a home page of those characters (one click starts the chat)
   and the other offered books, with a Sign in link; "My library" and the settings are hidden. Visitors chat with the model for
   the public only. A book not offered answers 404. Personal mode is unchanged: `/` stays "My library".
-- Chat with a character: first person, short SMS-like replies, streamed. Conversations are not stored. For a book indexed
+- Chat with a character: first person, short SMS-like replies, streamed. In personal mode conversations are not stored. In
+  platform mode a visitor conversation is stored (visitor id, book, character, messages, dates) and the admin can read and
+  delete it; a line under the chat says so. For a book indexed
   with the chosen model for vectorization, the passages that answer the message replace the story, with fallbacks and a short
   notice (see `docs/specs/rag.md`). `RAG_QUERY_MODE=tool` gives the chat model a tool to search the passages itself.
 - UI in **French and English** with a visible language switch (JSON translation files; English is the source and the fallback).

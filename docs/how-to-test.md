@@ -76,6 +76,8 @@ What the tests cover:
     connected, searched and a model kept, with nothing wider than the screen.
 11. **The progress of an analysis**: the step at work moves, through the refreshes of the page; nothing moves for who asks
     for less motion, or when the page can no longer follow.
+12. **Platform mode, stored conversations** (`tests/web/test_stored_conversations.py`): a visitor message and its reply
+    are stored; the admin lists, reads and deletes a conversation; another visitor cannot open it by its id.
 
 When a test fails it keeps a **screenshot and a trace** in `backend/e2e-artifacts` (or in the folder of `E2E_ARTIFACTS`); the CI
 uploads them as the artifact `e2e-failures`. Open a trace with `uv run playwright show-trace trace.zip`. To watch the browser, set

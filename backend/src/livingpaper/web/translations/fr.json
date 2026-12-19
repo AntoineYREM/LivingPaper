@@ -11,6 +11,7 @@
   "nav.signOut": "Déconnexion",
   "nav.home": "Accueil",
   "nav.admin": "Offre publique",
+  "nav.conversations": "Conversations",
   "nav.backHome": "Retour à l’accueil",
 
   "signIn.title": "Connexion",
@@ -357,6 +358,7 @@
   "chat.hint": "Entrée envoie, Maj+Entrée passe à la ligne.",
   "chat.back": "Retour",
   "chat.unsaved": "Cette conversation n’est pas enregistrée : elle disparaît quand vous quittez cette page.",
+  "chat.kept": "Les conversations sont conservées et peuvent être lues par l’administrateur.",
   "chat.starter.who": "Qui êtes-vous, selon vous ?",
   "chat.starter.want": "Que désirez-vous le plus ?",
   "chat.starter.love": "Parlez-moi de quelqu’un que vous aimez.",
@@ -366,6 +368,8 @@
   "chat.leave.body": "Elle n’est pas enregistrée et sera perdue.",
   "chat.leave.stay": "Rester",
   "chat.leave.go": "Quitter et la perdre",
+  "chat.leave.kept": "Elle est conservée : vous pourrez la rouvrir depuis cette page.",
+  "chat.leave.keptGo": "Quitter",
   "chat.limit.title": "Limite atteinte",
   "chat.limit": "Cette conversation a atteint sa limite de {max} messages. Quittez cette page pour en commencer une autre.",
   "chat.noscript.title": "Cette page a besoin de JavaScript",
@@ -461,5 +465,14 @@
   "admin.featured.choose": "Choisir un personnage",
   "admin.featured.save": "Enregistrer les personnages à la une",
   "admin.error.model": "Ce modèle ne peut pas être choisi pour la discussion.",
-  "admin.error.featured": "Un personnage à la une doit appartenir à un livre proposé au public."
+  "admin.error.featured": "Un personnage à la une doit appartenir à un livre proposé au public.",
+
+  "admin.conversations.title": "Conversations",
+  "admin.conversations.lead": "Les conversations des visiteurs, les plus récentes d’abord. Chacune indique le livre, le personnage et la date.",
+  "admin.conversations.empty": "Aucune conversation n’est encore enregistrée.",
+  "admin.conversations.meta": "{character} · {book} · {date}",
+  "admin.conversations.back": "Retour aux conversations",
+  "admin.conversations.backOffer": "Retour à l’offre publique",
+  "admin.conversation.title": "Conversation avec {name}",
+  "admin.conversation.delete": "Supprimer cette conversation"
 }

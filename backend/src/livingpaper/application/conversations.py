@@ -1,0 +1,187 @@
+"""Stored conversations of platform mode: each visitor message and each reply, with the visitor, the book, the character
+and the dates. The owner can load the history and continue; anyone else cannot. Nothing here holds a cost: deleting a
+conversation leaves the cost lines of PAPER-147, which do not depend on this row. The text of a message is never logged."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from datetime import datetime
+from typing import Protocol
+
+from livingpaper.application.chat_models import ChatMessage
+from livingpaper.application.clock import Clock
+from livingpaper.application.conversation import ConversationLimits
+
+
+@dataclass(frozen=True)
+class StoredMessage:
+    role: str
+    content: str
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class StoredConversation:
+    id: str
+    visitor_id: str
+    book_id: str
+    character_position: int
+    character_name: str
+    book_title: str
+    created_at: datetime
+    updated_at: datetime
+    messages: tuple[StoredMessage, ...] = ()
+
+
+class ConversationStore(Protocol):
+    def get(self, conversation_id: str) -> StoredConversation | None: ...
+
+    def list_newest(self) -> tuple[StoredConversation, ...]: ...
+
+    def save(self, conversation: StoredConversation) -> None: ...
+
+    def delete(self, conversation_id: str) -> bool: ...
+
+
+class MemoryConversationStore:
+    def __init__(self) -> None:
+        self._items: dict[str, StoredConversation] = {}
+
+    def get(self, conversation_id: str) -> StoredConversation | None:
+        return self._items.get(conversation_id)
+
+    def list_newest(self) -> tuple[StoredConversation, ...]:
+        return tuple(sorted(self._items.values(), key=lambda item: item.updated_at, reverse=True))
+
+    def save(self, conversation: StoredConversation) -> None:
+        self._items[conversation.id] = conversation
+
+    def delete(self, conversation_id: str) -> bool:
+        return self._items.pop(conversation_id, None) is not None
+
+
+class ConversationService:
+    def __init__(self, store: ConversationStore, clock: Clock) -> None:
+        self.store = store
+        self.clock = clock
+
+    def get(self, conversation_id: str) -> StoredConversation | None:
+        return self.store.get(conversation_id)
+
+    def list_newest(self) -> tuple[StoredConversation, ...]:
+        return self.store.list_newest()
+
+    def delete(self, conversation_id: str) -> bool:
+        return self.store.delete(conversation_id)
+
+    def owned(self, conversation_id: str, owner_id: str) -> StoredConversation | None:
+        found = self.store.get(conversation_id)
+        if found is None or found.visitor_id != owner_id:
+            return None
+        return found
+
+    def history_for_owner(self, conversation_id: str, owner_id: str) -> list[ChatMessage] | None:
+        found = self.owned(conversation_id, owner_id)
+        if found is None:
+            return None
+        return [ChatMessage(message.role, message.content) for message in found.messages]
+
+    def record_user_message(
+        self,
+        conversation_id: str,
+        owner_id: str,
+        book_id: str,
+        character_position: int,
+        character_name: str,
+        book_title: str,
+        user_message: str,
+    ) -> StoredConversation | None:
+        """Stores the visitor message before the model is called. A retry of the same unanswered message is kept once.
+        None when the conversation belongs to someone else, or to another book or character, or when it is already full."""
+        now = self.clock.now()
+        found = self.store.get(conversation_id)
+        if found is not None:
+            if found.visitor_id != owner_id:
+                return None
+            if found.book_id != book_id or found.character_position != character_position:
+                return None
+            if found.messages and found.messages[-1].role == "user" and found.messages[-1].content == user_message:
+                return found
+            if len(found.messages) + 1 > ConversationLimits.MAX_MESSAGES:
+                return None
+            saved = replace(found, updated_at=now, messages=(*found.messages, StoredMessage("user", user_message, now)))
+        else:
+            saved = StoredConversation(
+                id=conversation_id,
+                visitor_id=owner_id,
+                book_id=book_id,
+                character_position=character_position,
+                character_name=character_name,
+                book_title=book_title,
+                created_at=now,
+                updated_at=now,
+                messages=(StoredMessage("user", user_message, now),),
+            )
+        self.store.save(saved)
+        return saved
+
+    def record_reply(self, conversation_id: str, owner_id: str, reply: str) -> StoredConversation | None:
+        """Stores the reply, even a partial one. An empty reply leaves the visitor message unanswered (PAPER-148)."""
+        found = self.store.get(conversation_id)
+        if found is None or found.visitor_id != owner_id:
+            return None
+        text = reply.strip()
+        if not text or not found.messages or found.messages[-1].role != "user":
+            return found
+        if len(found.messages) + 1 > ConversationLimits.MAX_MESSAGES:
+            return None
+        now = self.clock.now()
+        saved = replace(found, updated_at=now, messages=(*found.messages, StoredMessage("assistant", text, now)))
+        self.store.save(saved)
+        return saved
+
+    def record_exchange(
+        self,
+        conversation_id: str,
+        owner_id: str,
+        book_id: str,
+        character_position: int,
+        character_name: str,
+        book_title: str,
+        user_message: str,
+        reply: str,
+    ) -> StoredConversation | None:
+        """Stores the visitor message and the reply. None when the conversation belongs to someone else, or to another
+        book or character, or when it is already full."""
+        saved = self.record_user_message(
+            conversation_id,
+            owner_id,
+            book_id,
+            character_position,
+            character_name,
+            book_title,
+            user_message,
+        )
+        if saved is None:
+            return None
+        return self.record_reply(conversation_id, owner_id, reply)
+
+    def history_or_client(
+        self, conversation_id: str | None, owner_id: str, client_messages: Sequence[ChatMessage]
+    ) -> list[ChatMessage] | None:
+        """The history given to the model: the stored one of the owner plus the new message, or the messages of the client
+        for a new conversation. None when the id names a conversation of someone else. A retry of an unanswered message
+        does not repeat it."""
+        if conversation_id is None:
+            return list(client_messages)
+        found = self.store.get(conversation_id)
+        if found is None:
+            return list(client_messages)
+        if found.visitor_id != owner_id:
+            return None
+        if not client_messages:
+            return None
+        stored = [ChatMessage(message.role, message.content) for message in found.messages]
+        last = client_messages[-1]
+        if stored and stored[-1].role == "user" and stored[-1].content == last.content:
+            return stored
+        return [*stored, last]

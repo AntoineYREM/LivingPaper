@@ -20,6 +20,7 @@ from livingpaper.application.chat_models import EmbeddingModel
 from livingpaper.application.chat_options import read_rag_options
 from livingpaper.application.clock import SystemClock
 from livingpaper.application.connection_tester import LlmConnectionTester
+from livingpaper.application.conversations import ConversationService
 from livingpaper.application.library import Library
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.passage_retriever import PassageRetriever
@@ -48,6 +49,7 @@ from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.persistence.sql_admin_store import SqlAdminStore
+from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
@@ -62,6 +64,7 @@ from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
 from livingpaper.web.pages import (
     add,
+    admin_conversations,
     admin_offer,
     book,
     character,
@@ -80,6 +83,7 @@ from livingpaper.web.security_headers import SecurityHeadersMiddleware
 from livingpaper.web.templating import TEMPLATES_DIRECTORY, Templates
 from livingpaper.web.upload_limit import UploadLimitMiddleware
 from livingpaper.web.version import app_version
+from livingpaper.web.visitor_id import VisitorIdMiddleware
 
 logger = logging.getLogger(__name__)
 # One hash for the whole process: a missing e-mail then takes as long as a wrong password, without hashing at each start.
@@ -134,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.passwords = Argon2Passwords()
     app.state.dummy_password_hash = _DUMMY_PASSWORD_HASH
     app.state.clock = SystemClock()
+    app.state.conversations = ConversationService(SqlConversationStore(open_sessions(app.state.database)), _AppClock(app))
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
@@ -229,6 +234,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         provider,
         sign_in,
         admin_offer,
+        admin_conversations,
     ):
         app.include_router(page.router)
 
@@ -244,6 +250,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(UploadLimitMiddleware, limits={"/add": add.MAX_REQUEST_BYTES, "/import": import_page.MAX_REQUEST_BYTES})
     app.add_middleware(StaticFilesMiddleware, directory=settings.static_directory)
     app.add_middleware(CanonicalAddressMiddleware)
+    app.add_middleware(VisitorIdMiddleware)
     app.add_middleware(AdminGuardMiddleware)
     # Outermost: every answer, even a redirect or a file, carries the headers.
     app.add_middleware(SecurityHeadersMiddleware)
@@ -282,6 +289,16 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             if isinstance(app.state.tracing, LangfuseTracing):
                 # The traces still waiting are sent before the application stops.
                 app.state.tracing.shutdown()
+
+
+class _AppClock:
+    """The clock of the application, read at each call so the tests can replace app.state.clock."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def now(self) -> Any:
+        return self.app.state.clock.now()
 
 
 class _PublicChatSettings:

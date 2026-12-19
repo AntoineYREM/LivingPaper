@@ -61,6 +61,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `ExampleCatalog`, `BookArchive` | `examples/*.json`, export and import of a book | persistence |
 | `AdminStore`, `PasswordHasher` | The admin account, recovery codes, sessions and sign-in locks in the database (`SqlAdminStore`); Argon2id hashes (`Argon2Passwords`) | persistence, infrastructure |
 | `OfferStore` | The public offer of platform mode: chat models, books offered, featured characters (`SqlOfferStore`) | persistence |
+| `ConversationStore` | The stored conversations of platform mode: visitor, book, character, messages, dates (`SqlConversationStore`) | persistence |
 | `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
@@ -77,13 +78,15 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   for vectorization, the parts are read as numbered passages (`PassageCutter`), the passages are saved with their scenes
   (`PassageIndex`) and turned into vectors (`BookIndexer`, `EmbeddingModel`). The same queue indexes a book again when its page asks.
   At the end the stored text is deleted.
-- **Chat** (`CharacterChat`): the browser sends the conversation (nothing is stored), the server checks it and runs a small
+- **Chat** (`CharacterChat`): the browser sends the conversation, the server checks it and runs a small
   LangGraph graph: search the passages, then stream the reply back as NDJSON. The prompt is built from the saved sheet and the
   story of the book (`chat.story`). For an indexed book, `PassageRetriever` vectorizes the recent messages and the last one (or a
   query the chat model writes, `RAG_QUERY_MODE=rewrite`) and takes the closest passages, which replace the story
   (`chat.passages`, with the short plot); with `RAG_QUERY_MODE=tool`, the chat model gets a tool and searches when it needs to. Any
-  failure falls back, with a notice. In platform mode a visitor chats with the model chosen for the public
-  (`OfferService.public_chat_provider`), never with the chat model of the settings page; with no public model the chat is off.
+  failure falls back, with a notice. In personal mode nothing is stored. In platform mode a visitor chats with the model chosen
+  for the public (`OfferService.public_chat_provider`), never with the chat model of the settings page; with no public model the
+  chat is off. Each visitor message and reply are stored (`ConversationService`); the owner can reopen the conversation
+  (`?conversation=` on the chat page) and continue it. Another visitor cannot read or write it.
 - **Public offer** (`OfferService`, PAPER-145): the admin chooses the chat models, the books offered to the public and to
   classes, and the 3 featured characters. A visitor sees only the books offered to the public; any other book answers 404.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
@@ -115,7 +118,9 @@ Its tables are made and changed by the **Alembic** migrations of `persistence/mi
 application serves a page (`migrate`, in the lifespan of `web/app.py`): a database that cannot be reached or migrated stops the
 start. The first migration only makes `schema_info`, which says which application owns the database. The second adds the
 admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). The third adds the public offer:
-the chat models of the public and of classes, the books offered, and the 3 featured characters (PAPER-145). A new migration is a file
+the chat models of the public and of classes, the books offered, and the 3 featured characters (PAPER-145). The fourth adds
+the stored conversations of visitors and their messages (PAPER-146); costs of PAPER-147 do not live on those rows, so
+deleting a conversation does not delete a cost. A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,
