@@ -14,9 +14,11 @@ from livingpaper.application.conversations import ConversationService
 from livingpaper.domain.classes import code_is_valid as class_code_is_valid
 from livingpaper.domain.students import (
     IP_LOCK_AFTER,
+    IP_WINDOW_MINUTES,
     KEEP_DAYS,
     LOCK_AFTER,
     LOCK_MINUTES,
+    SESSION_HOURS,
     NameProblem,
     code_is_valid,
     parse_student_name,
@@ -24,6 +26,8 @@ from livingpaper.domain.students import (
 
 KEEP = timedelta(days=KEEP_DAYS)
 LOCK = timedelta(minutes=LOCK_MINUTES)
+IP_WINDOW = timedelta(minutes=IP_WINDOW_MINUTES)
+SESSION = timedelta(hours=SESSION_HOURS)
 
 
 class JoinOutcome(StrEnum):
@@ -250,7 +254,6 @@ class StudentService:
                 return JoinResult(JoinOutcome.NEED_CODE, student=again, class_id=classroom.id, name=again.name)
             return JoinResult(JoinOutcome.FULL, class_id=classroom.id, name=stored_name)
         session_id = self._open_session(created.id)
-        self.store.clear_lock("ip", ip_hash)
         return JoinResult(
             JoinOutcome.CREATED,
             student=created,
@@ -286,7 +289,6 @@ class StudentService:
                 return JoinResult(JoinOutcome.LOCKED, class_id=classroom.id, name=found.name)
             return JoinResult(JoinOutcome.WRONG_CODE, student=found, class_id=classroom.id, name=found.name)
         self.store.clear_lock("name", f"{classroom.id}:{name_key}")
-        self.store.clear_lock("ip", ip_hash)
         session_id = self._open_session(found.id)
         return JoinResult(JoinOutcome.SIGNED_IN, student=found, session_id=session_id, class_id=classroom.id, name=found.name)
 
@@ -295,6 +297,9 @@ class StudentService:
             return None
         found = self.store.session(hash_session_id(session_id))
         if found is None:
+            return None
+        if found.created_at + SESSION <= self.clock.now():
+            self.store.delete_session(found.id_hash)
             return None
         student = self.store.get(found.student_id)
         if student is None:
@@ -441,7 +446,13 @@ class StudentService:
         return self._locked("name", f"{class_id}:{name_key}")
 
     def _ip_locked(self, ip_hash: str) -> bool:
-        return self._locked("ip", ip_hash)
+        found = self.store.lock("ip", ip_hash)
+        if found is None or found.locked_until is None:
+            return False
+        if found.locked_until <= self.clock.now():
+            self.store.clear_lock("ip", ip_hash)
+            return False
+        return found.failures >= IP_LOCK_AFTER
 
     def _locked(self, kind: str, lock_key: str) -> bool:
         found = self.store.lock(kind, lock_key)
@@ -456,7 +467,16 @@ class StudentService:
         self._fail("name", f"{class_id}:{name_key}", LOCK_AFTER)
 
     def _fail_ip(self, ip_hash: str) -> None:
-        self._fail("ip", ip_hash, IP_LOCK_AFTER)
+        now = self.clock.now()
+        found = self.store.lock("ip", ip_hash)
+        if found is None or found.locked_until is None or found.locked_until <= now:
+            failures = 1
+            window_end = now + IP_WINDOW
+        else:
+            failures = found.failures + 1
+            window_end = found.locked_until
+        locked_until = now + LOCK if failures >= IP_LOCK_AFTER else window_end
+        self.store.save_lock(AttemptLock("ip", ip_hash, failures, locked_until))
 
     def _fail(self, kind: str, lock_key: str, after: int) -> None:
         found = self.store.lock(kind, lock_key)

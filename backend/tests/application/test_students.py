@@ -136,6 +136,41 @@ def test_failed_class_codes_lock_the_ip_but_successful_entries_do_not() -> None:
     assert opened.outcome == JoinOutcome.CREATED
 
 
+def test_a_success_does_not_reset_ip_failures_and_old_failures_leave_the_window() -> None:
+    students, _classes, clock, _conversations = _service()
+    created = students.join("K7M4QX", "Julie M.", "school")
+    for _ in range(10):
+        students.join("ZZZZZZ", "Bob B.", "guess")
+    again = students.enter("K7M4QX", "Julie M.", created.shown_code or "", "guess")
+    for _ in range(10):
+        students.join("ZZZZZZ", "Bob B.", "guess")
+    locked = students.join("K7M4QX", "Paul D.", "guess")
+    for _ in range(19):
+        students.join("ZZZZZZ", "Bob B.", "later")
+    clock.advance(minutes=15)
+    for _ in range(19):
+        students.join("ZZZZZZ", "Bob B.", "later")
+    still = students.join("K7M4QX", "Lea B.", "later")
+
+    assert again.outcome == JoinOutcome.SIGNED_IN
+    assert locked.outcome == JoinOutcome.LIMITED
+    assert still.outcome == JoinOutcome.CREATED
+
+
+def test_a_student_session_is_refused_after_twelve_hours() -> None:
+    students, _classes, clock, _conversations = _service()
+    created = students.join("K7M4QX", "Julie M.", "ip")
+    assert created.session_id is not None
+    clock.advance(hours=11)
+    still = students.session_student(created.session_id)
+    clock.advance(hours=1)
+    expired = students.session_student(created.session_id)
+
+    assert still is not None
+    assert expired is None
+    assert students.session_student(created.session_id) is None
+
+
 def test_closing_the_class_keeps_the_session_until_the_next_message() -> None:
     students, classes, _clock, _conversations = _service()
     created = students.join("K7M4QX", "Julie M.", "ip")

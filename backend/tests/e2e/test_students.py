@@ -153,6 +153,13 @@ def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
     julie.locator("#chat-message").fill("Hello")
     julie.get_by_role("button", name="Send").click()
     expect(julie.get_by_text(REPLY)).to_be_visible()
+    first_id = julie.evaluate("() => new URL(window.location.href).searchParams.get('conversation')")
+    julie.locator("#chat-message").fill("Again")
+    julie.get_by_role("button", name="Send").click()
+    expect(julie.get_by_text("Hello")).to_be_visible()
+    expect(julie.locator("#chat-log")).to_contain_text("Again")
+    second_id = julie.evaluate("() => new URL(window.location.href).searchParams.get('conversation')")
+    assert first_id and first_id == second_id
     first.close()
 
     second = browser.new_context(base_url=url, locale="en-US", **DESKTOP)

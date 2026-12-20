@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Student entry (PAPER-154): a successful join or code no longer resets the per-IP failure count, and IP failures older
+  than 15 minutes no longer count. A student session cookie still has no expiry, and the server refuses a session older
+  than 12 hours.
 - A signed-in teacher stays a visitor in platform mode (PAPER-152): chat uses the public model, budgets, rate limits,
   Turnstile and moderation; a book not offered is 404; export and admin links stay hidden. The teacher session only adds
   the teacher header, `/teacher`, and the redirect of `/` to that page. The kill switch alert, the new-request mail and

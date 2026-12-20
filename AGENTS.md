@@ -177,7 +177,9 @@ closes or reopens a class and asks for a new code. Creating a class needs the ti
 `/privacy`. Class chat budgets are 2 USD per class and 20 USD for all classes per calendar month (Europe/Paris), editable by
 the admin with the limits. A signed-in teacher stays a visitor for the public chat.
 Students (PAPER-154): the Class tab takes the class code and a first name with an initial. A new name gets a 4-digit code
-shown once; a known name asks for the code. The student session ends with the browser. A student sees only the books of
+shown once; a known name asks for the code. The student session cookie ends with the browser; the server also refuses a
+session older than 12 hours. Failed class codes and student codes are counted per IP in a 15-minute window, and a success
+does not reset that count. A student sees only the books of
 their class and their own conversations. The teacher lists students and codes, creates students in advance, and can give a
 new code, rename or remove a student. Students and their conversations are deleted 1 year after the last message.
 

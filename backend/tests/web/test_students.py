@@ -187,7 +187,9 @@ def test_a_student_chats_with_the_class_model_and_history_comes_from_the_server(
     assert forged.status_code == 200
     assert stored is not None
     assert stored.messages[0].content == SECRET
+    assert stored.messages[2].content == "And then?"
     assert all(message.content != "forged" for message in stored.messages)
+    assert len([item for item in app.state.conversations.list_newest() if item.student_id == stored.student_id]) == 1
     assert costs
     assert site == 0
     assert SECRET not in caplog.text

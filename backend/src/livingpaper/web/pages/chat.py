@@ -195,8 +195,6 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
                 headers=headers,
                 request=request,
             )
-            if student:
-                streamed.background = BackgroundTask(_mail_alert_if_needed, request)
             return streamed
         return StreamingResponse(events, media_type="application/x-ndjson; charset=utf-8", headers=headers)
     except Exception:
@@ -248,11 +246,6 @@ def alerts_of(request: Request) -> AlertService:
     return service
 
 
-def _mail_admin_alert(request: Request) -> None:
-    """The alert e-mail holds no message text. A mail failure never stops the chat."""
-    _mail_alert(request)
-
-
 def _mail_alert(request: Request) -> None:
     """The alert e-mail holds no message text. A mail failure never stops the chat."""
     admin = request.app.state.admin_store.get()
@@ -267,10 +260,6 @@ def _mail_alert(request: Request) -> None:
                 request.app.state.mail.send_kill_switch_alert(to=teacher.email, language=teacher.language, recipient="teacher")
     except Exception:
         logger.info("An e-mail could not be sent.")
-
-
-def _mail_alert_if_needed(request: Request) -> None:
-    return
 
 
 def openai_moderation_key_of(app: object) -> str | None:
