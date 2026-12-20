@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from livingpaper.application.chat_models import ChatMessage, UsageMeter
 from livingpaper.web.csrf import HEADER_NAME
 from tests.chat_fakes import ChatModels
 from tests.mail_fakes import RecordingMailer
@@ -246,6 +247,46 @@ def test_summarize_calls_the_model_once_stores_the_summary_and_counts_the_cost(
     for mail in mailer.sent:
         assert SECRET not in mail.body
         assert SUMMARY not in mail.body
+
+
+def test_a_message_during_the_summary_call_leaves_the_summary_out_of_date(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    class_id, code, book = _class_ready(client, app, secret, clock, mailer)
+    student_id, conversation_id = _student_chat(client, app, class_id, code, book)
+    url = _conversation_url(class_id, student_id, conversation_id)
+    models = app.state.chat_models
+    original = models.complete
+
+    async def complete_while_the_student_writes(messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
+        stored = app.state.conversations.get(conversation_id)
+        assert stored is not None
+        app.state.conversations.record_user_message(
+            conversation_id,
+            stored.visitor_id,
+            stored.book_id,
+            stored.character_position,
+            stored.character_name,
+            stored.book_title,
+            "During the summary",
+            student_id=student_id,
+            class_id=class_id,
+        )
+        reply = await original(messages, usage)
+        assert isinstance(reply, str)
+        return reply
+
+    models.complete = complete_while_the_student_writes
+    asked = post_form(client, f"{url}/summarize", {}, page=url)
+    stored = app.state.conversations.get(conversation_id)
+    page = text_of(client.get(url).text)
+
+    assert asked.status_code == 302
+    assert stored is not None and stored.summary == SUMMARY
+    assert stored.summary_message_count == 2
+    assert len(stored.messages) == 3
+    assert "out of date" in page.lower()
 
 
 def test_a_summary_is_out_of_date_after_new_messages_and_a_new_click_replaces_it(

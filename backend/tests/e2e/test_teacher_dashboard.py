@@ -1,15 +1,11 @@
 """PAPER-155: a teacher reads a student conversation, asks a summary, and sees a kill switch alert."""
 
-import gc
 import json
 import re
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import uvicorn
 from playwright.sync_api import Browser, expect
 
 from livingpaper.application.admin_account import create_admin
@@ -22,7 +18,7 @@ from livingpaper.web.app import create_app
 from livingpaper.web.config import Settings
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.mail_texts import CatalogMailTexts
-from tests.e2e.conftest import DESKTOP, EXAMPLES, PHONE
+from tests.e2e.conftest import DESKTOP, EXAMPLES, PHONE, start_uvicorn, stop_uvicorn
 from tests.e2e.fake_llm import FakeLlm
 from tests.mail_fakes import RecordingMailer
 from tests.moderation_fakes import BlockingModerator
@@ -67,16 +63,7 @@ def dashboard_site(tmp_path: Path, llm: FakeLlm) -> Iterator[tuple[str, str, Rec
     created = create_admin(app.state.admin_store, Argon2Passwords(), ADMIN_EMAIL, ADMIN_PASSWORD)
     mailer = RecordingMailer()
     catalog = TranslationCatalog.load(Settings().translations_directory)
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", access_log=False))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 20
-    while not server.started:
-        if time.monotonic() > deadline or not thread.is_alive():
-            raise RuntimeError("The application did not start.")
-        time.sleep(0.02)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    public = f"http://127.0.0.1:{port}"
+    server, thread, public = start_uvicorn(app)
     app.state.mail = MailService(
         mailer,
         SqlLinkTokens(open_sessions(app.state.database)),
@@ -85,9 +72,7 @@ def dashboard_site(tmp_path: Path, llm: FakeLlm) -> Iterator[tuple[str, str, Rec
         public,
     )
     yield public, created.totp_secret, mailer, app
-    server.should_exit = True
-    thread.join(timeout=20)
-    gc.collect()
+    stop_uvicorn(server, thread, app)
 
 
 def _open_class(page: object, url: str, secret: str, mailer: RecordingMailer, llm: FakeLlm) -> str:
@@ -191,6 +176,7 @@ def test_a_teacher_reads_a_conversation_gets_a_summary_and_sees_an_alert(
     expect(seen.get_by_text("Alert")).to_be_visible()
     seen.get_by_role("link", name="4e B").click()
     expect(seen.locator(".alert--error")).to_be_visible()
+    expect(seen.locator(".online").first).to_be_visible()
     seen.get_by_role("link", name="Julie M.").click()
     expect(seen.get_by_text("Hello from Julie")).to_be_visible()
     seen.get_by_role("link", name=re.compile(r"conversation", re.I)).first.click()

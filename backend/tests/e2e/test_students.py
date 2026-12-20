@@ -1,15 +1,12 @@
 """PAPER-154: Julie joins with the class code, chats, comes back with her code, and the teacher sees her."""
 
-import gc
 import json
 import re
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
-import uvicorn
 from playwright.sync_api import Browser, expect
 
 from livingpaper.application.admin_account import create_admin
@@ -22,7 +19,7 @@ from livingpaper.web.app import create_app
 from livingpaper.web.config import Settings
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.mail_texts import CatalogMailTexts
-from tests.e2e.conftest import DESKTOP, EXAMPLES
+from tests.e2e.conftest import DESKTOP, EXAMPLES, PHONE, start_uvicorn, stop_uvicorn
 from tests.e2e.fake_llm import REPLY, FakeLlm
 from tests.mail_fakes import RecordingMailer
 
@@ -65,16 +62,7 @@ def student_site(tmp_path: Path, llm: FakeLlm) -> Iterator[tuple[str, str, Recor
     created = create_admin(app.state.admin_store, Argon2Passwords(), ADMIN_EMAIL, ADMIN_PASSWORD)
     mailer = RecordingMailer()
     catalog = TranslationCatalog.load(Settings().translations_directory)
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", access_log=False))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 20
-    while not server.started:
-        if time.monotonic() > deadline or not thread.is_alive():
-            raise RuntimeError("The application did not start.")
-        time.sleep(0.02)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    public = f"http://127.0.0.1:{port}"
+    server, thread, public = start_uvicorn(app)
     app.state.mail = MailService(
         mailer,
         SqlLinkTokens(open_sessions(app.state.database)),
@@ -83,16 +71,15 @@ def student_site(tmp_path: Path, llm: FakeLlm) -> Iterator[tuple[str, str, Recor
         public,
     )
     yield public, created.totp_secret, mailer
-    server.should_exit = True
-    thread.join(timeout=20)
-    gc.collect()
+    stop_uvicorn(server, thread, app)
 
 
+@pytest.mark.parametrize("viewport", [DESKTOP, PHONE], ids=["desktop", "phone"])
 def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
-    browser: Browser, student_site: tuple[str, str, RecordingMailer], llm: FakeLlm
+    browser: Browser, student_site: tuple[str, str, RecordingMailer], llm: FakeLlm, viewport: dict[str, Any]
 ) -> None:
     url, secret, mailer = student_site
-    context = browser.new_context(base_url=url, locale="en-US", **DESKTOP)
+    context = browser.new_context(base_url=url, locale="en-US", **viewport)
     page = context.new_page()
     page.set_default_timeout(30_000)
 
@@ -137,7 +124,7 @@ def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
     page.get_by_role("banner").get_by_role("button", name="Sign out").click()
     context.close()
 
-    first = browser.new_context(base_url=url, locale="en-US", **DESKTOP)
+    first = browser.new_context(base_url=url, locale="en-US", **viewport)
     julie = first.new_page()
     julie.set_default_timeout(30_000)
     julie.goto("/class")
@@ -162,7 +149,7 @@ def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
     assert first_id and first_id == second_id
     first.close()
 
-    second = browser.new_context(base_url=url, locale="en-US", **DESKTOP)
+    second = browser.new_context(base_url=url, locale="en-US", **viewport)
     back = second.new_page()
     back.set_default_timeout(30_000)
     back.goto("/class")
@@ -180,7 +167,7 @@ def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
     expect(back.get_by_text(REPLY)).to_be_visible()
     second.close()
 
-    teacher = browser.new_context(base_url=url, locale="en-US", **DESKTOP)
+    teacher = browser.new_context(base_url=url, locale="en-US", **viewport)
     seen = teacher.new_page()
     seen.set_default_timeout(30_000)
     seen.goto("/teacher/sign-in")

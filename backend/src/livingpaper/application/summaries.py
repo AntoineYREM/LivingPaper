@@ -171,7 +171,7 @@ class SummaryService:
         if not text:
             return SummaryResult(conversation, SummaryRefusal.FAILED)
         self._store_cost(conversation.class_id or "", provider.id, usage, messages, text)
-        saved = self.conversations.save_summary(conversation.id, text)
+        saved = self.conversations.save_summary(conversation.id, text, len(conversation.messages))
         return SummaryResult(saved)
 
     def _store_cost(

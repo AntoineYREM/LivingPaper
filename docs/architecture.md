@@ -3,6 +3,7 @@
 LivingPaper is a **modular monolith** in the style of **ports and adapters** (hexagonal), in one Python package, `livingpaper`
 (`backend/src/livingpaper`). The business rules know nothing of the web, the files or the AI provider; those are adapters,
 plugged in at one place. How this version compares with the .NET one (up to 0.8.0): [python-backend.md](python-backend.md).
+`MODE` chooses **personal** (the default, no sign-in) or **platform** (the online site). Production deployment is not done.
 
 ```text
                         ┌────────────────────────────────────────────┐
@@ -66,6 +67,8 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `Moderator`, `AlertStore` | OpenAI moderation (`POST /v1/moderations`, no redirect, timeout); kill switch alerts in the database | infrastructure, persistence |
 | `EmailSender`, `LinkTokenStore`, `MailTexts` | SMTP (`SmtpMailer`, TLS, timeout); hashed single-use link tokens (`SqlLinkTokens`); the translation files | infrastructure, persistence, web |
 | `TeacherStore` | Teacher requests, accounts and sessions (`SqlTeacherStore`) | persistence |
+| `ClassStore` | The classes of teachers, their books and codes (`SqlClassStore`) | persistence |
+| `StudentStore` | Students, their sessions and entry locks (`SqlStudentStore`) | persistence |
 | `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
@@ -121,7 +124,7 @@ and `rag.db` once passages of books are kept. The shipped examples are in `examp
 
 ### The database
 
-The books stay JSON files. The new data of version 1.0.0 (accounts, conversations, costs, classes) goes into a database,
+The books stay JSON files. The data of platform mode (accounts, conversations, costs, classes) goes into a database,
 reached with **SQLAlchemy** (2.x, typed) from `persistence` only:
 
 - **Personal mode** (the default): a SQLite file, `data/livingpaper.db`, made by itself at the first start. Nothing to install.

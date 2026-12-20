@@ -59,6 +59,10 @@ class FakeLlm:
         self.release()
         self._server.shutdown()
         self._server.server_close()
+        self._thread.join(timeout=5)
+        sock = getattr(self._server, "socket", None)
+        if sock is not None:
+            sock.close()
 
     # ---- What the handler calls ----
 

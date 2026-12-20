@@ -19,8 +19,13 @@ LivingPaper is at version 0. Only the latest release receives security fixes.
 - **Uploaded files and imported JSON** are untrusted input: type checked on content, size limited, parsed with bounds.
 - **Book text and chat messages** are never written to the logs. With a model for vectorization, the passages of a book are kept
   in the data directory and are part of its export.
-- **There is no authentication in version 0.** Anyone who can reach the application can use the saved API keys. It is made for
-  one person on their own computer or network. **Do not expose it to the Internet** without a reverse proxy that requires a
-  sign-in. This is a documented limit, not a vulnerability; a report that only says "there is no login" will be closed.
+- **Personal mode** (the default) has **no authentication**. Anyone who can reach the application can use the saved API keys. It
+  is made for one person on their own computer or network. **Do not expose it to the Internet** without a reverse proxy that
+  requires a sign-in. This is a documented limit, not a vulnerability; a report that only says "there is no login" in personal
+  mode will be closed.
+- **Platform mode** (`MODE=platform`) has accounts: one admin created by a command, teachers, and students with a class code and
+  a 4-digit code. Visitors chat without an account. Passwords are hashed with Argon2. Sessions live on the server in
+  `HttpOnly`, `Secure`, `SameSite=Lax` cookies. The rules of who sees what are in `docs/specs/platform.md`. Production
+  deployment (PAPER-150) is not done.
 - **LLM base URLs are chosen by the user** and the server calls them, including private addresses, so that local models
-  (Ollama, LM Studio) work. This is deliberate and follows from the previous point.
+  (Ollama, LM Studio) work. This is deliberate in personal mode and follows from the previous point.

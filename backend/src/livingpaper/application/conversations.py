@@ -82,7 +82,7 @@ class ConversationService:
     def delete(self, conversation_id: str) -> bool:
         return self.store.delete(conversation_id)
 
-    def save_summary(self, conversation_id: str, summary: str) -> StoredConversation | None:
+    def save_summary(self, conversation_id: str, summary: str, message_count: int) -> StoredConversation | None:
         found = self.store.get(conversation_id)
         if found is None:
             return None
@@ -90,7 +90,7 @@ class ConversationService:
             found,
             summary=summary,
             summary_at=self.clock.now(),
-            summary_message_count=len(found.messages),
+            summary_message_count=message_count,
         )
         self.store.save(saved)
         return saved

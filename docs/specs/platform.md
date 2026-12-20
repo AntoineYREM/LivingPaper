@@ -1,8 +1,10 @@
 # Specification: LivingPaper online, for everyone and for classes (platform mode)
 
 **Status:** written on 18 December 2026 (PAPER-142) and reviewed by the owner the same day: every point that was "to confirm" is
-decided (section 12). Epic PAPER-141, version 1.0.0. Why: [decision 0014](../decisions/0014-personal-and-platform-modes.md). Each
-Jira ticket of the epic repeats the decisions it needs, with its acceptance criteria.
+decided (section 12). Epic PAPER-141. PAPER-144 to 149 and 151 to 156 are in the code. The owner decided not to set version
+1.0.0 yet, and PAPER-150 (production) is not done. Why: [decision 0014](../decisions/0014-personal-and-platform-modes.md). Each
+Jira ticket of the epic repeats the decisions it needs, with its acceptance criteria. What the code does not yet do is listed
+in section 13.
 
 ## 1. Goal
 
@@ -314,7 +316,7 @@ the current address kept.
 | PAPER-153 (12/15) | 2 | Classes: up to 10 per teacher, books, class code, closing, budgets per class and for all classes |
 | PAPER-154 (13/15) | 2 | Students: the Class tab, 4-digit codes, students created in advance, past conversations, 1-year deletion |
 | PAPER-155 (14/15) | 2 | Teacher dashboard: who is online, conversations, summary on a click, alerts in red, deleting |
-| PAPER-156 (15/15) | 2 | Browser tests of the platform, documentation, release 1.0.0 |
+| PAPER-156 (15/15) | 2 | Browser tests of the platform and documentation. No version 1.0.0, no tag, no release date |
 
 ## 12. Decisions of the owner (18 December 2026)
 
@@ -338,3 +340,18 @@ the privacy page for minors (Q13); OpenAI moderation, very serious cases only, u
 (Q15); e-mails from the new domain with SPF, DKIM and DMARC (Q16); the Groq double count fixed in PAPER-147 (Q17); prices from the
 provider's list; a 20 USD monthly cap for all classes; 10 classes per teacher; a legal notice page; e-mail alerts without the message
 text; "online" on the dashboard.
+
+## 13. What is not done yet
+
+These points of this specification are decided and not in the code:
+
+- **PAPER-150, production:** no VPS deployment, no Caddy, no closed SQL Server port, no automatic deploy, no nightly backups, no
+  legal notice page. The privacy page states what the application keeps; it does not name who runs the site, because that address
+  is not in the configuration.
+- **Version 1.0.0:** the owner decided to keep the current version number, with no tag and no release date.
+- **French texts of the analyses (section 2.2):** a kept French translation of the book summary and the character sheets is not
+  made. The interface is French and English; the analysis still writes English.
+- **SQL Server driver:** the online site still uses `pymssql`, not `mssql-python`.
+- **Public visitor accounts:** after this epic, a visitor account that finds past conversations. No invitation is shown.
+- **Database of personal mode:** a SQLite file is created when the application starts, including in personal mode, because the
+  migrations run at each start.

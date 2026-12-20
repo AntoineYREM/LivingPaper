@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Teacher summaries (PAPER-155): the count of messages kept with a summary is the count of the conversation that was
+  summarized. A message written during the AI call leaves the summary out of date.
 - Student entry (PAPER-154): a successful join or code no longer resets the per-IP failure count, and IP failures older
   than 15 minutes no longer count. A student session cookie still has no expiry, and the server refuses a session older
   than 12 hours.
@@ -20,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Browser tests and documentation of platform mode (PAPER-156): desktop and phone journeys for the visitor home, the
+  visitor budget, admin sign-in, a teacher request, a class, a student who comes back with the code, and the dashboard
+  with "online" and an alert in red. Fake LLM and fake mail only. The privacy page states the facts of what is kept.
 - Teacher dashboard (PAPER-155): a class page shows each student with an online mark when they wrote in the last
   5 minutes, the time of their last message in Europe/Paris, the spending of the month, and whether the chat is off.
   A student's page groups conversations by character and shows the full text, read only, with closed conversations

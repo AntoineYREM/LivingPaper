@@ -414,6 +414,9 @@ def test_the_privacy_page_states_the_facts_of_the_specification(
     assert "1 year" in text or "one year" in text
     assert "30 days" in text
     assert "admin" in text
+    assert "openai" in text
+    assert "first name" in text
+    assert "backup" not in text
     assert 'href="/privacy"' in client.get("/").text
 
 

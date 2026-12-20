@@ -78,11 +78,21 @@ What the tests cover:
     for less motion, or when the page can no longer follow.
 12. **Platform mode, stored conversations** (`tests/web/test_stored_conversations.py`): a visitor message and its reply
     are stored; the admin lists, reads and deletes a conversation; another visitor cannot open it by its id.
-13. **Platform mode, teacher accounts** (`tests/e2e/test_teacher_accounts.py`): a teacher asks, the admin approves, the
-    invitation link sets a password, and the teacher is signed in. The test uses a fake mailer. A signed-in teacher stays
-    under the visitor chat limits (`tests/web/test_teacher_visitor_limits.py`).
-14. **Platform mode, classes** (`tests/e2e/test_classes.py`): a teacher creates a class with two books and sees its code.
-    The checkbox is required. The 11th class, the owner checks and the monthly caps are in `tests/web/test_classes.py`.
+13. **Platform mode, visitor home** (`tests/e2e/test_visitor_chat.py`): on desktop and on a phone, the admin offers an
+    example and 3 featured characters; a visitor chats; when the visitor budget is spent the chat says the characters
+    are resting. Fake LLM and a fake moderator only.
+14. **Platform mode, admin sign-in** (`tests/e2e/test_admin_sign_in.py`): on desktop and on a phone, the admin signs in
+    with a password and a TOTP code, opens the settings, and signs out.
+15. **Platform mode, teacher accounts** (`tests/e2e/test_teacher_accounts.py`): on desktop and on a phone, a teacher
+    asks, the admin approves, the invitation link sets a password, and the teacher is signed in. The test uses a fake
+    mailer. A signed-in teacher stays under the visitor chat limits (`tests/web/test_teacher_visitor_limits.py`).
+16. **Platform mode, classes** (`tests/e2e/test_classes.py`): on desktop and on a phone, a teacher creates a class with
+    two books and sees its code. The checkbox is required. The 11th class, the owner checks and the monthly caps are in
+    `tests/web/test_classes.py`.
+17. **Platform mode, students** (`tests/e2e/test_students.py`): on desktop and on a phone, a student enters by the Class
+    tab, chats, comes back with the 4-digit code, and continues the conversation.
+18. **Platform mode, teacher dashboard** (`tests/e2e/test_teacher_dashboard.py`): on desktop and on a phone, the class
+    page shows "Online" and a kill switch alert in red; the teacher reads a conversation and asks a summary.
 
 When a test fails it keeps a **screenshot and a trace** in `backend/e2e-artifacts` (or in the folder of `E2E_ARTIFACTS`); the CI
 uploads them as the artifact `e2e-failures`. Open a trace with `uv run playwright show-trace trace.zip`. To watch the browser, set
@@ -120,6 +130,6 @@ docker run --rm -e CI=true -v /tmp/ci:/src -w /src/backend ghcr.io/astral-sh/uv:
 
 ## Windows notes
 
-- The browser tests can leave sockets and pipes that Windows closes after the test: those warnings are ignored for the browser tests
-  only (the other tests still fail on any warning).
+- The browser tests close the application server, the fake language model and the browser at the end of each test. Warnings
+  of the Playwright harness stay ignored for the browser tests only (the other tests still fail on any warning).
 - A server started with `uv run livingpaper` keeps the port 8080: stop it before starting another one.

@@ -102,19 +102,26 @@ Scan the QR code with an authenticator app. A second e-mail is refused; the same
 open admin session. Sign in at
 `/sign-in` with the e-mail, the password and a 6-digit code (or a recovery code). The session lasts 12 hours.
 
-Then open **Public offer** (`/admin`): choose the chat model for the public and the one for classes, offer books (only
-public-domain books and public-domain translations), and pick the 3 featured characters. A visitor who is not signed in
-sees those characters and books on the home page and can chat without a key. With no model chosen for the public, the
-chat is not available. Visitor conversations are stored; the admin reads and deletes them at `/admin/conversations`.
-A line under the public chat says they are kept and may be read by the admin. A model without a price cannot be chosen
-for the public or for classes: set the prices on **Budgets** (`/admin/budgets`), where the daily amounts (1 USD for the
-site, 0.05 USD per visitor) and the rate limit (60 messages an hour per IP) are edited too. **Spending**
-(`/admin/spending`) shows today, each day and each visitor. When a budget is spent, the chat says that the characters
-are resting for today; the rest of the site keeps working. One reply at a time is written for a visitor, and a few at a
-time for one IP address. Turnstile is on only when both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set.
-Connect an **OpenAI** provider on the settings page: its key is used for moderation. Without it, visitor chat is off
-and **Public offer** shows a warning. A seriously harmful message closes the conversation; the admin reads the alerts
-at `/admin/alerts`. Each new alert also mails the admin, without the message text.
+Admin steps after the first sign-in:
+
+1. Open **Settings**, connect a provider and keep a chat model. Connect an **OpenAI** provider: its key is used for
+   moderation. Without it, visitor and student chat is off and **Public offer** shows a warning.
+2. Open **Public offer** (`/admin`): choose the chat model for the public and the one for classes, offer books (only
+   public-domain books and public-domain translations), and pick the 3 featured characters.
+3. Open **Budgets** (`/admin/budgets`): set the prices of the models if the list did not give them, the daily amounts
+   (1 USD for the site, 0.05 USD per visitor), the rate limit (60 messages an hour per IP), the class amounts (2 USD per
+   class and 20 USD for all classes per month) and the limits (10 classes per teacher, 40 students per class).
+4. Read **Spending** (`/admin/spending`), **Conversations** (`/admin/conversations`) and **Alerts** (`/admin/alerts`).
+5. Approve or refuse teacher requests at `/admin/teacher-requests`. Manage teachers at `/admin/teachers` (disable, enable,
+   send a password reset).
+
+A visitor who is not signed in sees the featured characters and offered books on the home page and can chat without a key.
+With no model chosen for the public, the chat is not available. Visitor conversations are stored; a line under the public
+chat says they are kept and may be read by the admin. A model without a price cannot be chosen for the public or for
+classes. When a budget is spent, the chat says that the characters are resting for today; the rest of the site keeps
+working. One reply at a time is written for a visitor, and a few at a time for one IP address. Turnstile is on only when
+both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set. A seriously harmful message closes the conversation. Each
+new alert also mails the admin, without the message text.
 
 A teacher asks for an account at `/teacher-request` ("I am a teacher" on the home page). The admin approves or refuses
 at `/admin/teacher-requests`, and manages accounts at `/admin/teachers`. Approval sends an invitation; the teacher sets a
@@ -136,6 +143,9 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATA_DIRECTORY` | `./data` (`/data` in Docker) | Where books, settings, keys and prompts are kept |
+| `HOST` | `127.0.0.1` (`0.0.0.0` in the Docker image) | Address the server listens on |
+| `PORT` | `8080` | Port the server listens on |
+| `ENVIRONMENT` | `production` | `development` reads `.env` and restarts when the code changes |
 | `MODE` | `personal` | `personal`: no sign-in, as today. `platform`: the online site; the admin is created by `livingpaper create-admin` |
 | `DATABASE_URL` | empty: `livingpaper.db` in the data directory | The database of the accounts, conversations and costs. Empty in personal mode: a SQLite file made by itself. The online site gives its SQL Server, see below. Never written in the log with its password |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | Cloudflare Turnstile, platform mode. Both keys, or no check. The secret is never sent to the browser |
