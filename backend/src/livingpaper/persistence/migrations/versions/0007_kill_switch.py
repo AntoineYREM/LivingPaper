@@ -39,4 +39,5 @@ def downgrade() -> None:
     op.drop_index("ix_kill_switch_alert_created_at", table_name="kill_switch_alert")
     op.drop_table("kill_switch_alert")
     with op.batch_alter_table("conversation") as batch:
-        batch.drop_column("blocked")
+        # SQL Server keeps the default of a column as a constraint, which must go first.
+        batch.drop_column("blocked", mssql_drop_default=True)

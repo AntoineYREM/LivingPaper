@@ -2,11 +2,15 @@
 the online site. The tests run on SQLite; with TEST_DATABASE_URL set (the CI job with a SQL Server container), the tests of the
 migrations run on that database too."""
 
+import importlib
+import io
 import os
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, inspect, text
 
@@ -146,3 +150,17 @@ def test_every_migration_can_be_undone(engine: Engine) -> None:
 
     assert current_revision(engine) is None
     assert "schema_info" not in inspect(engine).get_table_names()
+
+
+def test_on_sql_server_the_default_of_a_column_is_dropped_before_the_column() -> None:
+    # SQL Server refuses to drop a column that a default constraint depends on. Seen without a server, in the SQL it would get.
+    migration = importlib.import_module("livingpaper.persistence.migrations.versions.0007_kill_switch")
+    script = io.StringIO()
+    context = MigrationContext.configure(dialect_name="mssql", opts={"as_sql": True, "output_buffer": script})
+
+    with Operations.context(context):
+        migration.downgrade()
+
+    said = script.getvalue().lower()
+    assert "sys.default_constraints" in said
+    assert said.index("sys.default_constraints") < said.index("drop column blocked")

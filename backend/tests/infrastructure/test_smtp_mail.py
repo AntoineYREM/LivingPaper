@@ -126,6 +126,7 @@ class FakeSmtp:
                         self.saw_starttls = True
                         client.sendall(b"220 Ready to start TLS\r\n")
                         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                        context.minimum_version = ssl.TLSVersion.TLSv1_2
                         context.load_cert_chain(str(self.cert_file), str(self.key_file))
                         client = context.wrap_socket(client, server_side=True)
                     elif upper.startswith("AUTH"):
