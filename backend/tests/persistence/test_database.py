@@ -7,10 +7,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, inspect, text
 
 from livingpaper.persistence.database import (
     DEFAULT_FILE_NAME,
+    _config,
     current_revision,
     database_url,
     describe,
@@ -104,6 +106,13 @@ def test_a_session_runs_on_the_database(engine: Engine) -> None:
 
 def test_a_new_database_has_no_revision(engine: Engine) -> None:
     assert current_revision(engine) is None
+
+
+def test_the_migrations_have_one_head() -> None:
+    heads = ScriptDirectory.from_config(_config()).get_heads()
+
+    assert len(heads) == 1
+    assert heads[0] == "0005"
 
 
 def test_the_migration_brings_the_database_to_the_last_revision(engine: Engine) -> None:

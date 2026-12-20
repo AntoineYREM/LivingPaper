@@ -105,7 +105,14 @@ def _handler(llm: FakeLlm) -> type[BaseHTTPRequestHandler]:
             else:
                 models = {
                     "object": "list",
-                    "data": [{"id": "other-model", "object": "model"}, {"id": "fake-model", "object": "model"}],
+                    "data": [
+                        {"id": "other-model", "object": "model"},
+                        {
+                            "id": "fake-model",
+                            "object": "model",
+                            "pricing": {"prompt": "0.00000015", "completion": "0.00000015"},
+                        },
+                    ],
                 }
                 self._send(200, json.dumps(models).encode())
 

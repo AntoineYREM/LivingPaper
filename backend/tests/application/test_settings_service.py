@@ -3,11 +3,12 @@
 import asyncio
 from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pytest
 
-from livingpaper.application.connections import ConnectionFailure, ConnectionTestResult, ModelListResult
+from livingpaper.application.connections import CatalogModel, ConnectionFailure, ConnectionTestResult, ModelListResult
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.domain.errors import FieldError
 from livingpaper.domain.providers import LlmSettings, ModelKind, ModelUse, ProviderDraft, ProviderErrors
@@ -103,6 +104,19 @@ def test_the_list_is_remembered_for_a_quarter_of_an_hour_unless_a_refresh_is_ask
     assert len(catalog.calls) == 3
     assert models is not None and models.models[0].id == "openai/gpt-5-mini"
     assert run(svc.get_models("nobody")) is None
+
+
+def test_keeping_a_model_copies_the_prices_the_list_gives() -> None:
+    catalog = FakeCatalog(
+        ModelListResult([CatalogModel("openai/gpt-5-mini", "GPT-5 mini", ModelKind.CHAT, 400_000, Decimal("0.25"), Decimal("2"))])
+    )
+    svc, repository, _, _ = service(catalog)
+    account = connect(svc)
+
+    run(svc.keep(account, "openai/gpt-5-mini"))
+
+    kept = repository.settings.models[0]
+    assert (kept.input_price, kept.output_price) == (Decimal("0.25"), Decimal("2"))
 
 
 def test_keeping_a_chat_model_fills_analysis_and_chat_with_what_the_provider_said_of_it() -> None:

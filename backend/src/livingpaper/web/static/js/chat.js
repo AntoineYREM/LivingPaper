@@ -205,6 +205,11 @@
     }
   };
 
+  const turnstileToken = () => {
+    const field = document.querySelector('[name="cf-turnstile-response"]');
+    return field && 'value' in field ? field.value : '';
+  };
+
   const send = async (text) => {
     busy = true;
     follow = true; // Sending is going back to the talk.
@@ -222,7 +227,7 @@
       const response = await fetch(root.dataset.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
-        body: JSON.stringify({ messages, conversationId }),
+        body: JSON.stringify({ messages, conversationId, turnstileToken: turnstileToken() }),
       });
       if (!response.ok || !response.body) {
         failure = response.status === 404 ? 'notFound' : response.status === 409 ? 'noModel' : 'refused';

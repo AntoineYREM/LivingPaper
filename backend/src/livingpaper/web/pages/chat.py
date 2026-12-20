@@ -13,17 +13,24 @@ import json
 import logging
 import secrets
 from collections.abc import AsyncIterator
+from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import Response, StreamingResponse
+from starlette.types import Send
 
+from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat, ChatFailure, ChatReplyError, is_conversation_id
-from livingpaper.application.chat_models import ChatMessage
+from livingpaper.application.chat_models import ChatBill, ChatMessage, UsageMeter
 from livingpaper.application.conversation import ConversationLimits, check_conversation
 from livingpaper.application.conversations import ConversationService
 from livingpaper.application.passages import BookShelf
+from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import Book, Character
+from livingpaper.domain.costs import CostLine, call_cost, paris_day, tokens_from_letters
+from livingpaper.domain.providers import LlmSettings
 from livingpaper.web.localization.localizer import Localizer
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.pages.character import find_character
@@ -58,6 +65,7 @@ def chat_page(request: Request, book_id: str, position: int, conversation: str |
         "conversation_id": stored.id if stored else "",
         "history": json.dumps(history, ensure_ascii=False).replace("<", "\\u003c"),
         "history_messages": history,
+        "turnstile_site_key": _turnstile_site_key(request) if is_visitor(request) else "",
     }
     return templates_of(request).response(request, "chat.html", context)
 
@@ -68,7 +76,7 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
         raise HTTPException(status_code=400)
     found, character = find_character(request, book_id, position)
     body = await _read_body(request)
-    conversation, conversation_id = _conversation(body)
+    conversation, conversation_id, turnstile_token = _conversation(body)
     problem = check_conversation(conversation) if conversation is not None else "UnknownRole"
     if problem is not None or conversation is None:
         logger.info("A conversation was refused: %s.", problem)
@@ -76,46 +84,93 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
     available = visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available()
     if not available:
         return Response(status_code=409)
-    stored_id: str | None = None
-    if is_visitor(request):
-        owner = visitor_id(request)
-        stored_id = conversation_id if conversation_id is not None else secrets.token_hex(16)
-        history = conversations_of(request).history_or_client(stored_id, owner, conversation)
-        if history is None:
-            raise HTTPException(status_code=404)
-        owned = conversations_of(request).owned(stored_id, owner)
-        if owned is not None and (owned.book_id != str(found.book.id) or owned.character_position != character.position):
-            raise HTTPException(status_code=404)
-        conversation = history
-        problem = check_conversation(conversation)
-        if problem is not None:
-            logger.info("A conversation was refused: %s.", problem)
-            return Response(status_code=400)
-        saved = conversations_of(request).record_user_message(
-            conversation_id=stored_id,
-            owner_id=owner,
-            book_id=str(found.book.id),
-            character_position=character.position,
-            character_name=character.name,
-            book_title=found.book.title,
-            user_message=conversation[-1].content,
+    visitor = is_visitor(request)
+    if visitor:
+        refused = await _visitor_gate(request, conversation, turnstile_token)
+        if refused is not None:
+            return refused
+    try:
+        stored_id: str | None = None
+        if visitor:
+            owner = visitor_id(request)
+            stored_id = conversation_id if conversation_id is not None else secrets.token_hex(16)
+            history = conversations_of(request).history_or_client(stored_id, owner, conversation)
+            if history is None:
+                raise HTTPException(status_code=404)
+            owned = conversations_of(request).owned(stored_id, owner)
+            if owned is not None and (owned.book_id != str(found.book.id) or owned.character_position != character.position):
+                raise HTTPException(status_code=404)
+            conversation = history
+            problem = check_conversation(conversation)
+            if problem is not None:
+                logger.info("A conversation was refused: %s.", problem)
+                _release_reply(request)
+                return Response(status_code=400)
+            saved = conversations_of(request).record_user_message(
+                conversation_id=stored_id,
+                owner_id=owner,
+                book_id=str(found.book.id),
+                character_position=character.position,
+                character_name=character.name,
+                book_title=found.book.title,
+                user_message=conversation[-1].content,
+            )
+            if saved is None:
+                raise HTTPException(status_code=404)
+        shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
+        bill = ChatBill() if visitor else None
+        events = _events(
+            request,
+            character_chat_of(request),
+            found.book,
+            character,
+            conversation,
+            shelf,
+            conversation_id if stored_id is None else stored_id,
+            stored_id,
+            bill,
         )
-        if saved is None:
-            raise HTTPException(status_code=404)
-    shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
-    events = _events(
-        request,
-        character_chat_of(request),
-        found.book,
-        character,
-        conversation,
-        shelf,
-        conversation_id if stored_id is None else stored_id,
-        stored_id,
-    )
-    # A proxy in front must not hold the reply back.
-    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
-    return StreamingResponse(events, media_type="application/x-ndjson; charset=utf-8", headers=headers)
+        # A proxy in front must not hold the reply back.
+        headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+        if visitor:
+            return _ClosingStream(
+                events,
+                media_type="application/x-ndjson; charset=utf-8",
+                headers=headers,
+                request=request,
+            )
+        return StreamingResponse(events, media_type="application/x-ndjson; charset=utf-8", headers=headers)
+    except Exception:
+        if visitor:
+            _release_reply(request)
+        raise
+
+
+class _ClosingStream(StreamingResponse):
+    """Closes the reply when the visitor leaves, so the cost is stored and the in-flight slot is released."""
+
+    def __init__(
+        self,
+        content: AsyncIterator[str],
+        media_type: str,
+        headers: dict[str, str],
+        request: Request | None = None,
+    ) -> None:
+        super().__init__(content, media_type=media_type, headers=headers)
+        self._request = request
+
+    async def stream_response(self, send: Send) -> None:
+        try:
+            await super().stream_response(send)
+        finally:
+            try:
+                close = getattr(self.body_iterator, "aclose", None)
+                if close is not None:
+                    await close()
+            finally:
+                # aclose on a generator that never started does not run its finally, so the slot is released here too.
+                if self._request is not None:
+                    _release_reply(self._request)
 
 
 def character_chat_of(request: Request) -> CharacterChat:
@@ -149,16 +204,18 @@ async def _events(
     shelf: BookShelf,
     conversation_id: str | None,
     stored_id: str | None,
+    bill: ChatBill | None = None,
 ) -> AsyncIterator[str]:
-    reply = ""
+    reply_text = ""
+    reply = chat.reply(book, character, conversation, shelf, conversation_id, bill)
     try:
         if stored_id is not None:
             yield _line({"type": "conversation", "id": stored_id})
-        async for event in chat.reply(book, character, conversation, shelf, conversation_id):
+        async for event in reply:
             if event.kind == "notice":
                 yield _line({"type": "notice", "code": event.value})
             else:
-                reply += event.value
+                reply_text += event.value
                 yield _line({"type": "text", "text": event.value})
         yield _line({"type": "done"})
     except ChatReplyError as error:
@@ -168,9 +225,22 @@ async def _events(
         logger.error("A reply of a character stopped: %s.", type(error).__name__)
         yield _line({"type": "error", "code": str(ChatFailure.UNEXPECTED)})
     finally:
-        # The visitor message is already stored; keep a partial reply too, including when the client disconnects.
-        if stored_id is not None:
-            conversations_of(request).record_reply(stored_id, visitor_id(request), reply)
+        try:
+            close_reply = getattr(reply, "aclose", None)
+            if close_reply is not None:
+                await close_reply()
+        except Exception:
+            logger.error("A reply of a character could not be closed.")
+        try:
+            # The visitor message is already stored; keep a partial reply too, including when the client disconnects.
+            if stored_id is not None:
+                conversations_of(request).record_reply(stored_id, visitor_id(request), reply_text)
+        finally:
+            if bill is not None:
+                try:
+                    _store_bill(request, bill, conversation)
+                finally:
+                    _release_reply(request)
 
 
 def _line(value: dict[str, str]) -> str:
@@ -192,7 +262,7 @@ async def _read_body(request: Request) -> bytes:
     return b"".join(chunks)
 
 
-def _conversation(body: bytes) -> tuple[list[ChatMessage] | None, str | None]:
+def _conversation(body: bytes) -> tuple[list[ChatMessage] | None, str | None, str]:
     """{"messages": [{"role": "user", "content": "..."}], "conversationId": "..."}: the messages, None when it is not that, and the
     id of the conversation, which only groups the traces (None when it is not a valid one, see is_conversation_id)."""
     try:
@@ -201,18 +271,20 @@ def _conversation(body: bytes) -> tuple[list[ChatMessage] | None, str | None]:
         raise HTTPException(status_code=400) from None
     messages = incoming.get("messages") if isinstance(incoming, dict) else None
     conversation_id = incoming.get("conversationId") if isinstance(incoming, dict) else None
+    token = incoming.get("turnstileToken") if isinstance(incoming, dict) else None
+    turnstile_token = token if isinstance(token, str) else ""
     if not is_conversation_id(conversation_id):
         conversation_id = None
     if not isinstance(messages, list):
-        return None, None
+        return None, None, turnstile_token
     conversation: list[ChatMessage] = []
     for message in messages:
         role = message.get("role") if isinstance(message, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
         if role not in ("user", "assistant") or not isinstance(content, str):
-            return None, None
+            return None, None, turnstile_token
         conversation.append(ChatMessage(role, content))
-    return conversation, conversation_id
+    return conversation, conversation_id, turnstile_token
 
 
 def _script_texts(t: Localizer, character: Character) -> dict[str, Any]:
@@ -243,4 +315,119 @@ def _script_texts(t: Localizer, character: Character) -> dict[str, Any]:
         "errorTitle": t("chat.error.title"),
         "notices": {"rewriteFailed": t("chat.notice.rewriteFailed"), "searchFailed": t("chat.notice.searchFailed")},
         "errors": errors,
+        "turnstile": t("chat.turnstile"),
     }
+
+
+def _turnstile_site_key(request: Request) -> str:
+    site = getattr(request.app.state.settings, "turnstile_site_key", None) or ""
+    secret = getattr(request.app.state.settings, "turnstile_secret_key", None) or ""
+    return site if site and secret else ""
+
+
+def _calm(text: str) -> StreamingResponse:
+    async def events() -> AsyncIterator[str]:
+        yield _line({"type": "text", "text": text})
+        yield _line({"type": "done"})
+
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    return StreamingResponse(events(), media_type="application/x-ndjson; charset=utf-8", headers=headers)
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client is not None else "unknown"
+
+
+async def _visitor_gate(request: Request, conversation: list[ChatMessage], turnstile_token: str) -> Response | None:
+    """Turnstile, the rate limit and the budgets, before a visitor message starts. A calm NDJSON reply, never an error page."""
+    t = localizer_of(request)
+    budgets = request.app.state.budgets
+    budgets.clock = request.app.state.clock
+    vid = visitor_id(request)
+    ip_hash = request.app.state.ip_hasher.hash_ip(_client_ip(request))
+    budgets.forget_old_ips()
+    turnstile = getattr(request.app.state, "turnstile", None)
+    if (
+        turnstile is not None
+        and budgets.first_message(vid)
+        and (not turnstile_token.strip() or not await turnstile.verify(turnstile_token, _client_ip(request)))
+    ):
+        return _calm(t("chat.turnstile"))
+    if not budgets.allow_message(ip_hash):
+        return _calm(t("chat.rateLimit"))
+    spent = budgets.may_start(vid, ip_hash)
+    if spent is not None:
+        return _calm(t("chat.resting"))
+    if not budgets.begin_reply(vid, ip_hash):
+        return _calm(t("chat.busy"))
+    try:
+        budgets.record_message(ip_hash)
+        budgets.remember_visitor(vid)
+    except Exception:
+        budgets.end_reply(vid, ip_hash)
+        raise
+    request.state.reply_in_flight = (vid, ip_hash)
+    _ = conversation
+    return None
+
+
+def _release_reply(request: Request) -> None:
+    flight = getattr(request.state, "reply_in_flight", None)
+    if flight is None:
+        return
+    request.state.reply_in_flight = None
+    request.app.state.budgets.end_reply(flight[0], flight[1])
+
+
+def _store_bill(request: Request, bill: ChatBill, conversation: list[ChatMessage]) -> None:
+    if bill.reply.input_tokens == 0 and bill.reply.output_tokens == 0:
+        letters = sum(len(message.content) for message in conversation)
+        bill.reply.add(tokens_from_letters(letters), 0, tokens_from_letters(1))
+    budgets = request.app.state.budgets
+    budgets.clock = request.app.state.clock
+    vid = visitor_id(request)
+    ip_hash = request.app.state.ip_hasher.hash_ip(_client_ip(request))
+    now = request.app.state.clock.now()
+    day = paris_day(now)
+    try:
+        settings = request.app.state.llm_settings.repository.load()
+    except SettingsFileError:
+        return
+    _store_usage(budgets, now, day, vid, ip_hash, "reply", bill.chat_model_id, bill.reply, settings)
+    _store_usage(budgets, now, day, vid, ip_hash, "search", bill.chat_model_id, bill.search, settings)
+    _store_usage(budgets, now, day, vid, ip_hash, "embedding", bill.embedding_model_id, bill.embedding, settings)
+
+
+def _store_usage(
+    budgets: BudgetService,
+    now: datetime,
+    day: str,
+    visitor: str,
+    ip_hash: str,
+    kind: str,
+    model_id: str,
+    usage: UsageMeter,
+    settings: LlmSettings,
+) -> None:
+    if usage.input_tokens == 0 and usage.output_tokens == 0:
+        return
+    model = settings.find_model(model_id) if model_id else None
+    input_price = None if model is None else model.input_price
+    output_price = None if model is None else model.output_price
+    if kind == "embedding":
+        output_price = output_price if output_price is not None else input_price
+    cost = call_cost(usage.input_tokens, usage.output_tokens, input_price, output_price, usage.cached_input_tokens)
+    budgets.add_line(
+        CostLine(
+            at=now,
+            day=day,
+            visitor_id=visitor,
+            ip_hash=ip_hash,
+            kind=kind,
+            model_id=model_id or "",
+            input_tokens=usage.input_tokens,
+            cached_input_tokens=usage.cached_input_tokens,
+            output_tokens=usage.output_tokens,
+            cost=Decimal(0) if cost is None else cost,
+        )
+    )

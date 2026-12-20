@@ -11,6 +11,9 @@ from starlette.datastructures import MutableHeaders
 from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from livingpaper.application.admin_account import session_is_valid
+from livingpaper.web.admin_guard import SESSION_COOKIE
+
 COOKIE_NAME = "lp_visitor"
 # secrets.token_urlsafe(32): 43 characters of base64url.
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -20,6 +23,10 @@ MAX_AGE = 365 * 24 * 3600
 
 def is_valid_visitor_id(value: object) -> bool:
     return isinstance(value, str) and TOKEN_PATTERN.fullmatch(value) is not None
+
+
+def valid_visitor_id(value: str | None) -> bool:
+    return is_valid_visitor_id(value)
 
 
 def visitor_id(request: Request) -> str:
@@ -45,9 +52,8 @@ class VisitorIdMiddleware:
             return
         connection = HTTPConnection(scope)
         settings = connection.app.state.settings
-        signed_in = bool(getattr(connection.state, "admin_signed_in", False))
         issued: str | None = None
-        if settings.mode == "platform" and not signed_in:
+        if settings.mode == "platform" and not _admin_signed_in(connection):
             received = connection.cookies.get(COOKIE_NAME)
             if is_valid_visitor_id(received):
                 connection.state.visitor_id = received
@@ -66,3 +72,14 @@ class VisitorIdMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_cookie)
+
+
+# PAPER-147 named the same middleware this way.
+VisitorCookieMiddleware = VisitorIdMiddleware
+
+
+def _admin_signed_in(connection: HTTPConnection) -> bool:
+    if getattr(connection.state, "admin_signed_in", False):
+        return True
+    session_id = connection.cookies.get(SESSION_COOKIE)
+    return session_is_valid(connection.app.state.admin_store, connection.app.state.clock, session_id)

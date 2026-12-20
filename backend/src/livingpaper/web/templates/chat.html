@@ -77,6 +77,12 @@
             <label class="field__label" for="chat-message">{{ t("chat.message") }}</label>
             <textarea class="textarea" id="chat-message" name="message" rows="1" maxlength="{{ max_length }}" autocomplete="off" aria-describedby="chat-hint"></textarea>
         </div>
+        {% if turnstile_site_key %}
+        <div class="field">
+            <p class="field__label" id="turnstile-label">{{ t("chat.turnstile.label") }}</p>
+            <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" aria-labelledby="turnstile-label"></div>
+        </div>
+        {% endif %}
         <button type="submit" class="button" id="chat-send">{{ t("chat.send") }}</button>
     </form>
     {{ csrf_input() }}
@@ -88,5 +94,8 @@
 {#- The foot of the page would only push the field of the message out of the screen. #}
 {% block folio %}{% endblock %}
 {% block scripts %}
+    {% if turnstile_site_key %}
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
     <script src="{{ asset('js/chat.js') }}" defer></script>
 {% endblock %}

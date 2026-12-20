@@ -45,11 +45,14 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   after a check with one passage, and an example is indexed on demand.
 - "My library" page (books the user analyzed) and "Examples" page (read-only, public-domain books shipped
   already analyzed: they can be read without a key, chatting with their characters needs an LLM chosen for the chat).
-- **Platform mode** (`MODE=platform`, PAPER-144 and PAPER-145): the admin signs in, then on **Public offer** (`/admin`) chooses
+- **Platform mode** (`MODE=platform`, PAPER-144, PAPER-145 and PAPER-147): the admin signs in, then on **Public offer** (`/admin`) chooses
   the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
   and the 3 featured characters. A visitor with no session lands on a home page of those characters (one click starts the chat)
   and the other offered books, with a Sign in link; "My library" and the settings are hidden. Visitors chat with the model for
-  the public only. A book not offered answers 404. Personal mode is unchanged: `/` stays "My library".
+  the public only, within a daily budget (1 USD for the site, 0.05 USD per visitor), a rate limit, one reply at a time per
+  visitor and, when Turnstile is configured, a check before the first message. The cost of each call is stored without the
+  text. A model without a price
+  cannot be the model for the public or for classes. A book not offered answers 404. Personal mode is unchanged: `/` stays "My library".
 - Chat with a character: first person, short SMS-like replies, streamed. In personal mode conversations are not stored. In
   platform mode a visitor conversation is stored (visitor id, book, character, messages, dates) and the admin can read and
   delete it; a line under the chat says so. For a book indexed

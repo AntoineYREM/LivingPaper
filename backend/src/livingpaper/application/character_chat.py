@@ -20,6 +20,7 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 
 from livingpaper.application.chat_models import (
+    ChatBill,
     ChatFailureKind,
     ChatMessage,
     ChatProviderError,
@@ -113,6 +114,7 @@ class _State(TypedDict, total=False):
     passages: list[FoundPassage] | None
     # The model answered while it was given the tool: the reply is written.
     answered: bool
+    bill: ChatBill | None
 
 
 class CharacterChat:
@@ -140,6 +142,7 @@ class CharacterChat:
         conversation: Sequence[ChatMessage],
         shelf: BookShelf = BookShelf.LIBRARY,
         conversation_id: str | None = None,
+        bill: ChatBill | None = None,
     ) -> AsyncIterator[ChatEvent]:
         """The notices, then the reply piece by piece as the model writes it. The conversation must have been checked
         (check_conversation): only its last MAX_SENT_MESSAGES messages go to the model. conversation_id: the id the page made for
@@ -154,7 +157,10 @@ class CharacterChat:
             "provider": self._chosen_provider(),
             "passages": None,
             "answered": False,
+            "bill": bill,
         }
+        if bill is not None:
+            bill.chat_model_id = state["provider"].id
         try:
             config = self.tracing.config(
                 CHAT_TRACE,
@@ -189,7 +195,12 @@ class CharacterChat:
         if self.retriever is None:
             return {}
         retrieval = await self.retriever.find(
-            state["book"], state["key"], state["character"], state["conversation"], state["provider"]
+            state["book"],
+            state["key"],
+            state["character"],
+            state["conversation"],
+            state["provider"],
+            bill=state.get("bill"),
         )
         return self._found(retrieval)
 
@@ -211,8 +222,13 @@ class CharacterChat:
             ),
         )
         model = self._model(state["provider"])
+        bill = state.get("bill")
         try:
-            decision = await model.answer_or_search([ChatMessage("system", system), *state["conversation"]], tool)
+            decision = await model.answer_or_search(
+                [ChatMessage("system", system), *state["conversation"]],
+                tool,
+                None if bill is None else bill.reply,
+            )
         except ChatProviderError as error:
             if error.kind != ChatFailureKind.HTTP or error.status_code not in _TOOLS_REFUSED:
                 raise
@@ -223,7 +239,7 @@ class CharacterChat:
         if decision.text is not None:
             get_stream_writer()(ChatEvent("text", decision.text))
             return {"answered": True}
-        passages = await retriever.search(searchable, [clip(decision.query or "", QUERY_LETTERS)])
+        passages = await retriever.search(searchable, [clip(decision.query or "", QUERY_LETTERS)], bill=state.get("bill"))
         return self._found(Retrieval(passages, []) if passages else Retrieval(None, [ChatNotice.SEARCH_FAILED]))
 
     async def _answer(self, state: _State) -> dict[str, Any]:
@@ -231,7 +247,8 @@ class CharacterChat:
         story = self._passages_story(state, passages) if passages is not None else self._story(state)
         messages = [ChatMessage("system", self._system_prompt(state, story)), *state["conversation"]]
         write = get_stream_writer()
-        async for piece in self._model(state["provider"]).stream(messages):
+        bill = state.get("bill")
+        async for piece in self._model(state["provider"]).stream(messages, None if bill is None else bill.reply):
             write(ChatEvent("text", piece))
         return {}
 

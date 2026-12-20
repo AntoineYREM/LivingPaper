@@ -9,6 +9,8 @@ from livingpaper.web.visitor_id import COOKIE_NAME, is_valid_visitor_id
 from tests.web.conftest import AppFactory
 from tests.web.platform_helpers import FrozenClock, make_admin, platform_app, sign_in, started
 
+COOKIE = "lp_visitor"
+
 
 @pytest.fixture
 def clock() -> FrozenClock:
@@ -93,3 +95,47 @@ def test_https_marks_the_visitor_cookie_secure(make_app: AppFactory) -> None:
         header = cookie_header(page).lower()
 
     assert "secure" in header
+
+
+def test_personal_mode_page_cookies_hold_no_visitor_id(client: TestClient) -> None:
+    page = client.get("/")
+
+    assert COOKIE not in page.cookies
+    assert COOKIE not in client.cookies
+
+
+def test_a_visitor_receives_a_visitor_cookie(platform: tuple[TestClient, str]) -> None:
+    client, _ = platform
+
+    page = client.get("/")
+    cookie = page.cookies.get(COOKIE) or client.cookies.get(COOKIE)
+
+    assert cookie is not None
+    assert len(cookie) == 43
+    header = page.headers.get("set-cookie", "")
+    assert COOKIE in header
+    assert "HttpOnly" in header
+    assert "SameSite=Lax" in header or "samesite=lax" in header.lower()
+    assert "Max-Age=31536000" in header or "max-age=31536000" in header.lower()
+
+
+def test_an_invalid_visitor_cookie_is_replaced_on_the_page(platform: tuple[TestClient, str]) -> None:
+    client, _ = platform
+    client.cookies.set(COOKIE, "not-a-valid-visitor-id")
+
+    page = client.get("/")
+    cookie = page.cookies.get(COOKIE) or client.cookies.get(COOKIE)
+
+    assert cookie is not None
+    assert cookie != "not-a-valid-visitor-id"
+    assert len(cookie) == 43
+
+
+def test_the_admin_settings_page_does_not_receive_a_visitor_cookie(platform: tuple[TestClient, str], clock: FrozenClock) -> None:
+    client, secret = platform
+    assert sign_in(client, secret, clock).status_code == 302
+    client.cookies.delete(COOKIE)
+
+    page = client.get("/settings")
+
+    assert COOKIE not in page.cookies

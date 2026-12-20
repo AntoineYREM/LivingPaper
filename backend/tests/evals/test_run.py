@@ -87,12 +87,12 @@ class Models(ChatModels):
     async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
         if usage is not None:
             usage.add(100, 0, 10)
-        return await super().complete(messages, usage)
+        return await super().complete(messages, None)
 
     async def stream(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> AsyncIterator[str]:
         if usage is not None:
             usage.add(1000, 200, 20)
-        async for piece in super().stream(messages, usage):
+        async for piece in super().stream(messages, None):
             yield piece
 
 

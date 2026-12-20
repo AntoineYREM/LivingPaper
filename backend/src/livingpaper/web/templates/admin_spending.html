@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.spending.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.title") }}</a></p>
+<h1>{{ t("admin.spending.title") }}</h1>
+<p class="lead">{{ t("admin.spending.lead") }}</p>
+
+<section aria-labelledby="today">
+    <h2 id="today">{{ t("admin.spending.today") }}</h2>
+    <p>{{ t("admin.spending.amount", amount=today.cost, day=today.day) }}</p>
+</section>
+
+<section aria-labelledby="days">
+    <h2 id="days">{{ t("admin.spending.days") }}</h2>
+    {% if days %}
+    <ul class="contents">
+        {% for row in days %}
+        <li class="contents__item">
+            <p class="contents__title">{{ row.day }}</p>
+            <p class="contents__meta">{{ t("admin.spending.usd", amount=row.cost) }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("admin.spending.empty") }}</p>
+    {% endif %}
+</section>
+
+<section aria-labelledby="visitors">
+    <h2 id="visitors">{{ t("admin.spending.visitors") }}</h2>
+    {% if visitors %}
+    <ul class="contents">
+        {% for row in visitors %}
+        <li class="contents__item">
+            <p class="contents__title">{{ row.visitor_id }}</p>
+            <p class="contents__meta">{{ t("admin.spending.usd", amount=row.cost) }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("admin.spending.empty") }}</p>
+    {% endif %}
+</section>
+{% endblock %}

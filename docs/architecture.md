@@ -62,6 +62,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `AdminStore`, `PasswordHasher` | The admin account, recovery codes, sessions and sign-in locks in the database (`SqlAdminStore`); Argon2id hashes (`Argon2Passwords`) | persistence, infrastructure |
 | `OfferStore` | The public offer of platform mode: chat models, books offered, featured characters (`SqlOfferStore`) | persistence |
 | `ConversationStore` | The stored conversations of platform mode: visitor, book, character, messages, dates (`SqlConversationStore`) | persistence |
+| `BudgetStore`, `Turnstile`, `IpHasher` | Cost lines, budgets and the rate limit (`SqlCostStore`); Turnstile checked with Cloudflare; IP addresses as HMAC | persistence, infrastructure |
 | `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
@@ -87,6 +88,7 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   for the public (`OfferService.public_chat_provider`), never with the chat model of the settings page; with no public model the
   chat is off. Each visitor message and reply are stored (`ConversationService`); the owner can reopen the conversation
   (`?conversation=` on the chat page) and continue it. Another visitor cannot read or write it.
+  The cost of the call is stored (PAPER-147); a spent budget or rate limit answers with a calm message in the chat.
 - **Public offer** (`OfferService`, PAPER-145): the admin chooses the chat models, the books offered to the public and to
   classes, and the 3 featured characters. A visitor sees only the books offered to the public; any other book answers 404.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
@@ -120,7 +122,8 @@ start. The first migration only makes `schema_info`, which says which applicatio
 admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). The third adds the public offer:
 the chat models of the public and of classes, the books offered, and the 3 featured characters (PAPER-145). The fourth adds
 the stored conversations of visitors and their messages (PAPER-146); costs of PAPER-147 do not live on those rows, so
-deleting a conversation does not delete a cost. A new migration is a file
+deleting a conversation does not delete a cost. The fifth (`0005`) adds the cost lines, the budgets, the rate hits and the
+IP hashes (PAPER-147). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

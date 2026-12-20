@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     examples_directory: Path = REPOSITORY_ROOT / "examples"
     # The prompts shipped with the application, copied to data/prompts.json at the first start.
     default_prompts_file: Path = PACKAGE / "persistence" / "prompts.default.json"
+    # Cloudflare Turnstile, platform mode: both keys, or no check (personal mode, tests, a local platform).
+    turnstile_site_key: str | None = None
+    turnstile_secret_key: str | None = None
 
 
 def load_settings() -> Settings:

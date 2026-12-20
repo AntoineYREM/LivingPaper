@@ -15,6 +15,7 @@ from livingpaper.application.analysis_options import read_analysis_options
 from livingpaper.application.book_analyzer import BookAnalyzer
 from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import BookService
+from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat
 from livingpaper.application.chat_models import EmbeddingModel
 from livingpaper.application.chat_options import read_rag_options
@@ -31,7 +32,9 @@ from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.argon2_passwords import Argon2Passwords
 from livingpaper.infrastructure.book_text_extractor import FileBookTextExtractor
+from livingpaper.infrastructure.cloudflare_turnstile import CloudflareTurnstile
 from livingpaper.infrastructure.fernet_secret_protector import FernetSecretProtector
+from livingpaper.infrastructure.hmac_ip import HmacIpHasher
 from livingpaper.infrastructure.langchain_models import (
     LangChainChatModelFactory,
     LangChainEmbeddingModelFactory,
@@ -50,6 +53,7 @@ from livingpaper.persistence.json_settings_repository import JsonSettingsReposit
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.persistence.sql_admin_store import SqlAdminStore
 from livingpaper.persistence.sql_conversation_store import SqlConversationStore
+from livingpaper.persistence.sql_cost_store import SqlCostStore
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
@@ -64,6 +68,7 @@ from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
 from livingpaper.web.pages import (
     add,
+    admin_budgets,
     admin_conversations,
     admin_offer,
     book,
@@ -135,10 +140,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     secrets = FernetSecretProtector(settings.data_directory / "keys")
     app.state.admin_store = SqlAdminStore(open_sessions(app.state.database), secrets)
     app.state.offer_store = SqlOfferStore(open_sessions(app.state.database))
+    app.state.cost_store = SqlCostStore(open_sessions(app.state.database))
+    app.state.ip_hasher = HmacIpHasher(settings.data_directory / "keys")
+    site_key = (settings.turnstile_site_key or "").strip()
+    secret_key = (settings.turnstile_secret_key or "").strip()
+    app.state.turnstile = CloudflareTurnstile(secret_key) if site_key and secret_key else None
     app.state.passwords = Argon2Passwords()
     app.state.dummy_password_hash = _DUMMY_PASSWORD_HASH
     app.state.clock = SystemClock()
     app.state.conversations = ConversationService(SqlConversationStore(open_sessions(app.state.database)), _AppClock(app))
+    app.state.budgets = BudgetService(app.state.cost_store, app.state.clock)
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
@@ -234,6 +245,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         provider,
         sign_in,
         admin_offer,
+        admin_budgets,
         admin_conversations,
     ):
         app.include_router(page.router)
