@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Sending e-mails in platform mode (PAPER-151): an e-mail port and an SMTP adapter (standard library, Brevo by default, any
+  SMTP server, TLS required, a timeout). The four e-mails (teacher invitation, password reset, new teacher request, kill switch
+  alert) are in French and English from the translation files, in the language of the recipient. Links are single-use, stored
+  only as a hash, valid 7 days (invitation) or 1 hour (reset); a new link of the same purpose cancels the older one. Without
+  SMTP settings the platform starts and logs once that e-mails are off. Personal mode needs nothing. Teacher accounts and the
+  pages of those links come with later tickets.
 - Safety (PAPER-148): the default chat prompt asks the character to stay appropriate for a young audience, in personal
   and platform mode. A prompt the user edited is not overwritten. In platform mode each visitor message is judged by
   OpenAI moderation before the character answers. Self-harm, sexual content involving minors, and threatening hate or

@@ -112,7 +112,7 @@ def test_the_migrations_have_one_head() -> None:
     heads = ScriptDirectory.from_config(_config()).get_heads()
 
     assert len(heads) == 1
-    assert heads[0] == "0007"
+    assert heads[0] == "0008"
 
 
 def test_the_migration_brings_the_database_to_the_last_revision(engine: Engine) -> None:

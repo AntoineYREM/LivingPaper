@@ -514,6 +514,14 @@
   "admin.spending.visitors": "Chaque visiteur",
   "admin.spending.amount": "{amount} USD le {day}",
   "admin.spending.usd": "{amount} USD",
-  "admin.spending.empty": "Rien n’a encore été dépensé."
+  "admin.spending.empty": "Rien n’a encore été dépensé.",
 
+  "mail.invitation.subject": "Votre invitation à LivingPaper",
+  "mail.invitation.body": "Bonjour {name},\n\nVotre demande de compte enseignant a été acceptée. Ouvrez ce lien pour choisir votre mot de passe. Il sert une fois et reste valable {days} jours :\n{link}\n\nSi vous n’avez pas demandé de compte, ignorez cet e-mail.",
+  "mail.reset.subject": "Réinitialiser votre mot de passe LivingPaper",
+  "mail.reset.body": "Bonjour {name},\n\nOuvrez ce lien pour choisir un nouveau mot de passe. Il sert une fois et reste valable {hours} heure :\n{link}\n\nSi vous n’avez pas demandé cette réinitialisation, ignorez cet e-mail.",
+  "mail.request.subject": "Une nouvelle demande d’enseignant",
+  "mail.request.body": "Un enseignant a demandé un compte.\n\nNom : {name}\nE-mail : {email}\nÉcole : {school}\n\nOuvrir les demandes : {link}",
+  "mail.alert.subject": "Une conversation a été bloquée",
+  "mail.alert.body": "Le coupe-circuit a bloqué une conversation. Le message lui-même n’est pas dans cet e-mail. Ouvrir l’alerte : {link}"
 }

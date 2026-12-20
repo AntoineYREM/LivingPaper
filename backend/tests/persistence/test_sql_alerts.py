@@ -32,7 +32,7 @@ def test_the_seventh_migration_adds_blocked_conversations_and_alerts(tmp_path: P
     finally:
         engine.dispose()
 
-    assert revision == "0007"
+    assert revision == "0008"
     assert "blocked" in columns
     assert "kill_switch_alert" in tables
 

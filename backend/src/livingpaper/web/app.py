@@ -24,6 +24,8 @@ from livingpaper.application.clock import SystemClock
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.conversations import ConversationService
 from livingpaper.application.library import Library
+from livingpaper.application.mail import EmailSender, OffMailer
+from livingpaper.application.mail_service import MailService
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.passage_retriever import PassageRetriever
 from livingpaper.application.platform_offer import LibraryOfferBooks, OfferService
@@ -44,6 +46,7 @@ from livingpaper.infrastructure.langchain_models import (
 from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.infrastructure.openai_moderation import OpenAiModeration
+from livingpaper.infrastructure.smtp_mail import SmtpMailer, read_smtp_options
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
 from livingpaper.persistence.database import database_url, describe, migrate, open_engine, open_sessions
@@ -57,6 +60,7 @@ from livingpaper.persistence.sql_admin_store import SqlAdminStore
 from livingpaper.persistence.sql_alert_store import SqlAlertStore
 from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
+from livingpaper.persistence.sql_link_tokens import SqlLinkTokens
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
@@ -69,6 +73,7 @@ from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
+from livingpaper.web.mail_texts import CatalogMailTexts
 from livingpaper.web.pages import (
     add,
     admin_alerts,
@@ -155,6 +160,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.conversations = ConversationService(SqlConversationStore(open_sessions(app.state.database)), _AppClock(app))
     app.state.alerts = AlertService(SqlAlertStore(open_sessions(app.state.database)), _AppClock(app))
     app.state.budgets = BudgetService(app.state.cost_store, app.state.clock)
+    smtp = read_smtp_options(variables) if settings.mode == "platform" else None
+    mailer: EmailSender
+    public_url = ""
+    if smtp is not None:
+        mailer = SmtpMailer(smtp)
+        public_url = smtp.public_url
+        logger.info("E-mails are on (%s).", smtp.host)
+    else:
+        mailer = OffMailer()
+        if settings.mode == "platform":
+            logger.info("E-mails are off.")
+    app.state.mail = MailService(
+        mailer,
+        SqlLinkTokens(open_sessions(app.state.database)),
+        CatalogMailTexts(catalog),
+        app.state.clock,
+        public_url,
+    )
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)

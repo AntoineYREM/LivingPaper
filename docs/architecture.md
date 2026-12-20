@@ -64,6 +64,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `ConversationStore` | The stored conversations of platform mode: visitor, book, character, messages, dates (`SqlConversationStore`) | persistence |
 | `BudgetStore`, `Turnstile`, `IpHasher` | Cost lines, budgets and the rate limit (`SqlCostStore`); Turnstile checked with Cloudflare; IP addresses as HMAC | persistence, infrastructure |
 | `Moderator`, `AlertStore` | OpenAI moderation (`POST /v1/moderations`, no redirect, timeout); kill switch alerts in the database | infrastructure, persistence |
+| `EmailSender`, `LinkTokenStore`, `MailTexts` | SMTP (`SmtpMailer`, TLS, timeout); hashed single-use link tokens (`SqlLinkTokens`); the translation files | infrastructure, persistence, web |
 | `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
@@ -128,7 +129,7 @@ the chat models of the public and of classes, the books offered, and the 3 featu
 the stored conversations of visitors and their messages (PAPER-146); costs of PAPER-147 do not live on those rows, so
 deleting a conversation does not delete a cost. The fifth (`0005`) adds the cost lines, the budgets, the rate hits and the
 IP hashes (PAPER-147). The seventh (`0007`, down from `0005`) adds the blocked flag of a conversation and the kill switch
-alerts (PAPER-148). A new migration is a file
+alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed single-use e-mail link tokens (PAPER-151). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

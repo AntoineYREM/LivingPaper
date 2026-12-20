@@ -169,7 +169,8 @@ docker compose up --build                     # run the app in a container (http
 ```
 
 Configuration comes from environment variables. Copy `.env.example` to `.env` for local development; `.env` is
-never committed. `MODE` is `personal` (the default) or `platform`.
+never committed. `MODE` is `personal` (the default) or `platform`. Platform e-mails use `SMTP_*` and `PUBLIC_URL` (PAPER-151);
+without them the platform starts with e-mails off.
 
 ## Security rules
 

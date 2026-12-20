@@ -95,6 +95,8 @@ database is migrated, then create the admin (from `backend/`, or in the containe
 MODE=platform uv run livingpaper create-admin
 ```
 
+Without SMTP settings the site still starts, and the log says once that e-mails are off. Personal mode needs no SMTP setting.
+
 The command asks for the e-mail and the password, then shows a QR code and the TOTP secret **once**, with recovery codes.
 Scan the QR code with an authenticator app. A second e-mail is refused; the same e-mail resets the password and ends every
 open admin session. Sign in at
@@ -124,6 +126,11 @@ Everything is optional. Set these as environment variables (in Docker, under `en
 | `MODE` | `personal` | `personal`: no sign-in, as today. `platform`: the online site; the admin is created by `livingpaper create-admin` |
 | `DATABASE_URL` | empty: `livingpaper.db` in the data directory | The database of the accounts, conversations and costs. Empty in personal mode: a SQLite file made by itself. The online site gives its SQL Server, see below. Never written in the log with its password |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | Cloudflare Turnstile, platform mode. Both keys, or no check. The secret is never sent to the browser |
+| `SMTP_HOST` | `smtp-relay.brevo.com` when the other SMTP settings are set | The SMTP server of platform e-mails. Any server works. TLS is required |
+| `SMTP_PORT` | `587` | `587` uses STARTTLS; `465` uses TLS from the first byte |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | empty | The SMTP login, its password (never logged) and the sender address. All three, with `PUBLIC_URL`, turn e-mails on |
+| `SMTP_TIMEOUT` | `15` | Seconds to wait for the SMTP server |
+| `PUBLIC_URL` | empty | The public address of the site (`https://…`). The links in the e-mails are built from it, never from the Host header |
 | `LANGUAGES` | `en,fr` | Languages of the interface, separated by commas. English is always offered; the language switch is only shown when there are two or more (`en` alone hides it) |
 | `EXAMPLES_DIRECTORY` | `examples` next to the application | Where the example books are read from |
 | `ANALYSIS_PAGES_PER_PART` | `40` | Pages per part when a book is analyzed; lower it for a model with a small context window |
