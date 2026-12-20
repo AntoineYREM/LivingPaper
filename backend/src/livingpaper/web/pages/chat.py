@@ -19,6 +19,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
+from starlette.background import BackgroundTask
 from starlette.responses import Response, StreamingResponse
 from starlette.types import Send
 
@@ -128,8 +129,9 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
             if judgement.blocked:
                 conversations_of(request).mark_blocked(stored_id, owner)
                 alerts_of(request).record(stored_id, judged, judgement.categories, secrets.token_hex(16))
-                _mail_admin_alert(request)
-                return _blocked_reply(request, stored_id, closed=False)
+                blocked = _blocked_reply(request, stored_id, closed=False)
+                blocked.background = BackgroundTask(_mail_admin_alert, request)
+                return blocked
         shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
         bill = ChatBill() if visitor else None
         events = _events(

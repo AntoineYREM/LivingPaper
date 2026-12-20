@@ -21,10 +21,10 @@ router = APIRouter()
 
 @router.get("/")
 def library_page(request: Request, handler: str | None = None) -> Response:
-    if is_visitor(request):
-        return visitor_home(request)
     if is_teacher(request):
         return RedirectResponse("/teacher", status_code=302)
+    if is_visitor(request):
+        return visitor_home(request)
     templates = templates_of(request)
     context = _load(request)
     if is_handler(handler, "List"):

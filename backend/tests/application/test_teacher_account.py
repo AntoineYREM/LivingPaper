@@ -10,6 +10,7 @@ from livingpaper.application.teacher_account import (
     approve_request,
     disable_teacher,
     enable_teacher,
+    notify_admin_of_request,
     request_teacher_account,
     reset_teacher_password,
     send_invitation,
@@ -42,9 +43,11 @@ def test_a_new_request_is_kept_and_the_admin_is_mailed() -> None:
     mail, mailer = _mail()
     admin = MemoryAdmin(ADMIN)
 
-    result = request_teacher_account(store, admin, mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    outcome = request_teacher_account(store, admin, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    assert outcome.created is not None
+    notify_admin_of_request(mail, ADMIN, outcome.created)
 
-    assert result == RequestResult.ACCEPTED
+    assert outcome.result == RequestResult.ACCEPTED
     assert store.request_by_email("ada@example.com") is not None
     assert len(mailer.sent) == 1
     assert mailer.sent[0].to == ADMIN
@@ -53,11 +56,12 @@ def test_a_new_request_is_kept_and_the_admin_is_mailed() -> None:
 
 def test_the_admin_email_creates_no_request_and_sends_nothing() -> None:
     store = MemoryTeacherStore()
-    mail, mailer = _mail()
+    _mail_service, mailer = _mail()
 
-    result = request_teacher_account(store, MemoryAdmin(ADMIN), mail, FrozenClock(NOW), "Owner", ADMIN, "West", "en")
+    outcome = request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Owner", ADMIN, "West", "en")
 
-    assert result == RequestResult.ACCEPTED
+    assert outcome.result == RequestResult.ACCEPTED
+    assert outcome.created is None
     assert store.list_requests() == ()
     assert mailer.sent == []
 
@@ -66,16 +70,18 @@ def test_a_duplicate_request_or_an_existing_account_creates_nothing_and_sends_no
     store = MemoryTeacherStore()
     mail, mailer = _mail()
     admin = MemoryAdmin(ADMIN)
-    request_teacher_account(store, admin, mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, admin, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
     mailer.sent.clear()
 
-    again = request_teacher_account(store, admin, mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    again = request_teacher_account(store, admin, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, FrozenClock(NOW), store.list_requests()[0].id)
     mailer.sent.clear()
-    existing = request_teacher_account(store, admin, mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    existing = request_teacher_account(store, admin, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
 
-    assert again == RequestResult.ACCEPTED
-    assert existing == RequestResult.ACCEPTED
+    assert again.result == RequestResult.ACCEPTED
+    assert again.created is None
+    assert existing.result == RequestResult.ACCEPTED
+    assert existing.created is None
     assert len(store.list_requests()) == 0
     assert mailer.sent == []
 
@@ -89,16 +95,18 @@ def test_a_failing_mailer_still_keeps_the_request() -> None:
 
     catalog = TranslationCatalog.load(Settings().translations_directory)
     mail = MailService(Broken(), MemoryLinkTokens(), CatalogMailTexts(catalog), FrozenClock(NOW), "https://books.example")
-    result = request_teacher_account(store, MemoryAdmin(ADMIN), mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    outcome = request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    assert outcome.created is not None
+    notify_admin_of_request(mail, ADMIN, outcome.created)
 
-    assert result == RequestResult.ACCEPTED
+    assert outcome.result == RequestResult.ACCEPTED
     assert store.request_by_email("ada@example.com") is not None
 
 
 def test_approving_creates_the_account_and_sends_the_invitation() -> None:
     store = MemoryTeacherStore()
     mail, mailer = _mail()
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "fr")
+    request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Ada", "ada@example.com", "West", "fr")
     request_id = store.list_requests()[0].id
     mailer.sent.clear()
 
@@ -117,8 +125,8 @@ def test_refusing_deletes_the_request_and_sends_nothing() -> None:
     from livingpaper.application.teacher_account import refuse_request
 
     store = MemoryTeacherStore()
-    mail, mailer = _mail()
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    _mail_service, mailer = _mail()
+    request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
     request_id = store.list_requests()[0].id
     mailer.sent.clear()
 
@@ -133,7 +141,7 @@ def test_the_invitation_sets_the_password_once() -> None:
     store = MemoryTeacherStore()
     mail, mailer = _mail()
     passwords = Argon2Passwords()
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, FrozenClock(NOW), store.list_requests()[0].id)
     token = mailer.sent[-1].body.split("token=")[1].split()[0]
 
@@ -150,7 +158,7 @@ def test_the_invitation_sets_the_password_once() -> None:
 def test_opening_the_link_does_not_consume_it() -> None:
     store = MemoryTeacherStore()
     mail, mailer = _mail()
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, FrozenClock(NOW), store.list_requests()[0].id)
     token = mailer.sent[-1].body.split("token=")[1].split()[0]
 
@@ -165,7 +173,7 @@ def test_sign_in_cannot_tell_unknown_wrong_and_disabled_apart() -> None:
     mail, mailer = _mail()
     passwords = Argon2Passwords()
     clock = FrozenClock(NOW)
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, clock, "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), clock, "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, clock, store.list_requests()[0].id)
     token = mailer.sent[-1].body.split("token=")[1].split()[0]
     set_password_from_link(store, mail, passwords, clock, token, "invitation", "a-teacher-password")
@@ -185,7 +193,7 @@ def test_disabling_ends_sessions_and_enabling_restores_sign_in() -> None:
     mail, mailer = _mail()
     passwords = Argon2Passwords()
     clock = FrozenClock(NOW)
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, clock, "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), clock, "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, clock, store.list_requests()[0].id)
     token = mailer.sent[-1].body.split("token=")[1].split()[0]
     set_password_from_link(store, mail, passwords, clock, token, "invitation", "a-teacher-password")
@@ -205,7 +213,7 @@ def test_a_reset_ends_the_other_sessions() -> None:
     mail, mailer = _mail()
     passwords = Argon2Passwords()
     clock = FrozenClock(NOW)
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, clock, "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), clock, "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, clock, store.list_requests()[0].id)
     invitation = mailer.sent[-1].body.split("token=")[1].split()[0]
     set_password_from_link(store, mail, passwords, clock, invitation, "invitation", "a-teacher-password")
@@ -225,7 +233,7 @@ def test_a_session_lasts_thirty_days() -> None:
     mail, mailer = _mail()
     passwords = Argon2Passwords()
     clock = FrozenClock(NOW)
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, clock, "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), clock, "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, clock, store.list_requests()[0].id)
     token = mailer.sent[-1].body.split("token=")[1].split()[0]
     set_password_from_link(store, mail, passwords, clock, token, "invitation", "a-teacher-password")
@@ -243,7 +251,7 @@ def test_a_disabled_teacher_gets_no_reset_mail() -> None:
     mail, mailer = _mail()
     passwords = Argon2Passwords()
     clock = FrozenClock(NOW)
-    request_teacher_account(store, MemoryAdmin(ADMIN), mail, clock, "Ada", "ada@example.com", "West", "en")
+    request_teacher_account(store, MemoryAdmin(ADMIN), clock, "Ada", "ada@example.com", "West", "en")
     approve_request(store, mail, clock, store.list_requests()[0].id)
     token = mailer.sent[-1].body.split("token=")[1].split()[0]
     set_password_from_link(store, mail, passwords, clock, token, "invitation", "a-teacher-password")

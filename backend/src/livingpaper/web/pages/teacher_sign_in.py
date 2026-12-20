@@ -1,12 +1,14 @@
 """Teacher sign-in, sign-out and the forgotten-password page, in platform mode only."""
 
 from fastapi import APIRouter, HTTPException, Request
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import RedirectResponse, Response
 
 from livingpaper.application.teacher_account import (
     RequestResult,
     ask_reset,
+    notify_reset,
     teacher_session_is_valid,
     teacher_sign_in,
     teacher_sign_out,
@@ -81,18 +83,20 @@ async def forgot_post(request: Request) -> Response:
     email = _text(form.get("email"))
     ip = request.client.host if request.client is not None else "unknown"
     ip_key = request.app.state.ip_hasher.hash_ip(ip)
-    result = await run_in_threadpool(
+    asked = await run_in_threadpool(
         ask_reset,
         request.app.state.teachers,
-        request.app.state.mail,
         request.app.state.clock,
         email,
         ip_key,
     )
     t = localizer_of(request)
-    if result == RequestResult.LIMITED:
+    if asked.result == RequestResult.LIMITED:
         return _forgot_render(request, error=t("teacherForgot.limited"))
-    return _forgot_render(request, sent=True)
+    response = _forgot_render(request, sent=True)
+    if asked.teacher is not None:
+        response.background = BackgroundTask(notify_reset, request.app.state.mail, asked.teacher)
+    return response
 
 
 def _platform_only(request: Request) -> None:

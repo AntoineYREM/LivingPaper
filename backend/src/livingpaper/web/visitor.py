@@ -19,7 +19,7 @@ def is_teacher(request: Request) -> bool:
 
 
 def is_visitor(request: Request) -> bool:
-    return is_platform(request) and not is_admin(request) and not is_teacher(request)
+    return is_platform(request) and not is_admin(request)
 
 
 def offer_of(request: Request) -> OfferService:

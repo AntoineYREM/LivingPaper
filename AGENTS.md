@@ -172,6 +172,7 @@ Configuration comes from environment variables. Copy `.env.example` to `.env` fo
 never committed. `MODE` is `personal` (the default) or `platform`. Platform e-mails use `SMTP_*` and `PUBLIC_URL` (PAPER-151);
 without them the platform starts with e-mails off. Teacher accounts (PAPER-152): a public request form, admin approval,
 invitation and password, teacher sign-in without a second factor, forgotten password, and admin pages of requests and teachers.
+A signed-in teacher stays a visitor for chat and offered books until classes exist.
 
 ## Security rules
 

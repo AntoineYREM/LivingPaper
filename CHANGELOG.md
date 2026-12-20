@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A signed-in teacher stays a visitor in platform mode (PAPER-152): chat uses the public model, budgets, rate limits,
+  Turnstile and moderation; a book not offered is 404; export and admin links stay hidden. The teacher session only adds
+  the teacher header, `/teacher`, and the redirect of `/` to that page. The kill switch alert, the new-request mail and
+  the forgotten-password mail are sent after the response, so a slow mail server does not delay the visitor and the
+  public forms do not reveal an account by timing.
+
 ### Added
 
 - Teacher accounts in platform mode (PAPER-152): a public "I am a teacher" form (name, e-mail, school), linked from the

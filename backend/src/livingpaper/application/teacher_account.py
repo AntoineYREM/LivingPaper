@@ -41,30 +41,41 @@ class TeacherSignInResult:
     teacher: TeacherAccount | None = None
 
 
+@dataclass(frozen=True)
+class RequestOutcome:
+    result: RequestResult
+    created: TeacherRequest | None = None
+
+
+@dataclass(frozen=True)
+class ResetAsk:
+    result: RequestResult
+    teacher: TeacherAccount | None = None
+
+
 def request_teacher_account(
     store: TeacherStore,
     admin_store: AdminLookup,
-    mail: MailService,
     clock: Clock,
     name: str,
     email: str,
     school: str,
     language: str,
     ip_key: str = "",
-) -> RequestResult:
+) -> RequestOutcome:
     now = clock.now()
     if ip_key and store.is_locked("request-ip", ip_key, now):
-        return RequestResult.LIMITED
+        return RequestOutcome(RequestResult.LIMITED)
     if ip_key:
         store.record_failure("request-ip", ip_key, now)
     if not name_is_valid(name) or not school_is_valid(school) or not email_is_valid(email):
-        return RequestResult.INVALID
+        return RequestOutcome(RequestResult.INVALID)
     normalized = normalize_email(email)
     admin = admin_store.get()
     if admin is not None and admin.email == normalized:
-        return RequestResult.ACCEPTED
+        return RequestOutcome(RequestResult.ACCEPTED)
     if store.request_by_email(normalized) is not None or store.account_by_email(normalized) is not None:
-        return RequestResult.ACCEPTED
+        return RequestOutcome(RequestResult.ACCEPTED)
     stored = TeacherRequest(
         id=secrets.token_hex(16),
         name=name.strip(),
@@ -74,17 +85,19 @@ def request_teacher_account(
         created_at=now,
     )
     store.add_request(stored)
-    if admin is not None:
-        _try_mail(
-            lambda: mail.send_new_teacher_request(
-                to=admin.email,
-                language=_ADMIN_LANGUAGE,
-                teacher_name=stored.name,
-                teacher_email=stored.email,
-                school=stored.school,
-            )
+    return RequestOutcome(RequestResult.ACCEPTED, stored)
+
+
+def notify_admin_of_request(mail: MailService, admin_email: str, created: TeacherRequest) -> None:
+    _try_mail(
+        lambda: mail.send_new_teacher_request(
+            to=admin_email,
+            language=_ADMIN_LANGUAGE,
+            teacher_name=created.name,
+            teacher_email=created.email,
+            school=created.school,
         )
-    return RequestResult.ACCEPTED
+    )
 
 
 def approve_request(store: TeacherStore, mail: MailService, clock: Clock, request_id: str) -> bool:
@@ -129,24 +142,27 @@ def send_reset(store: TeacherStore, mail: MailService, teacher_id: str) -> bool:
     )
 
 
-def ask_reset(store: TeacherStore, mail: MailService, clock: Clock, email: str, ip_key: str) -> RequestResult:
+def ask_reset(store: TeacherStore, clock: Clock, email: str, ip_key: str) -> ResetAsk:
     now = clock.now()
     if store.is_locked("forgot-ip", ip_key, now) or (
         email_is_valid(email) and store.is_locked("forgot-email", normalize_email(email), now)
     ):
-        return RequestResult.LIMITED
+        return ResetAsk(RequestResult.LIMITED)
     store.record_failure("forgot-ip", ip_key, now)
     if email_is_valid(email):
         store.record_failure("forgot-email", normalize_email(email), now)
     if not email_is_valid(email):
-        return RequestResult.ACCEPTED
+        return ResetAsk(RequestResult.ACCEPTED)
     account = store.account_by_email(email)
     if account is None or account.disabled or not account.password_hash:
-        return RequestResult.ACCEPTED
+        return ResetAsk(RequestResult.ACCEPTED)
+    return ResetAsk(RequestResult.ACCEPTED, account)
+
+
+def notify_reset(mail: MailService, account: TeacherAccount) -> None:
     _try_mail(
         lambda: mail.send_password_reset(to=account.email, name=account.name, language=account.language, person=account.email)
     )
-    return RequestResult.ACCEPTED
 
 
 def inspect_password_link(mail: MailService, token: str, purpose: str) -> str:

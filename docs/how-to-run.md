@@ -119,7 +119,8 @@ at `/admin/alerts`. Each new alert also mails the admin, without the message tex
 A teacher asks for an account at `/teacher-request` ("I am a teacher" on the home page). The admin approves or refuses
 at `/admin/teacher-requests`, and manages accounts at `/admin/teachers`. Approval sends an invitation; the teacher sets a
 password, then signs in at `/teacher/sign-in`. Forgotten password is `/teacher/forgot-password`. Classes come with a later
-ticket: a signed-in teacher sees that they will appear on `/teacher`.
+ticket: a signed-in teacher sees that they will appear on `/teacher`. Until then the teacher chats as a visitor: the
+public model, the budgets, the rate limit, Turnstile and moderation still apply.
 
 ## Configuration
 

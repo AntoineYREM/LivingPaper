@@ -1,7 +1,9 @@
 """PAPER-152: teacher requests, approval, invitation, sign-in, reset, disable, and the security rules."""
 
+import asyncio
 import logging
 from collections.abc import Iterator
+from urllib.parse import urlencode
 
 import pytest
 from fastapi import FastAPI
@@ -27,8 +29,11 @@ from tests.web.teacher_helpers import (
     TEACHER_PASSWORD,
     TEACHER_SCHOOL,
     FailingMailer,
+    OrderMailer,
     approve,
+    asgi_call,
     attach_mail,
+    cookie_header,
     post_form,
     request_account,
     set_password_from_invitation,
@@ -565,3 +570,72 @@ def test_links_in_teacher_emails_use_the_public_address_only(
 
     assert "https://books.example/invitation?token=" in mailer.sent[-1].body
     assert "testserver" not in mailer.sent[-1].body
+
+
+def test_the_request_form_mails_the_admin_after_the_response(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer],
+) -> None:
+    client, app, _secret, _mailer = platform
+    events: list[str] = []
+    order = OrderMailer(events)
+    attach_mail(app, order)
+    token = token_of(client, "/teacher-request")
+    body = urlencode({FIELD_NAME: token, "name": TEACHER_NAME, "email": TEACHER_EMAIL, "school": TEACHER_SCHOOL}).encode()
+
+    status, page = asyncio.run(
+        asgi_call(
+            app,
+            "POST",
+            "/teacher-request",
+            [
+                (b"host", b"testserver"),
+                (b"content-type", b"application/x-www-form-urlencoded"),
+                (b"cookie", cookie_header(client)),
+            ],
+            body,
+            events,
+        )
+    )
+
+    assert status == 200
+    assert RECEIVED in page.decode()
+    assert events == ["body", "mail"]
+    assert len(order.sent) == 1
+
+
+def test_forgotten_password_mails_after_the_response(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    request_account(client)
+    _admin(client, secret, clock)
+    mailer.sent.clear()
+    approve(client, app)
+    client.cookies.clear()
+    set_password_from_invitation(client, mailer)
+    client.cookies.clear()
+    events: list[str] = []
+    order = OrderMailer(events)
+    attach_mail(app, order)
+    token = token_of(client, "/teacher/forgot-password")
+    body = urlencode({FIELD_NAME: token, "email": TEACHER_EMAIL}).encode()
+
+    status, page = asyncio.run(
+        asgi_call(
+            app,
+            "POST",
+            "/teacher/forgot-password",
+            [
+                (b"host", b"testserver"),
+                (b"content-type", b"application/x-www-form-urlencoded"),
+                (b"cookie", cookie_header(client)),
+            ],
+            body,
+            events,
+        )
+    )
+
+    assert status == 200
+    assert "reset link was sent" in page.decode()
+    assert events == ["body", "mail"]
+    assert len(order.sent) == 1
