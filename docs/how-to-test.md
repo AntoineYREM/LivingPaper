@@ -41,7 +41,7 @@ with `create_app`, each with its own temporary data directory.
 `tests/e2e` drives **Chromium** with [Playwright for Python](https://playwright.dev/python/). Each test starts the application for
 real, in a thread, on a free local port with its own temporary data directory, and a **fake language model** (`fake_llm.py`): a
 small OpenAI-compatible server that answers from the text of the prompts (the connection test, the analysis, the profiles, the chat,
-streamed). Nothing leaves your machine, and no book under copyright is used (the EPUB is made by the test, with a text written for
+streamed, a teacher summary). Nothing leaves your machine, and no book under copyright is used (the EPUB is made by the test, with a text written for
 it, `book_file.py`).
 
 ```bash

@@ -18,7 +18,7 @@ from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import BookService
 from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat
-from livingpaper.application.chat_models import EmbeddingModel
+from livingpaper.application.chat_models import ChatModel, EmbeddingModel
 from livingpaper.application.chat_options import read_rag_options
 from livingpaper.application.classes import ClassChat, ClassService
 from livingpaper.application.clock import SystemClock
@@ -33,6 +33,7 @@ from livingpaper.application.platform_offer import LibraryOfferBooks, OfferServi
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.application.students import StudentService
+from livingpaper.application.summaries import SummaryService
 from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.argon2_passwords import Argon2Passwords
@@ -100,6 +101,7 @@ from livingpaper.web.pages import (
     provider,
     sign_in,
     student,
+    teacher_dashboard,
     teacher_home,
     teacher_request,
     teacher_sign_in,
@@ -295,6 +297,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         _AppClock(app),
         app.state.budgets,
     )
+    app.state.summaries = SummaryService(
+        app.state.conversations,
+        app.state.class_store,
+        app.state.student_store,
+        app.state.platform_offer,
+        app.state.budgets,
+        app.state.prompts,
+        _AppChatModels(app),
+        app.state.llm_settings,
+        _AppClock(app),
+    )
 
     for page in (
         library,
@@ -317,6 +330,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         teacher_request,
         teacher_sign_in,
         teacher_home,
+        teacher_dashboard,
         student,
         password_link,
         privacy,
@@ -428,6 +442,18 @@ class _PublicChatSettings:
     def chat_provider(self) -> LlmProvider | None:
         provider: LlmProvider | None = self.app.state.platform_offer.public_chat_provider()
         return provider
+
+
+class _AppChatModels:
+    """The chat models of the moment: the tests replace app.state.chat_models."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ChatModel:
+        factory = self.app.state.chat_models
+        created: ChatModel = factory.create(provider, retry_passing_failures)
+        return created
 
 
 class _ChosenEmbeddingModel:

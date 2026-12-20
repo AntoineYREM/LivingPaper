@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
+<h1>{{ student.name }}</h1>
+<p class="lead">{{ t("teacherStudent.lead") }}</p>
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+{% if groups %}
+{% for group in groups %}
+<section aria-labelledby="character-{{ loop.index }}">
+    <h2 id="character-{{ loop.index }}">{{ t("teacherStudent.character", character=group.character, book=group.book) }}</h2>
+    <ul class="contents">
+        {% for conversation in group.conversations %}
+        <li class="contents__item" id="c-{{ conversation.id }}">
+            <p class="contents__title"><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/conversations/{{ conversation.id }}">{{ t("teacherStudent.conversation") }}</a></p>
+            <p class="contents__meta">{% if conversation.blocked %}{{ t("teacherStudent.blocked") }} · {% endif %}{{ conversation.updated_at }}</p>
+            <ol class="chat__log">
+                {% for message in conversation.messages %}
+                <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
+                    <span class="message__who">{% if message.role == "user" %}{{ student.name }}{% else %}{{ conversation.character_name }}{% endif %}</span>
+                    <div class="message__text">
+                        {% for line in message.content.split("\n") if line.strip() %}
+                        <p>{{ line }}</p>
+                        {% endfor %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endfor %}
+{% else %}
+<p>{{ t("teacherStudent.empty") }}</p>
+{% endif %}
+<p><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/delete-conversations">{{ t("teacherDelete.student") }}</a></p>
+{% endblock %}

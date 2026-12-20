@@ -124,7 +124,9 @@ code is shown there. The teacher can edit, close, reopen, and ask for a new code
 20 USD for all classes per month) and the limits are edited on **Budgets**; **Spending** shows each class. The privacy
 page is `/privacy`. A student joins at the **Class** tab with the class code and a first name plus initial, then keeps
 the 4-digit code. A signed-in student sees only the books of the class and their own conversations. The teacher lists
-students and codes on the class page. A signed-in teacher stays a visitor for the public chat: the public model, the
+students and codes on the class page, sees who is online, opens a student's conversations, asks a summary, and deletes
+a conversation or all of a student's. Kill switch alerts of their classes appear at the top of `/teacher` and of the
+class page. A signed-in teacher stays a visitor for the public chat: the public model, the
 budgets, the rate limit, Turnstile and moderation still apply.
 
 ## Configuration

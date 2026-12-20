@@ -61,7 +61,7 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `ExampleCatalog`, `BookArchive` | `examples/*.json`, export and import of a book | persistence |
 | `AdminStore`, `PasswordHasher` | The admin account, recovery codes, sessions and sign-in locks in the database (`SqlAdminStore`); Argon2id hashes (`Argon2Passwords`) | persistence, infrastructure |
 | `OfferStore` | The public offer of platform mode: chat models, books offered, featured characters (`SqlOfferStore`) | persistence |
-| `ConversationStore` | The stored conversations of platform mode: visitor, book, character, messages, dates (`SqlConversationStore`) | persistence |
+| `ConversationStore` | The stored conversations of platform mode: visitor, book, character, messages, dates, summary (`SqlConversationStore`) | persistence |
 | `BudgetStore`, `Turnstile`, `IpHasher` | Cost lines, budgets and the rate limit (`SqlCostStore`); Turnstile checked with Cloudflare; IP addresses as HMAC | persistence, infrastructure |
 | `Moderator`, `AlertStore` | OpenAI moderation (`POST /v1/moderations`, no redirect, timeout); kill switch alerts in the database | infrastructure, persistence |
 | `EmailSender`, `LinkTokenStore`, `MailTexts` | SMTP (`SmtpMailer`, TLS, timeout); hashed single-use link tokens (`SqlLinkTokens`); the translation files | infrastructure, persistence, web |
@@ -102,6 +102,9 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   a class id and stay out of the site and visitor budgets.
 - **Students** (`StudentService`, PAPER-154): a name in a class with a 4-digit code, a session that ends with the browser,
   conversations owned by the student, and deletion 1 year after the last message. A student is not a visitor.
+- **Teacher dashboard** (`SummaryService`, PAPER-155): a teacher reads the conversations of their students, asks a summary
+  (one AI call on that click, kept with the conversation), sees kill switch alerts of their classes, and deletes a
+  conversation or all of a student's. The cost of a summary counts in the class budget.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,
@@ -138,7 +141,8 @@ IP hashes (PAPER-147). The seventh (`0007`, down from `0005`) adds the blocked f
 alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed single-use e-mail link tokens (PAPER-151). The ninth
 (`0009`, down from `0008`) holds teacher requests, teacher accounts and teacher sessions (PAPER-152). The tenth
 (`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). The eleventh
-(`0011`, down from `0010`) holds students, their sessions, entry locks, and the student of a conversation (PAPER-154). A new migration is a file
+(`0011`, down from `0010`) holds students, their sessions, entry locks, and the student of a conversation (PAPER-154). The twelfth
+(`0012`, down from `0011`) holds the summary of a conversation (PAPER-155). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

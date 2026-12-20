@@ -20,6 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Teacher dashboard (PAPER-155): a class page shows each student with an online mark when they wrote in the last
+  5 minutes, the time of their last message in Europe/Paris, the spending of the month, and whether the chat is off.
+  A student's page groups conversations by character and shows the full text, read only, with closed conversations
+  marked. Summarize asks the class model once, on that click, and keeps the summary with the conversation; a later
+  message marks it out of date, and a new click writes a new one. The cost counts in the class budget. A closed class
+  may still be summarized. Kill switch alerts of the teacher's classes appear in red, with a text label, at the top of
+  `/teacher` and of the class page. The teacher can delete one conversation or all of a student's, after a confirmation
+  page. Another teacher, a student and a visitor get 404.
 - Students in platform mode (PAPER-154): the Class tab asks for the 6-character class code and a first name with an
   initial. A new name creates the student and shows a 4-digit code once; a known name asks for that code. Five wrong
   codes lock the name for 15 minutes; failed attempts are also limited per IP, without counting successful entries.

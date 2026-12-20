@@ -33,6 +33,9 @@ class StoredConversation:
     blocked: bool = False
     student_id: str | None = None
     class_id: str | None = None
+    summary: str | None = None
+    summary_at: datetime | None = None
+    summary_message_count: int | None = None
 
 
 class ConversationStore(Protocol):
@@ -73,8 +76,24 @@ class ConversationService:
     def list_newest(self) -> tuple[StoredConversation, ...]:
         return self.store.list_newest()
 
+    def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
+        return tuple(item for item in self.store.list_newest() if item.student_id == student_id)
+
     def delete(self, conversation_id: str) -> bool:
         return self.store.delete(conversation_id)
+
+    def save_summary(self, conversation_id: str, summary: str) -> StoredConversation | None:
+        found = self.store.get(conversation_id)
+        if found is None:
+            return None
+        saved = replace(
+            found,
+            summary=summary,
+            summary_at=self.clock.now(),
+            summary_message_count=len(found.messages),
+        )
+        self.store.save(saved)
+        return saved
 
     def owned(self, conversation_id: str, owner_id: str) -> StoredConversation | None:
         found = self.store.get(conversation_id)

@@ -3,6 +3,13 @@
 {% block content %}
 <p class="crumb"><a href="/teacher">{{ t("teacherHome.title") }}</a></p>
 <h1>{{ classroom.name }}</h1>
+{% for item in alerts %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("teacherAlert.title") }}</strong>
+    <p>{{ item.alert.message }}</p>
+    <p><a href="{{ item.href }}">{{ t("teacherAlert.conversation") }}</a></p>
+</div>
+{% endfor %}
 <p class="lead">{{ t("teacherClass.code") }} <span data-class-code>{{ classroom.code }}</span></p>
 <p>{{ t("teacherClass.spent", amount=spent) }}</p>
 {% if classroom.closed %}
@@ -64,27 +71,27 @@
     <p><a href="/teacher/classes/{{ classroom.id }}/print">{{ t("teacherClass.print") }}</a></p>
     {% if students %}
     <ul class="contents">
-        {% for student in students %}
+        {% for row in students %}
         <li class="contents__item">
-            <p>{{ student.name }} — {{ t("student.code") }} <span data-student-code>{{ student.code }}</span></p>
-            <p class="contents__meta">{% if student.last_message_at %}{{ t("teacherClass.lastMessage", date=student.last_message_at) }}{% else %}{{ t("teacherClass.neverWrote") }}{% endif %}</p>
-            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/rename">
+            <p class="contents__title"><a href="{{ row.href }}">{{ row.student.name }}</a> — {{ t("student.code") }} <span data-student-code>{{ row.student.code }}</span></p>
+            <p class="contents__meta">{% if row.online %}<span class="online">{{ t("teacherClass.online") }}</span> · {% endif %}{% if row.last %}{{ t("teacherClass.lastMessage", date=row.last) }}{% else %}{{ t("teacherClass.neverWrote") }}{% endif %}</p>
+            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/rename">
                 {{ csrf_input() }}
                 <div class="field">
-                    <label class="field__label" for="rename-{{ student.id }}">{{ t("teacherClass.rename") }}</label>
-                    <input class="input" id="rename-{{ student.id }}" name="name" type="text" value="{{ student.name }}" required />
+                    <label class="field__label" for="rename-{{ row.student.id }}">{{ t("teacherClass.rename") }}</label>
+                    <input class="input" id="rename-{{ row.student.id }}" name="name" type="text" value="{{ row.student.name }}" required />
                 </div>
                 <div class="form__actions">
                     <button class="button button--quiet" type="submit">{{ t("teacherClass.rename") }}</button>
                 </div>
             </form>
-            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/code">
+            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/code">
                 {{ csrf_input() }}
                 <div class="form__actions">
                     <button class="button button--quiet" type="submit">{{ t("teacherClass.newStudentCode") }}</button>
                 </div>
             </form>
-            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/remove">
+            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/remove">
                 {{ csrf_input() }}
                 <div class="form__actions">
                     <button class="button button--quiet" type="submit">{{ t("teacherClass.remove") }}</button>

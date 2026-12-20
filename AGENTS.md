@@ -132,7 +132,7 @@ conversations in personal mode, a spoiler-free mode, a paid version.
   in). Prompts sent to the LLM are written in English.
 - **Prompts:** no prompt is hard-coded. All prompts (read a part, merge characters, character profile, book
   summary, story of the book, passage ranges, plot summary, chat system prompt, chat story section, chat passages section,
-  search query, search tool, connection test) live in `data/prompts.json`, which users can read and edit by
+  search query, search tool, connection test, teacher summary) live in `data/prompts.json`, which users can read and edit by
   hand. Defaults are versioned in the repository (`backend/src/livingpaper/persistence/prompts.default.json`) and copied in full
   to `data/` on first start. Prompts are re-read on every analysis and chat message (no restart needed). On update, missing keys
   are added, and a prompt that is still exactly an earlier shipped default (hash kept in `replaced_defaults.py`) is replaced by the
@@ -182,6 +182,9 @@ session older than 12 hours. Failed class codes and student codes are counted pe
 does not reset that count. A student sees only the books of
 their class and their own conversations. The teacher lists students and codes, creates students in advance, and can give a
 new code, rename or remove a student. Students and their conversations are deleted 1 year after the last message.
+Teacher dashboard (PAPER-155): the class page shows who is online and the last message time (Europe/Paris). The teacher
+reads a student's conversations, asks a summary on a click (class model, cost in the class budget), sees kill switch
+alerts of their classes, and deletes a conversation or all of a student's.
 
 ## Security rules
 

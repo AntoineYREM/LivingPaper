@@ -3,6 +3,13 @@
 {% block content %}
 <h1>{{ teacher.name }}</h1>
 <p class="lead">{{ t("teacherHome.lead") }}</p>
+{% for item in alerts %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("teacherAlert.title") }}</strong>
+    <p>{{ item.alert.message }}</p>
+    <p><a href="{{ item.href }}">{{ t("teacherAlert.conversation") }}</a></p>
+</div>
+{% endfor %}
 {% if all_off %}
 <div class="alert" role="status">
     <p>{{ t("classChat.allClassesBudget") }}</p>

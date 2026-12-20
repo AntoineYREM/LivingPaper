@@ -8,6 +8,7 @@ from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.application.teachers import TeacherAccount
 from livingpaper.domain.book import BookId
 from livingpaper.web.localization.middleware import localizer_of
+from livingpaper.web.pages.teacher_dashboard import student_rows, teacher_alerts
 from livingpaper.web.teacher_session import TEACHER_COOKIE
 from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import is_admin
@@ -228,6 +229,7 @@ def _home(
             "typed_informed": typed_informed,
             "all_off": all_off,
             "limit": budgets.class_limits().classes_per_teacher,
+            "alerts": teacher_alerts(request, teacher_id),
         },
     )
 
@@ -257,7 +259,8 @@ def _class(
             "chat_on": state.on,
             "chat_text": t(state.text_key) if state.text_key else "",
             "usable": request.app.state.classes.usable_books(classroom.id),
-            "students": request.app.state.students.of_class(classroom.id),
+            "students": student_rows(request, classroom.id),
+            "alerts": teacher_alerts(request, classroom.teacher_id, classroom.id),
         },
     )
 

@@ -16,6 +16,7 @@ class ChatModels:
         self.cut_after = 0
         self.decision: ToolReply | Exception = ToolReply(text="At once.")
         self.rewritten: str | Exception = "Emma at the ball"
+        self.summary: str | Exception = "Talked about the story."
         self.streamed: list[list[ChatMessage]] = []
         self.decided: list[tuple[list[ChatMessage], SearchTool]] = []
         self.completed: list[list[ChatMessage]] = []
@@ -27,6 +28,11 @@ class ChatModels:
         self.completed.append(messages)
         if usage is not None:
             usage.add(8, 0, 3)
+        asked = " ".join(message.content for message in messages)
+        if "Summarize this conversation" in asked:
+            if isinstance(self.summary, Exception):
+                raise self.summary
+            return self.summary
         if isinstance(self.rewritten, Exception):
             raise self.rewritten
         return self.rewritten
