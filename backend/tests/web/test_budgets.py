@@ -224,7 +224,7 @@ def test_with_turnstile_keys_the_first_message_without_a_valid_token_is_refused(
     assert fake.seen == ["ok-token"]
     assert "https://challenges.cloudflare.com/turnstile/v0/api.js" in re.findall(r'<script src="([^"]+)"', page.text)
     csp = headers.get("content-security-policy", "")
-    assert "https://challenges.cloudflare.com" in re.split(r"[\s;]+", csp)
+    assert {"https://challenges.cloudflare.com"} <= set(re.split(r"[\s;]+", csp))
     assert "unsafe-inline" not in csp
 
 

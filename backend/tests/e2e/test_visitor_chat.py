@@ -209,7 +209,7 @@ def test_a_visitor_chats_with_the_content_security_policy_on(
         home = page.goto("/")
         assert home is not None
         csp = home.headers.get("content-security-policy", "")
-        assert "https://challenges.cloudflare.com" in re.split(r"[\s;]+", csp)
+        assert {"https://challenges.cloudflare.com"} <= set(re.split(r"[\s;]+", csp))
         assert "unsafe-inline" not in csp
         page.get_by_role("link", name=re.compile(r"^Chat with ")).first.click()
         expect(page.locator("#chat-message")).to_be_visible()
