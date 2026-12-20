@@ -16,6 +16,8 @@
                 <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
                 {% if platform and admin_signed_in %}
                 <li><a href="/admin"{% if current == "/admin" %} aria-current="page"{% endif %}>{{ t("nav.admin") }}</a></li>
+                <li><a href="/admin/budgets"{% if current == "/admin/budgets" %} aria-current="page"{% endif %}>{{ t("nav.budgets") }}</a></li>
+                <li><a href="/admin/spending"{% if current == "/admin/spending" %} aria-current="page"{% endif %}>{{ t("nav.spending") }}</a></li>
                 {% endif %}
                 {% endif %}
             </ul>

@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.budgets.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.title") }}</a></p>
+<h1>{{ t("admin.budgets.title") }}</h1>
+<p class="lead">{{ t("admin.budgets.lead") }}</p>
+
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
+<section aria-labelledby="limits">
+    <h2 id="limits">{{ t("admin.budgets.limits") }}</h2>
+    <form class="form" method="post" action="/admin/budgets?handler=Limits">
+        {{ csrf_input() }}
+        <div class="field">
+            <label class="field__label" for="site-budget">{{ t("admin.budgets.site") }}</label>
+            <input class="input" id="site-budget" name="site" type="text" inputmode="decimal" value="{{ site_budget }}" />
+        </div>
+        <div class="field">
+            <label class="field__label" for="visitor-budget">{{ t("admin.budgets.visitor") }}</label>
+            <input class="input" id="visitor-budget" name="visitor" type="text" inputmode="decimal" value="{{ visitor_budget }}" />
+        </div>
+        <div class="field">
+            <label class="field__label" for="rate-limit">{{ t("admin.budgets.rate") }}</label>
+            <input class="input" id="rate-limit" name="rate" type="text" inputmode="numeric" value="{{ messages_per_hour }}" />
+        </div>
+        <div class="form__actions">
+            <button class="button" type="submit">{{ t("admin.budgets.saveLimits") }}</button>
+        </div>
+    </form>
+</section>
+
+<section aria-labelledby="prices">
+    <h2 id="prices">{{ t("admin.budgets.prices") }}</h2>
+    <p>{{ t("admin.budgets.pricesLead") }}</p>
+    {% if models %}
+    <ul class="contents">
+        {% for model in models %}
+        <li class="contents__item">
+            <p class="contents__title">{{ model.display_name }}</p>
+            <form class="form" method="post" action="/admin/budgets?handler=Prices">
+                {{ csrf_input() }}
+                <input type="hidden" name="model" value="{{ model.id }}" />
+                <div class="field">
+                    <label class="field__label" for="input-{{ model.id }}">{{ t("admin.budgets.inputPrice") }}</label>
+                    <input class="input" id="input-{{ model.id }}" name="input" type="text" inputmode="decimal" value="{{ model.input_price if model.input_price is not none else '' }}" />
+                </div>
+                <div class="field">
+                    <label class="field__label" for="output-{{ model.id }}">{{ t("admin.budgets.outputPrice") }}</label>
+                    <input class="input" id="output-{{ model.id }}" name="output" type="text" inputmode="decimal" value="{{ model.output_price if model.output_price is not none else '' }}" />
+                </div>
+                <div class="form__actions">
+                    <button class="button button--small" type="submit">{{ t("admin.budgets.savePrices") }}</button>
+                </div>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("admin.budgets.noModels") }}</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -7,6 +7,7 @@ from starlette.responses import RedirectResponse, Response
 
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import BookStatus
+from livingpaper.domain.costs import priced
 from livingpaper.domain.offer import FEATURED_COUNT, FeaturedCharacter
 from livingpaper.domain.providers import ModelUse, fits
 from livingpaper.web.localization.middleware import localizer_of
@@ -105,7 +106,13 @@ def _render(request: Request, error: str | None) -> Response:
     models = []
     try:
         view = llm_settings_of(request).get()
-        models = [model for model in view.models if fits(model.kind, model.context, ModelUse.CHAT) and not model.key_unreadable]
+        models = [
+            model
+            for model in view.models
+            if fits(model.kind, model.context, ModelUse.CHAT)
+            and not model.key_unreadable
+            and priced(model.input_price, model.output_price)
+        ]
     except SettingsFileError:
         models = []
     featured_values = list(current.featured) + [None] * FEATURED_COUNT

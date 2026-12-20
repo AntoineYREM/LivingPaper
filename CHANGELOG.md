@@ -9,6 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Platform mode (PAPER-147): the cost of each visitor chat call is computed from the tokens the provider reports and the
+  price of the model, and stored without the text of the message. The search query of the passages counts, and so does a
+  reply that fails or is cut after tokens were spent. A stream that sends `usage` twice (Groq) counts the tokens once.
+  When a call reached the provider and no tokens were reported, the cost uses an estimate from the length of the text.
+  Budgets: 1 USD a day for the site, 0.05 USD a day per visitor (the larger of visitor id and IP hash), reset at midnight
+  Europe/Paris; editable on `/admin/budgets`, with the prices of the models. A model without a price cannot be chosen for
+  the public or for classes. One reply at a time per visitor, and a few at a time per IP hash, so parallel messages cannot
+  all pass the budget. When a budget, the rate limit (60 messages an hour per IP hash, editable) or a reply already under
+  way stops a message, the chat shows a calm message and the rest of the site keeps working. `/admin/spending` shows today,
+  each day and each visitor. Cloudflare Turnstile, when its keys are set, checks a visitor's first message on the server.
+  IP addresses are stored only as an HMAC and deleted after 30 days; rate-limit rows older than one hour are deleted.
+  Personal mode is unchanged: no check and no cost stored.
 - Platform mode (PAPER-145): a visitor sees the books the admin offers to the public and chats with their characters,
   without a key, using only the model chosen for the public. The home page shows 3 featured characters (one click starts
   the chat) and the other offered books, with a Sign in link on the page and in the footer. The admin page `/admin`

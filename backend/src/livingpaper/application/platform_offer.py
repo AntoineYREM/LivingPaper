@@ -8,6 +8,7 @@ from livingpaper.application.library import Library
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.domain.book import BookId, BookStatus
+from livingpaper.domain.costs import priced
 from livingpaper.domain.offer import FEATURED_COUNT, FeaturedCharacter, PlatformOffer
 from livingpaper.domain.providers import KeptModel, LlmProvider, ModelUse, model_fits
 
@@ -129,8 +130,17 @@ class OfferService:
         chosen = next((model for model in view.models if model.id == model_id), None)
         if chosen is None or chosen.key_unreadable:
             return False
-        kept = KeptModel(chosen.id, chosen.account_id, chosen.model, chosen.label, chosen.kind, chosen.context)
-        return model_fits(kept, ModelUse.CHAT)
+        kept = KeptModel(
+            chosen.id,
+            chosen.account_id,
+            chosen.model,
+            chosen.label,
+            chosen.kind,
+            chosen.context,
+            chosen.input_price,
+            chosen.output_price,
+        )
+        return model_fits(kept, ModelUse.CHAT) and priced(kept.input_price, kept.output_price)
 
     def _provider(self, model_id: str | None) -> LlmProvider | None:
         if model_id is None or self.settings is None:

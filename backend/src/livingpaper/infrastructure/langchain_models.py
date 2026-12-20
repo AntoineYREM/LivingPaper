@@ -28,6 +28,7 @@ from livingpaper.application.chat_models import (
     ToolReply,
     UsageMeter,
 )
+from livingpaper.domain.costs import tokens_from_letters
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.provider_http import address_of
 from livingpaper.infrastructure.retrying_chat_model import RetryingChatModel, RetryingEmbeddingModel
@@ -126,12 +127,17 @@ class LangChainChatModel:
         return {"run_name": name, "metadata": {"provider": self.provider.name}}
 
     async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
+        reached = False
+        reply: Any = None
         try:
-            reply: Any = await self.model.ainvoke([_to_langchain(message) for message in messages], self._run(COMPLETE_NAME))
+            reached = True
+            reply = await self.model.ainvoke([_to_langchain(message) for message in messages], self._run(COMPLETE_NAME))
         except (openai.OpenAIError, ValueError) as error:
             raise provider_error(error) from None
-        if usage is not None:
-            _count(reply, usage)
+        finally:
+            if usage is not None and reached:
+                text = reply.content if reply is not None and isinstance(reply.content, str) else ""
+                _count_or_estimate(reply, usage, messages, text)
         text = reply.content if isinstance(reply.content, str) else ""
         if not text.strip():
             raise ChatProviderError(ChatFailureKind.EMPTY_REPLY, "The reply of the model was empty.")
@@ -141,7 +147,12 @@ class LangChainChatModel:
         deadline = time.monotonic() + MAX_REPLY_SECONDS
         length = 0
         finished = False
+        # Groq sends the same usage in two chunks: keep the last report and count it once, even if the reply then fails.
+        last_usage: Any = None
+        written: list[str] = []
+        reached = False
         try:
+            reached = True
             async for chunk in self.model.astream([_to_langchain(message) for message in messages], self._run(STREAM_NAME)):
                 reason = chunk.response_metadata.get("finish_reason")
                 # A filtered reply stops with "content_filter", sometimes after a few words: it is not an answer.
@@ -150,17 +161,23 @@ class LangChainChatModel:
                         ChatFailureKind.CONTENT_FILTERED, "The content filter of the model stopped the reply."
                     )
                 finished = finished or bool(reason)
-                if usage is not None and chunk.usage_metadata:
-                    _count(chunk, usage)
+                if chunk.usage_metadata:
+                    last_usage = chunk
                 text = chunk.content if isinstance(chunk.content, str) else ""
                 if not text:
                     continue
                 length += len(text)
+                written.append(text)
                 if length > MAX_REPLY_LETTERS or time.monotonic() > deadline:
                     raise ChatProviderError(ChatFailureKind.REPLY_TOO_LONG, "The reply of the model is too long.")
                 yield text
+        except GeneratorExit:
+            raise
         except (openai.OpenAIError, ValueError) as error:
             raise provider_error(error) from None
+        finally:
+            if usage is not None and reached:
+                _count_or_estimate(last_usage, usage, messages, "".join(written))
         # Without a reason to stop, the connection ended too early: what arrived is only the start of the reply.
         if not finished:
             raise ChatProviderError(ChatFailureKind.STREAM_CUT, "The reply of the model ended before its end.")
@@ -176,22 +193,43 @@ class LangChainChatModel:
                 "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
             },
         }
+        reached = False
+        reply: Any = None
         try:
-            reply: Any = await self.model.bind_tools([function]).ainvoke(
+            reached = True
+            reply = await self.model.bind_tools([function]).ainvoke(
                 [_to_langchain(message) for message in messages], self._run(SEARCH_NAME)
             )
         except (openai.OpenAIError, ValueError) as error:
             raise provider_error(error) from None
-        if usage is not None:
-            _count(reply, usage)
+        finally:
+            if usage is not None and reached:
+                text = reply.content if reply is not None and isinstance(reply.content, str) else ""
+                query = ""
+                for call in getattr(reply, "tool_calls", None) or []:
+                    found = (call.get("args") or {}).get("query")
+                    if isinstance(found, str):
+                        query = found
+                        break
+                _count_or_estimate(reply, usage, messages, text or query)
         for call in getattr(reply, "tool_calls", None) or []:
-            query = (call.get("args") or {}).get("query")
-            if call.get("name") == tool.name and isinstance(query, str) and query.strip():
-                return ToolReply(query=query.strip())
+            asked = (call.get("args") or {}).get("query")
+            if call.get("name") == tool.name and isinstance(asked, str) and asked.strip():
+                return ToolReply(query=asked.strip())
         text = reply.content if isinstance(reply.content, str) else ""
         if not text.strip():
             raise ChatProviderError(ChatFailureKind.EMPTY_REPLY, "The reply of the model was empty.")
         return ToolReply(text=text)
+
+
+def _count_or_estimate(reply: Any, usage: UsageMeter, messages: list[ChatMessage], output: str) -> None:
+    """The tokens the provider reported, or an estimate from the text when it reported none."""
+    before = (usage.input_tokens, usage.output_tokens)
+    if reply is not None:
+        _count(reply, usage)
+    if (usage.input_tokens, usage.output_tokens) == before:
+        letters = sum(len(message.content) for message in messages)
+        usage.add(tokens_from_letters(letters), 0, tokens_from_letters(len(output)))
 
 
 def _count(reply: Any, usage: UsageMeter) -> None:
@@ -232,7 +270,10 @@ class LangChainEmbeddingModel:
             raise provider_error(error) from None
         if usage is not None:
             tokens = getattr(getattr(response, "usage", None), "prompt_tokens", 0)
-            usage.add(tokens if isinstance(tokens, int) and tokens > 0 else 0, 0, 0)
+            if isinstance(tokens, int) and tokens > 0:
+                usage.add(tokens, 0, 0)
+            else:
+                usage.add(tokens_from_letters(sum(len(text) for text in texts)), 0, 0)
         if (
             len(vectors) != len(texts)
             or len({len(vector) for vector in vectors}) != 1

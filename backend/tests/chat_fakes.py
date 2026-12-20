@@ -25,12 +25,16 @@ class ChatModels:
 
     async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
         self.completed.append(messages)
+        if usage is not None:
+            usage.add(8, 0, 3)
         if isinstance(self.rewritten, Exception):
             raise self.rewritten
         return self.rewritten
 
     async def stream(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> AsyncIterator[str]:
         self.streamed.append(messages)
+        if usage is not None:
+            usage.add(10, 0, 4)
         for index, piece in enumerate(self.pieces):
             if self.failure is not None and index == self.cut_after:
                 raise self.failure
@@ -40,6 +44,8 @@ class ChatModels:
 
     async def answer_or_search(self, messages: list[ChatMessage], tool: SearchTool, usage: UsageMeter | None = None) -> ToolReply:
         self.decided.append((messages, tool))
+        if usage is not None:
+            usage.add(6, 0, 2)
         if isinstance(self.decision, Exception):
             raise self.decision
         return self.decision

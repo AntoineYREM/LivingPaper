@@ -10,7 +10,7 @@ import pytest
 from langchain_core.runnables import RunnableConfig
 
 from livingpaper.application.character_chat import CharacterChat, ChatEvent, ChatFailure, ChatReplyError
-from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, ToolReply
+from livingpaper.application.chat_models import ChatBill, ChatFailureKind, ChatMessage, ChatProviderError, ToolReply
 from livingpaper.application.chat_options import QueryMode, RagOptions
 from livingpaper.application.conversation import ConversationLimits
 from livingpaper.application.passage_retriever import PassageRetriever, combine
@@ -181,6 +181,23 @@ def test_the_rewrite_mode_searches_with_the_query_the_model_writes() -> None:
     assert bench.embeddings.calls == [["Emma at the ball"]]
     transcript = bench.models.completed[0][1].content
     assert transcript == "Reader: Hi\nEmma: Hello.\nReader: Tell me about the ball."
+
+
+def test_a_bill_counts_the_search_query_the_embeddings_and_the_reply() -> None:
+    bench = Bench(QueryMode.REWRITE)
+    bill = ChatBill()
+
+    async def read() -> None:
+        async for _ in bench.chat().reply(bench.book, EMMA, hello("Hi", "Hello."), bill=bill):
+            pass
+
+    asyncio.run(read())
+
+    assert (bill.search.input_tokens, bill.search.output_tokens) == (8, 3)
+    assert bill.embedding.input_tokens == 10
+    assert (bill.reply.input_tokens, bill.reply.output_tokens) == (10, 4)
+    assert bill.chat_model_id == "p1"
+    assert bill.embedding_model_id == "p2"
 
 
 def test_a_rewrite_that_fails_searches_the_recent_messages_with_a_notice() -> None:

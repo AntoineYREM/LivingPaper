@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from decimal import Decimal
 
 import pytest
 from fastapi import FastAPI
@@ -55,8 +56,19 @@ class RecordingModels(ChatModels):
 def save_models(app: FastAPI, chat_model_id: str | None = ADMIN_MODEL) -> None:
     settings = LlmSettings()
     settings.add_account(ProviderAccount(ACCOUNT, "Fake", "http://127.0.0.1:9/v1", "test-key"))
-    settings.keep(KeptModel(PUBLIC_MODEL, ACCOUNT, "public-model", kind=ModelKind.CHAT, context=100_000), fill=False)
-    settings.keep(KeptModel(ADMIN_MODEL, ACCOUNT, "admin-model", kind=ModelKind.CHAT, context=100_000), fill=False)
+    price = Decimal("0.15")
+    settings.keep(
+        KeptModel(
+            PUBLIC_MODEL, ACCOUNT, "public-model", kind=ModelKind.CHAT, context=100_000, input_price=price, output_price=price
+        ),
+        fill=False,
+    )
+    settings.keep(
+        KeptModel(
+            ADMIN_MODEL, ACCOUNT, "admin-model", kind=ModelKind.CHAT, context=100_000, input_price=price, output_price=price
+        ),
+        fill=False,
+    )
     settings.chat_model_id = chat_model_id
     app.state.llm_settings.repository.save(settings)
 

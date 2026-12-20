@@ -53,6 +53,8 @@ dependencies = [
     # The vector extension of SQLite (vec_distance_cosine): the passages of books and their vectors in data/rag.db, the same
     # extension as the .NET version.
     "sqlite-vec>=0.1.9",
+    # The IANA time zones of zoneinfo, missing on Windows: a budget day starts at midnight Europe/Paris. Apache-2.0.
+    "tzdata>=2026.6",
     # The server that runs the application.
     "uvicorn[standard]>=0.56.0",
 ]

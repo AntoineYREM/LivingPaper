@@ -356,6 +356,10 @@ class SettingsService:
         settings = self.repository.load()
         return settings.embedding_provider if settings.is_embedding_enabled else None
 
+    async def set_prices(self, model_id: str, input_price: Decimal | None, output_price: Decimal | None) -> bool:
+        """The prices of a kept model, edited by the admin. False when there is no such model."""
+        return await self._change(lambda settings: settings.set_prices(model_id, input_price, output_price))
+
     async def _save_model(self, model: KeptModel, fill: bool, refusal: ConnectionTestResult | None) -> KeepResult:
         result = _refused("model", ProviderErrors.NOT_IN_LIST)  # What stays when the provider was deleted meanwhile.
 

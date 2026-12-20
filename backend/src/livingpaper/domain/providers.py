@@ -378,6 +378,14 @@ class LlmSettings:
     def find_model(self, model_id: str | None) -> KeptModel | None:
         return next((model for model in self.models if model.id == model_id), None) if model_id else None
 
+    def set_prices(self, model_id: str, input_price: Decimal | None, output_price: Decimal | None) -> bool:
+        """The admin edits the prices used to compute the cost of a call. False when there is no such model."""
+        for index, model in enumerate(self.models):
+            if model.id == model_id:
+                self.models[index] = replace(model, input_price=input_price, output_price=output_price)
+                return True
+        return False
+
     def _callable(self, model: KeptModel) -> LlmProvider:
         account = self.find_account(model.account_id)
         assert account is not None  # noqa: S101 - keep() refuses a model without its provider
