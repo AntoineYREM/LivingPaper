@@ -32,6 +32,7 @@ from livingpaper.application.passage_retriever import PassageRetriever
 from livingpaper.application.platform_offer import LibraryOfferBooks, OfferService
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
+from livingpaper.application.students import StudentService
 from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.argon2_passwords import Argon2Passwords
@@ -64,6 +65,7 @@ from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
 from livingpaper.persistence.sql_link_tokens import SqlLinkTokens
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
+from livingpaper.persistence.sql_student_store import SqlStudentStore
 from livingpaper.persistence.sql_teacher_store import SqlTeacherStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
@@ -97,6 +99,7 @@ from livingpaper.web.pages import (
     privacy,
     provider,
     sign_in,
+    student,
     teacher_home,
     teacher_request,
     teacher_sign_in,
@@ -258,10 +261,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.embedding_models = embedding_models
     app.state.make_analyzer = analyzer
 
-    def character_chat(visitor: bool = False) -> CharacterChat:
+    def character_chat(visitor: bool = False, student: bool = False) -> CharacterChat:
         # Made for each message with the settings, models and prompts of the moment (the tests replace them).
         settings_now = app.state.llm_settings
-        chat_settings: Any = _PublicChatSettings(app) if visitor else settings_now
+        if student:
+            chat_settings: Any = _ClassChatSettings(app)
+        elif visitor:
+            chat_settings = _PublicChatSettings(app)
+        else:
+            chat_settings = settings_now
         retriever = PassageRetriever(
             passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
         )
@@ -278,6 +286,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.budgets,
         _AppModerator(app),
         _AppClock(app),
+    )
+    app.state.student_store = SqlStudentStore(open_sessions(app.state.database))
+    app.state.students = StudentService(
+        app.state.student_store,
+        app.state.class_store,
+        app.state.conversations,
+        _AppClock(app),
+        app.state.budgets,
     )
 
     for page in (
@@ -301,6 +317,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         teacher_request,
         teacher_sign_in,
         teacher_home,
+        student,
         password_link,
         privacy,
     ):
@@ -332,6 +349,8 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
     is interrupted at the next start. A database that cannot be reached or migrated stops the start."""
     settings: Settings = app.state.settings
     await asyncio.to_thread(migrate, app.state.database)
+    await asyncio.to_thread(app.state.students.purge)
+    purge = asyncio.create_task(_purge_students(app))
     async with open_checkpointer(settings.data_directory) as checkpointer:
         analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
         worker: AnalysisWorker = app.state.analysis_worker
@@ -349,8 +368,11 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             yield
         finally:
             serving.cancel()
+            purge.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await serving
+            with contextlib.suppress(asyncio.CancelledError):
+                await purge
             # The connections to the providers, shared by the models of this loop.
             await close_http_clients()
             app.state.database.dispose()
@@ -378,6 +400,23 @@ class _AppClock:
 
     def now(self) -> Any:
         return self.app.state.clock.now()
+
+
+async def _purge_students(app: FastAPI) -> None:
+    while True:
+        await asyncio.sleep(24 * 3600)
+        await asyncio.to_thread(app.state.students.purge)
+
+
+class _ClassChatSettings:
+    """The chat model of a student: only the one chosen for classes."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def chat_provider(self) -> LlmProvider | None:
+        provider: LlmProvider | None = self.app.state.platform_offer.class_chat_provider()
+        return provider
 
 
 class _PublicChatSettings:

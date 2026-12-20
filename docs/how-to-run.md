@@ -122,7 +122,9 @@ password, then signs in at `/teacher/sign-in`. Forgotten password is `/teacher/f
 creates classes on `/teacher`: name, books offered to classes, and the tick that the students were informed. The class
 code is shown there. The teacher can edit, close, reopen, and ask for a new code. Class budgets (2 USD per class and
 20 USD for all classes per month) and the limits are edited on **Budgets**; **Spending** shows each class. The privacy
-page is `/privacy`. Students come with a later ticket. Until then the teacher chats as a visitor: the public model, the
+page is `/privacy`. A student joins at the **Class** tab with the class code and a first name plus initial, then keeps
+the 4-digit code. A signed-in student sees only the books of the class and their own conversations. The teacher lists
+students and codes on the class page. A signed-in teacher stays a visitor for the public chat: the public model, the
 budgets, the rate limit, Turnstile and moderation still apply.
 
 ## Configuration

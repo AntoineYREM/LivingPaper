@@ -48,7 +48,7 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
 - **Platform mode** (`MODE=platform`, PAPER-144 to PAPER-148): the admin signs in, then on **Public offer** (`/admin`) chooses
   the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
   and the 3 featured characters. A visitor with no session lands on a home page of those characters (one click starts the chat)
-  and the other offered books, with a Sign in link and an "I am a teacher" link; "My library" and the settings are hidden. Visitors chat with the model for
+  and the other offered books, with a Class tab, a Sign in link and an "I am a teacher" link; "My library" and the settings are hidden. Visitors chat with the model for
   the public only, within a daily budget (1 USD for the site, 0.05 USD per visitor), a rate limit, one reply at a time per
   visitor and, when Turnstile is configured, a check before the first message. The cost of each call is stored without the
   text. A model without a price
@@ -175,7 +175,11 @@ invitation and password, teacher sign-in without a second factor, forgotten pass
 Classes (PAPER-153): a signed-in teacher creates up to 10 classes, chooses books offered to classes, gets a 6-character code,
 closes or reopens a class and asks for a new code. Creating a class needs the tick "I informed my students", with a link to
 `/privacy`. Class chat budgets are 2 USD per class and 20 USD for all classes per calendar month (Europe/Paris), editable by
-the admin with the limits. A signed-in teacher stays a visitor for the public chat until students exist.
+the admin with the limits. A signed-in teacher stays a visitor for the public chat.
+Students (PAPER-154): the Class tab takes the class code and a first name with an initial. A new name gets a 4-digit code
+shown once; a known name asks for the code. The student session ends with the browser. A student sees only the books of
+their class and their own conversations. The teacher lists students and codes, creates students in advance, and can give a
+new code, rename or remove a student. Students and their conversations are deleted 1 year after the last message.
 
 ## Security rules
 

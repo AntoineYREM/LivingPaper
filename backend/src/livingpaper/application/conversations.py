@@ -31,6 +31,8 @@ class StoredConversation:
     updated_at: datetime
     messages: tuple[StoredMessage, ...] = ()
     blocked: bool = False
+    student_id: str | None = None
+    class_id: str | None = None
 
 
 class ConversationStore(Protocol):
@@ -95,6 +97,8 @@ class ConversationService:
         character_name: str,
         book_title: str,
         user_message: str,
+        student_id: str | None = None,
+        class_id: str | None = None,
     ) -> StoredConversation | None:
         """Stores the visitor message before the model is called. A retry of the same unanswered message is kept once.
         None when the conversation belongs to someone else, or to another book or character, or when it is already full."""
@@ -123,6 +127,8 @@ class ConversationService:
                 created_at=now,
                 updated_at=now,
                 messages=(StoredMessage("user", user_message, now),),
+                student_id=student_id,
+                class_id=class_id,
             )
         self.store.save(saved)
         return saved

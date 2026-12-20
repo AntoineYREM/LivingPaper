@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.home") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.home") }}</h1>
+<p class="lead">{{ t("student.home.lead", name=student.name) }}</p>
+{% if classroom %}
+<p>{{ classroom.name }}</p>
+{% endif %}
+{% if not chat_on %}
+<div class="alert" role="status">
+    <p>{{ t("classChat.closed") }}</p>
+</div>
+{% endif %}
+<section aria-labelledby="class-books">
+    <h2 id="class-books">{{ t("student.books") }}</h2>
+    {% if books %}
+    <ul class="contents">
+        {% for book in books %}
+        <li class="contents__item">
+            <div class="contents__row">
+                <a class="contents__title" href="/books/{{ book.id }}">{{ book.title }}</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("student.books.empty") }}</p>
+    {% endif %}
+</section>
+<p><a href="/class/conversations">{{ t("student.conversations") }}</a></p>
+{% endblock %}

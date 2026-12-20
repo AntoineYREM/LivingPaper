@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.join.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.join.title") }}</h1>
+<p class="lead">{{ t("student.join.lead") }}</p>
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/class">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="class-code">{{ t("student.classCode") }}</label>
+        <input class="input" id="class-code" name="code" type="text" value="{{ typed_code }}" maxlength="6" autocomplete="off" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="student-name">{{ t("student.name") }}</label>
+        <input class="input" id="student-name" name="name" type="text" value="{{ typed_name }}" required />
+        <p class="field__hint">{{ t("student.name.hint") }}</p>
+    </div>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("student.join.submit") }}</button>
+    </div>
+</form>
+{% endblock %}

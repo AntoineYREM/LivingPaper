@@ -75,7 +75,7 @@
     <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
     <p class="field__hint chat__hint" id="chat-hint">{{ t("chat.hint") }}</p>
     {% if kept %}
-    <p class="field__hint">{{ t("chat.kept") }}</p>
+    <p class="field__hint">{% if student_signed_in %}{{ t("chat.kept.student") }}{% else %}{{ t("chat.kept") }}{% endif %}</p>
     {% endif %}
     {% if not blocked %}
     <form class="chat__composer" id="chat-form">

@@ -15,6 +15,7 @@ class Alert:
     message: str
     categories: tuple[str, ...]
     created_at: datetime
+    class_id: str | None = None
 
 
 class AlertStore(Protocol):
@@ -44,13 +45,21 @@ class AlertService:
         self.store = store
         self.clock = clock
 
-    def record(self, conversation_id: str, message: str, categories: tuple[str, ...], alert_id: str) -> Alert:
+    def record(
+        self,
+        conversation_id: str,
+        message: str,
+        categories: tuple[str, ...],
+        alert_id: str,
+        class_id: str | None = None,
+    ) -> Alert:
         alert = Alert(
             id=alert_id,
             conversation_id=conversation_id,
             message=message,
             categories=categories,
             created_at=self.clock.now(),
+            class_id=class_id,
         )
         self.store.save(alert)
         return alert

@@ -16,8 +16,8 @@ class SqlConversationStore:
         with self._sessions() as session:
             row = session.execute(
                 text(
-                    "SELECT id, visitor_id, book_id, character_position, character_name, book_title, created_at, updated_at, blocked "
-                    "FROM conversation WHERE id = :id"
+                    "SELECT id, visitor_id, book_id, character_position, character_name, book_title, created_at, updated_at, blocked, "
+                    "student_id, class_id FROM conversation WHERE id = :id"
                 ),
                 {"id": conversation_id},
             ).first()
@@ -39,8 +39,8 @@ class SqlConversationStore:
             rows = list(
                 session.execute(
                     text(
-                        "SELECT id, visitor_id, book_id, character_position, character_name, book_title, created_at, updated_at, blocked "
-                        "FROM conversation ORDER BY updated_at DESC, id DESC"
+                        "SELECT id, visitor_id, book_id, character_position, character_name, book_title, created_at, updated_at, blocked, "
+                        "student_id, class_id FROM conversation ORDER BY updated_at DESC, id DESC"
                     )
                 )
             )
@@ -74,13 +74,15 @@ class SqlConversationStore:
                 "created_at": _store(conversation.created_at),
                 "updated_at": _store(conversation.updated_at),
                 "blocked": conversation.blocked,
+                "student_id": conversation.student_id,
+                "class_id": conversation.class_id,
             }
             if exists is None:
                 session.execute(
                     text(
                         "INSERT INTO conversation (id, visitor_id, book_id, character_position, character_name, book_title, "
-                        "created_at, updated_at, blocked) VALUES (:id, :visitor_id, :book_id, :character_position, :character_name, "
-                        ":book_title, :created_at, :updated_at, :blocked)"
+                        "created_at, updated_at, blocked, student_id, class_id) VALUES (:id, :visitor_id, :book_id, "
+                        ":character_position, :character_name, :book_title, :created_at, :updated_at, :blocked, :student_id, :class_id)"
                     ),
                     values,
                 )
@@ -89,7 +91,8 @@ class SqlConversationStore:
                     text(
                         "UPDATE conversation SET visitor_id = :visitor_id, book_id = :book_id, "
                         "character_position = :character_position, character_name = :character_name, "
-                        "book_title = :book_title, created_at = :created_at, updated_at = :updated_at, blocked = :blocked WHERE id = :id"
+                        "book_title = :book_title, created_at = :created_at, updated_at = :updated_at, blocked = :blocked, "
+                        "student_id = :student_id, class_id = :class_id WHERE id = :id"
                     ),
                     values,
                 )
@@ -136,6 +139,8 @@ def _conversation(row: object, messages: tuple[StoredMessage, ...]) -> StoredCon
         updated_at=_read(updated if isinstance(updated, datetime | str) else str(updated)),
         messages=messages,
         blocked=bool(item[8]) if len(item) > 8 else False,
+        student_id=None if len(item) < 10 or item[9] is None else str(item[9]),
+        class_id=None if len(item) < 11 or item[10] is None else str(item[10]),
     )
 
 

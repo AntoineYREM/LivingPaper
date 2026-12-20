@@ -17,8 +17,8 @@ class SqlAlertStore:
         with self._sessions() as session:
             session.execute(
                 text(
-                    "INSERT INTO kill_switch_alert (id, conversation_id, message, categories, created_at) "
-                    "VALUES (:id, :conversation_id, :message, :categories, :created_at)"
+                    "INSERT INTO kill_switch_alert (id, conversation_id, message, categories, created_at, class_id) "
+                    "VALUES (:id, :conversation_id, :message, :categories, :created_at, :class_id)"
                 ),
                 {
                     "id": alert.id,
@@ -26,6 +26,7 @@ class SqlAlertStore:
                     "message": alert.message,
                     "categories": json.dumps(list(alert.categories)),
                     "created_at": _store(alert.created_at),
+                    "class_id": alert.class_id,
                 },
             )
             session.commit()
@@ -34,7 +35,7 @@ class SqlAlertStore:
         with self._sessions() as session:
             rows = session.execute(
                 text(
-                    "SELECT id, conversation_id, message, categories, created_at FROM kill_switch_alert "
+                    "SELECT id, conversation_id, message, categories, created_at, class_id FROM kill_switch_alert "
                     "ORDER BY created_at DESC, id DESC"
                 )
             )
@@ -61,6 +62,7 @@ def _alert(row: object) -> Alert:
         message=str(item[2]),
         categories=categories,
         created_at=_read(created if isinstance(created, datetime | str) else str(created)),
+        class_id=None if len(item) < 6 or item[5] is None else str(item[5]),
     )
 
 

@@ -39,8 +39,9 @@ from livingpaper.web.localization.localizer import Localizer
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.pages.character import find_character
 from livingpaper.web.pages.common import is_handler, model_choices_of
+from livingpaper.web.student_session import STUDENT_COOKIE
 from livingpaper.web.templating import templates_of
-from livingpaper.web.visitor import is_visitor, visitor_chat_available
+from livingpaper.web.visitor import is_student, is_visitor, student_chat_available, visitor_chat_available
 from livingpaper.web.visitor_id import visitor_id
 
 router = APIRouter()
@@ -54,7 +55,14 @@ MAX_BODY_BYTES = 2_000_000
 def chat_page(request: Request, book_id: str, position: int, conversation: str | None = None) -> Response:
     found, character = find_character(request, book_id, position)
     t = localizer_of(request)
-    available = visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available()
+    student = is_student(request)
+    visitor = is_visitor(request)
+    if student:
+        available = student_chat_available(request)
+    elif visitor:
+        available = visitor_chat_available(request)
+    else:
+        available = model_choices_of(request).chat_available()
     stored = _opened(request, found.book, character, conversation)
     history = [{"role": message.role, "content": message.content} for message in stored.messages] if stored else []
     context = {
@@ -65,11 +73,11 @@ def chat_page(request: Request, book_id: str, position: int, conversation: str |
         "body_class": "is-chat" if available else None,
         "max_length": ConversationLimits.MAX_MESSAGE_LENGTH,
         "script_texts": json.dumps(_script_texts(t, character), ensure_ascii=False).replace("<", "\\u003c"),
-        "kept": is_visitor(request),
+        "kept": visitor or student,
         "conversation_id": stored.id if stored else "",
         "history": json.dumps(history, ensure_ascii=False).replace("<", "\\u003c"),
         "history_messages": history,
-        "turnstile_site_key": _turnstile_site_key(request) if is_visitor(request) else "",
+        "turnstile_site_key": _turnstile_site_key(request) if visitor else "",
         "blocked": bool(stored.blocked) if stored else False,
         "blocked_text": t("chat.blocked") if stored and stored.blocked else "",
     }
@@ -83,38 +91,61 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
     found, character = find_character(request, book_id, position)
     body = await _read_body(request)
     conversation, conversation_id, turnstile_token = _conversation(body)
-    problem = check_conversation(conversation) if conversation is not None else "UnknownRole"
-    if problem is not None or conversation is None:
-        logger.info("A conversation was refused: %s.", problem)
-        return Response(status_code=400)
-    available = visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available()
+    student = is_student(request)
+    visitor = is_visitor(request)
+    if student:
+        if conversation is None or not conversation or conversation[-1].role != "user":
+            logger.info("A conversation was refused: %s.", "UnknownRole")
+            return Response(status_code=400)
+    else:
+        problem = check_conversation(conversation) if conversation is not None else "UnknownRole"
+        if problem is not None or conversation is None:
+            logger.info("A conversation was refused: %s.", problem)
+            return Response(status_code=400)
+    if student:
+        available = True
+    elif visitor:
+        available = visitor_chat_available(request)
+    else:
+        available = model_choices_of(request).chat_available()
     if not available:
         return Response(status_code=409)
-    visitor = is_visitor(request)
-    if visitor:
+    stored_chat = visitor or student
+    if student:
+        refused = _student_gate(request)
+        if refused is not None:
+            return refused
+    elif visitor:
         refused = await _visitor_gate(request, conversation, turnstile_token)
         if refused is not None:
             return refused
     try:
         stored_id: str | None = None
-        if visitor:
-            owner = visitor_id(request)
-            stored_id = conversation_id if conversation_id is not None else secrets.token_hex(16)
-            history = conversations_of(request).history_or_client(stored_id, owner, conversation)
-            if history is None:
-                raise HTTPException(status_code=404)
+        if stored_chat:
+            owner = _chat_owner(request)
+            if student:
+                stored_id, conversation, refused_student = _student_history(request, conversation, conversation_id, owner)
+                if refused_student is not None:
+                    _release_reply(request)
+                    return refused_student
+            else:
+                stored_id = conversation_id if conversation_id is not None else secrets.token_hex(16)
+                history = conversations_of(request).history_or_client(stored_id, owner, conversation)
+                if history is None:
+                    raise HTTPException(status_code=404)
+                conversation = history
             owned = conversations_of(request).owned(stored_id, owner)
             if owned is not None and (owned.book_id != str(found.book.id) or owned.character_position != character.position):
                 raise HTTPException(status_code=404)
             if owned is not None and owned.blocked:
                 return _blocked_reply(request, stored_id, closed=True)
-            conversation = history
             problem = check_conversation(conversation)
             if problem is not None:
                 logger.info("A conversation was refused: %s.", problem)
                 _release_reply(request)
                 return Response(status_code=400)
             judgement, judged = await _judge_visitor(request, conversation, from_store=owned is not None)
+            student_row = getattr(request.state, "student", None)
             saved = conversations_of(request).record_user_message(
                 conversation_id=stored_id,
                 owner_id=owner,
@@ -123,17 +154,27 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
                 character_name=character.name,
                 book_title=found.book.title,
                 user_message=conversation[-1].content,
+                student_id=None if student_row is None else student_row.id,
+                class_id=None if student_row is None else student_row.class_id,
             )
             if saved is None:
                 raise HTTPException(status_code=404)
+            if student_row is not None:
+                request.app.state.students.note_message(student_row.id)
             if judgement.blocked:
                 conversations_of(request).mark_blocked(stored_id, owner)
-                alerts_of(request).record(stored_id, judged, judgement.categories, secrets.token_hex(16))
+                alerts_of(request).record(
+                    stored_id,
+                    judged,
+                    judgement.categories,
+                    secrets.token_hex(16),
+                    class_id=None if student_row is None else student_row.class_id,
+                )
                 blocked = _blocked_reply(request, stored_id, closed=False)
-                blocked.background = BackgroundTask(_mail_admin_alert, request)
+                blocked.background = BackgroundTask(_mail_alert, request)
                 return blocked
         shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
-        bill = ChatBill() if visitor else None
+        bill = ChatBill() if stored_chat else None
         events = _events(
             request,
             character_chat_of(request),
@@ -147,16 +188,19 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
         )
         # A proxy in front must not hold the reply back.
         headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
-        if visitor:
-            return _ClosingStream(
+        if stored_chat:
+            streamed = _ClosingStream(
                 events,
                 media_type="application/x-ndjson; charset=utf-8",
                 headers=headers,
                 request=request,
             )
+            if student:
+                streamed.background = BackgroundTask(_mail_alert_if_needed, request)
+            return streamed
         return StreamingResponse(events, media_type="application/x-ndjson; charset=utf-8", headers=headers)
     except Exception:
-        if visitor:
+        if stored_chat:
             _release_reply(request)
         raise
 
@@ -190,7 +234,7 @@ class _ClosingStream(StreamingResponse):
 
 def character_chat_of(request: Request) -> CharacterChat:
     make: Any = request.app.state.make_character_chat
-    chat: CharacterChat = make(is_visitor(request))
+    chat: CharacterChat = make(is_visitor(request), is_student(request))
     return chat
 
 
@@ -206,13 +250,27 @@ def alerts_of(request: Request) -> AlertService:
 
 def _mail_admin_alert(request: Request) -> None:
     """The alert e-mail holds no message text. A mail failure never stops the chat."""
+    _mail_alert(request)
+
+
+def _mail_alert(request: Request) -> None:
+    """The alert e-mail holds no message text. A mail failure never stops the chat."""
     admin = request.app.state.admin_store.get()
-    if admin is None:
-        return
     try:
-        request.app.state.mail.send_kill_switch_alert(to=admin.email, language="en", recipient="admin")
+        if admin is not None:
+            request.app.state.mail.send_kill_switch_alert(to=admin.email, language="en", recipient="admin")
+        student = getattr(request.state, "student", None)
+        if student is not None:
+            classroom = request.app.state.classes.store.get(student.class_id)
+            teacher = None if classroom is None else request.app.state.teachers.get_account(classroom.teacher_id)
+            if teacher is not None:
+                request.app.state.mail.send_kill_switch_alert(to=teacher.email, language=teacher.language, recipient="teacher")
     except Exception:
         logger.info("An e-mail could not be sent.")
+
+
+def _mail_alert_if_needed(request: Request) -> None:
+    return
 
 
 def openai_moderation_key_of(app: object) -> str | None:
@@ -224,11 +282,11 @@ def openai_moderation_key_of(app: object) -> str | None:
 
 
 def _opened(request: Request, book: Book, character: Character, conversation_id: str | None) -> Any:
-    if not is_visitor(request) or not conversation_id:
+    if not (is_visitor(request) or is_student(request)) or not conversation_id:
         return None
     if not is_conversation_id(conversation_id):
         raise HTTPException(status_code=404)
-    found = conversations_of(request).owned(conversation_id, visitor_id(request))
+    found = conversations_of(request).owned(conversation_id, _chat_owner(request))
     if found is None or found.book_id != str(book.id) or found.character_position != character.position:
         raise HTTPException(status_code=404)
     return found
@@ -273,7 +331,7 @@ async def _events(
         try:
             # The visitor message is already stored; keep a partial reply too, including when the client disconnects.
             if stored_id is not None:
-                conversations_of(request).record_reply(stored_id, visitor_id(request), reply_text)
+                conversations_of(request).record_reply(stored_id, _chat_owner(request), reply_text)
         finally:
             if bill is not None:
                 try:
@@ -441,6 +499,11 @@ async def _visitor_gate(request: Request, conversation: list[ChatMessage], turns
 
 
 def _release_reply(request: Request) -> None:
+    student_flight = getattr(request.state, "student_reply", None)
+    if student_flight is not None:
+        request.state.student_reply = None
+        request.app.state.students.end_reply(student_flight)
+        return
     flight = getattr(request.state, "reply_in_flight", None)
     if flight is None:
         return
@@ -454,17 +517,19 @@ def _store_bill(request: Request, bill: ChatBill, conversation: list[ChatMessage
         bill.reply.add(tokens_from_letters(letters), 0, tokens_from_letters(1))
     budgets = request.app.state.budgets
     budgets.clock = request.app.state.clock
-    vid = visitor_id(request)
-    ip_hash = request.app.state.ip_hasher.hash_ip(_client_ip(request))
+    student = getattr(request.state, "student", None)
+    vid = "" if student is not None else visitor_id(request)
+    ip_hash = "" if student is not None else request.app.state.ip_hasher.hash_ip(_client_ip(request))
+    class_id = None if student is None else student.class_id
     now = request.app.state.clock.now()
     day = paris_day(now)
     try:
         settings = request.app.state.llm_settings.repository.load()
     except SettingsFileError:
         return
-    _store_usage(budgets, now, day, vid, ip_hash, "reply", bill.chat_model_id, bill.reply, settings)
-    _store_usage(budgets, now, day, vid, ip_hash, "search", bill.chat_model_id, bill.search, settings)
-    _store_usage(budgets, now, day, vid, ip_hash, "embedding", bill.embedding_model_id, bill.embedding, settings)
+    _store_usage(budgets, now, day, vid, ip_hash, "reply", bill.chat_model_id, bill.reply, settings, class_id)
+    _store_usage(budgets, now, day, vid, ip_hash, "search", bill.chat_model_id, bill.search, settings, class_id)
+    _store_usage(budgets, now, day, vid, ip_hash, "embedding", bill.embedding_model_id, bill.embedding, settings, class_id)
 
 
 def _store_usage(
@@ -477,6 +542,7 @@ def _store_usage(
     model_id: str,
     usage: UsageMeter,
     settings: LlmSettings,
+    class_id: str | None = None,
 ) -> None:
     if usage.input_tokens == 0 and usage.output_tokens == 0:
         return
@@ -498,5 +564,58 @@ def _store_usage(
             cached_input_tokens=usage.cached_input_tokens,
             output_tokens=usage.output_tokens,
             cost=Decimal(0) if cost is None else cost,
+            class_id=class_id,
         )
     )
+
+
+def _chat_owner(request: Request) -> str:
+    student = getattr(request.state, "student", None)
+    if student is not None:
+        return str(student.id)
+    return visitor_id(request)
+
+
+def _student_history(
+    request: Request, conversation: list[ChatMessage], conversation_id: str | None, owner: str
+) -> tuple[str, list[ChatMessage], Response | None]:
+    """The history of a student comes from the server. The browser only sends the new message."""
+    if not conversation or conversation[-1].role != "user":
+        return "", conversation, Response(status_code=400)
+    newest = conversation[-1]
+    if conversation_id and is_conversation_id(conversation_id):
+        found = conversations_of(request).store.get(conversation_id)
+        if found is not None and found.visitor_id != owner:
+            raise HTTPException(status_code=404)
+        if found is not None:
+            stored = [ChatMessage(message.role, message.content) for message in found.messages]
+            if stored and stored[-1].role == "user" and stored[-1].content == newest.content:
+                return conversation_id, stored, None
+            return conversation_id, [*stored, newest], None
+    return secrets.token_hex(16), [newest], None
+
+
+def _student_gate(request: Request) -> Response | None:
+    t = localizer_of(request)
+    student = request.state.student
+    request.app.state.class_chat.clock = request.app.state.clock
+    request.app.state.class_chat.budgets.clock = request.app.state.clock
+    state = request.app.state.class_chat.state(student.class_id)
+    if not state.on:
+        if state.reason in {"closed", "teacher_disabled"}:
+            request.app.state.students.sign_out(request.cookies.get(STUDENT_COOKIE))
+        return _calm(t(state.text_key) if state.text_key else t("classChat.closed"))
+    students = request.app.state.students
+    students.clock = request.app.state.clock
+    limit = request.app.state.budgets.limits().messages_per_hour
+    if not students.allow_message(student.id, limit):
+        return _calm(t("chat.rateLimit"))
+    if not students.begin_reply(student.id):
+        return _calm(t("chat.busy"))
+    try:
+        students.record_message(student.id)
+    except Exception:
+        students.end_reply(student.id)
+        raise
+    request.state.student_reply = student.id
+    return None

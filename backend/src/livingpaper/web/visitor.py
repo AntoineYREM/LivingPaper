@@ -18,8 +18,17 @@ def is_teacher(request: Request) -> bool:
     return bool(getattr(request.state, "teacher_signed_in", False))
 
 
+def is_student(request: Request) -> bool:
+    return getattr(request.state, "student", None) is not None
+
+
 def is_visitor(request: Request) -> bool:
-    return is_platform(request) and not is_admin(request)
+    return is_platform(request) and not is_admin(request) and not is_student(request)
+
+
+def reads_as_guest(request: Request) -> bool:
+    """A visitor or a student: no export, no edit of a book, no settings."""
+    return is_visitor(request) or is_student(request)
 
 
 def offer_of(request: Request) -> OfferService:
@@ -28,6 +37,9 @@ def offer_of(request: Request) -> OfferService:
 
 
 def visitor_may_see(request: Request, book_id: BookId | str) -> bool:
+    if is_student(request):
+        student = request.state.student
+        return str(book_id) in request.app.state.classes.usable_books(student.class_id)
     if not is_visitor(request):
         return True
     return offer_of(request).is_offered_to_public(str(book_id))
@@ -44,3 +56,8 @@ def visitor_chat_available(request: Request) -> bool:
     moderator = getattr(request.app.state, "moderator", None)
     ready = getattr(moderator, "ready", None)
     return bool(ready()) if callable(ready) else False
+
+
+def student_chat_available(request: Request) -> bool:
+    """The chat page stays open so the next message can read ClassChat.state and, if the class is closed, sign out."""
+    return getattr(request.state, "student", None) is not None

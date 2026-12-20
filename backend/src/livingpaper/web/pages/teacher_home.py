@@ -85,6 +85,78 @@ def new_code(request: Request, class_id: str) -> Response:
     return _class_action(request, class_id, "code")
 
 
+@router.post("/teacher/classes/{class_id}/students")
+async def create_students(request: Request, class_id: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request, mutating=True)
+    classroom = request.app.state.classes.owned(teacher.id, class_id)
+    if classroom is None:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    names = _text(form.get("names")).splitlines()
+    result = request.app.state.students.create_ahead(class_id, names)
+    if isinstance(result, str):
+        t = localizer_of(request)
+        error = t("student.error.initial") if result == "initial" else t("teacherClass.error.students")
+        return _class(request, classroom, error)
+    return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
+
+
+@router.post("/teacher/classes/{class_id}/students/{student_id}/code")
+def student_new_code(request: Request, class_id: str, student_id: str) -> Response:
+    return _student_action(request, class_id, student_id, "code")
+
+
+@router.post("/teacher/classes/{class_id}/students/{student_id}/rename")
+async def student_rename(request: Request, class_id: str, student_id: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request, mutating=True)
+    classroom = request.app.state.classes.owned(teacher.id, class_id)
+    if classroom is None:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    problem = request.app.state.students.rename(class_id, student_id, _text(form.get("name")))
+    if problem is not None:
+        t = localizer_of(request)
+        error = t("student.error.initial") if problem == "initial" else t("teacherClass.error.rename")
+        return _class(request, classroom, error)
+    return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
+
+
+@router.post("/teacher/classes/{class_id}/students/{student_id}/remove")
+def student_remove(request: Request, class_id: str, student_id: str) -> Response:
+    return _student_action(request, class_id, student_id, "remove")
+
+
+@router.get("/teacher/classes/{class_id}/print")
+def print_students(request: Request, class_id: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request)
+    classroom = request.app.state.classes.owned(teacher.id, class_id)
+    if classroom is None:
+        raise HTTPException(status_code=404)
+    students = request.app.state.students.of_class(class_id)
+    return templates_of(request).response(request, "teacher_print.html", {"classroom": classroom, "students": students})
+
+
+def _student_action(request: Request, class_id: str, student_id: str, action: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request, mutating=True)
+    if request.app.state.classes.owned(teacher.id, class_id) is None:
+        raise HTTPException(status_code=404)
+    students = request.app.state.students
+    if action == "code":
+        if students.new_code(class_id, student_id) is None:
+            raise HTTPException(status_code=404)
+    elif not students.remove(class_id, student_id):
+        raise HTTPException(status_code=404)
+    return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
+
+
 def _class_action(request: Request, class_id: str, action: str) -> Response:
     teacher = _teacher(request)
     if teacher is None:
@@ -185,6 +257,7 @@ def _class(
             "chat_on": state.on,
             "chat_text": t(state.text_key) if state.text_key else "",
             "usable": request.app.state.classes.usable_books(classroom.id),
+            "students": request.app.state.students.of_class(classroom.id),
         },
     )
 

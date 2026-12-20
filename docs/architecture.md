@@ -100,6 +100,8 @@ Every port is faked in the tests: **no test calls a real AI provider.**
 - **Classes** (`ClassService`, `ClassChat`, PAPER-153): a teacher owns classes with a unique code and books checked against
   the offer. `ClassChat.state` says whether the chat of a class is on before a student message (PAPER-154). Class costs carry
   a class id and stay out of the site and visitor budgets.
+- **Students** (`StudentService`, PAPER-154): a name in a class with a 4-digit code, a session that ends with the browser,
+  conversations owned by the student, and deletion 1 year after the last message. A student is not a visitor.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,
@@ -135,7 +137,8 @@ deleting a conversation does not delete a cost. The fifth (`0005`) adds the cost
 IP hashes (PAPER-147). The seventh (`0007`, down from `0005`) adds the blocked flag of a conversation and the kill switch
 alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed single-use e-mail link tokens (PAPER-151). The ninth
 (`0009`, down from `0008`) holds teacher requests, teacher accounts and teacher sessions (PAPER-152). The tenth
-(`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). A new migration is a file
+(`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). The eleventh
+(`0011`, down from `0010`) holds students, their sessions, entry locks, and the student of a conversation (PAPER-154). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

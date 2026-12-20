@@ -17,6 +17,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Students in platform mode (PAPER-154): the Class tab asks for the 6-character class code and a first name with an
+  initial. A new name creates the student and shows a 4-digit code once; a known name asks for that code. Five wrong
+  codes lock the name for 15 minutes; failed attempts are also limited per IP, without counting successful entries.
+  A class holds 40 students. The student session is an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with no expiry.
+  A signed-in student sees only the usable books of the class and their own conversations, continued from the server
+  history. Chat uses the class model, `ClassChat.state`, class costs, moderation, and a rate limit with one reply at a
+  time; there is no Turnstile. The teacher lists students with codes, creates them in advance, gives a new code,
+  renames, removes, and prints the list. A student and their conversations are deleted 1 year after the last message
+  (or after creation if they never wrote). Personal mode is unchanged.
 - Classes in platform mode (PAPER-153): a signed-in teacher creates several classes on `/teacher` (name, books among those
   the admin offers to classes), sees the 6-character class code, edits name and books, closes and reopens a class, and asks
   for a new code. The code has no O/0/I/1, comes from `secrets`, and is unique on the site. Creating a class needs the tick

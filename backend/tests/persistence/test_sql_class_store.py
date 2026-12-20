@@ -54,7 +54,7 @@ def test_the_tenth_migration_adds_the_classes(tmp_path: Path) -> None:
     finally:
         engine.dispose()
 
-    assert revision == "0010"
+    assert revision == "0011"
     assert "classroom" in tables and "classroom_book" in tables
     assert "class_id" in columns
 

@@ -49,6 +49,7 @@ def teacher_list(request: Request, notice: str | None = None) -> Response:
 def disable(request: Request, teacher_id: str) -> Response:
     _platform_only(request)
     disable_teacher(request.app.state.teachers, teacher_id)
+    request.app.state.students.end_teacher_sessions(teacher_id)
     return RedirectResponse("/admin/teachers", status_code=302)
 
 
