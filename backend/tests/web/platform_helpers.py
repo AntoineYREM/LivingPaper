@@ -27,6 +27,9 @@ class FrozenClock:
     def advance(self, **delta: float) -> None:
         self._now = self._now + timedelta(**delta)
 
+    def set(self, moment: datetime) -> None:
+        self._now = moment
+
 
 def platform_app(make_app: AppFactory, **changes: object) -> FastAPI:
     app = make_app(mode="platform", **changes)

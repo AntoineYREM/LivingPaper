@@ -97,6 +97,9 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   not stored yet is judged in one call. The judgement is free. A failed call lets the message through.
 - **Public offer** (`OfferService`, PAPER-145): the admin chooses the chat models, the books offered to the public and to
   classes, and the 3 featured characters. A visitor sees only the books offered to the public; any other book answers 404.
+- **Classes** (`ClassService`, `ClassChat`, PAPER-153): a teacher owns classes with a unique code and books checked against
+  the offer. `ClassChat.state` says whether the chat of a class is on before a student message (PAPER-154). Class costs carry
+  a class id and stay out of the site and visitor budgets.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,
@@ -113,7 +116,7 @@ and `rag.db` once passages of books are kept. The shipped examples are in `examp
 
 ### The database
 
-The books stay JSON files. The new data of version 1.0.0 (accounts, conversations, costs, later classes) goes into a database,
+The books stay JSON files. The new data of version 1.0.0 (accounts, conversations, costs, classes) goes into a database,
 reached with **SQLAlchemy** (2.x, typed) from `persistence` only:
 
 - **Personal mode** (the default): a SQLite file, `data/livingpaper.db`, made by itself at the first start. Nothing to install.
@@ -131,7 +134,8 @@ the stored conversations of visitors and their messages (PAPER-146); costs of PA
 deleting a conversation does not delete a cost. The fifth (`0005`) adds the cost lines, the budgets, the rate hits and the
 IP hashes (PAPER-147). The seventh (`0007`, down from `0005`) adds the blocked flag of a conversation and the kill switch
 alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed single-use e-mail link tokens (PAPER-151). The ninth
-(`0009`, down from `0008`) holds teacher requests, teacher accounts and teacher sessions (PAPER-152). A new migration is a file
+(`0009`, down from `0008`) holds teacher requests, teacher accounts and teacher sessions (PAPER-152). The tenth
+(`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,

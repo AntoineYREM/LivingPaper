@@ -118,9 +118,12 @@ at `/admin/alerts`. Each new alert also mails the admin, without the message tex
 
 A teacher asks for an account at `/teacher-request` ("I am a teacher" on the home page). The admin approves or refuses
 at `/admin/teacher-requests`, and manages accounts at `/admin/teachers`. Approval sends an invitation; the teacher sets a
-password, then signs in at `/teacher/sign-in`. Forgotten password is `/teacher/forgot-password`. Classes come with a later
-ticket: a signed-in teacher sees that they will appear on `/teacher`. Until then the teacher chats as a visitor: the
-public model, the budgets, the rate limit, Turnstile and moderation still apply.
+password, then signs in at `/teacher/sign-in`. Forgotten password is `/teacher/forgot-password`. A signed-in teacher
+creates classes on `/teacher`: name, books offered to classes, and the tick that the students were informed. The class
+code is shown there. The teacher can edit, close, reopen, and ask for a new code. Class budgets (2 USD per class and
+20 USD for all classes per month) and the limits are edited on **Budgets**; **Spending** shows each class. The privacy
+page is `/privacy`. Students come with a later ticket. Until then the teacher chats as a visitor: the public model, the
+budgets, the rate limit, Turnstile and moderation still apply.
 
 ## Configuration
 

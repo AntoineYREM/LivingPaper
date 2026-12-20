@@ -34,6 +34,20 @@ async def budgets_post(request: Request, handler: str | None = None) -> Response
         if site is None or visitor is None or rate is None or not budgets.save_limits(site, visitor, rate):
             return _budgets(request, t("admin.budgets.error.limits"))
         return RedirectResponse("/admin/budgets", status_code=302)
+    if is_handler(handler, "ClassLimits"):
+        class_budget = parse_money(str(form.get("classBudget") or ""))
+        all_classes = parse_money(str(form.get("allClasses") or ""))
+        classes_per_teacher = parse_rate(str(form.get("classesPerTeacher") or ""))
+        students_per_class = parse_rate(str(form.get("studentsPerClass") or ""))
+        if (
+            class_budget is None
+            or all_classes is None
+            or classes_per_teacher is None
+            or students_per_class is None
+            or not budgets.save_class_limits(class_budget, all_classes, classes_per_teacher, students_per_class)
+        ):
+            return _budgets(request, t("admin.budgets.error.classLimits"))
+        return RedirectResponse("/admin/budgets", status_code=302)
     if is_handler(handler, "Prices"):
         model_id = str(form.get("model") or "")
         input_price = parse_money(str(form.get("input") or ""))
@@ -54,6 +68,14 @@ def spending_page(request: Request) -> Response:
     _platform_only(request)
     budgets = request.app.state.budgets
     budgets.clock = request.app.state.clock
+    classes = request.app.state.classes.list_all()
+    rows = [
+        {
+            "classroom": classroom,
+            "spent": budgets.spent_by_class(classroom.id),
+        }
+        for classroom in classes
+    ]
     return templates_of(request).response(
         request,
         "admin_spending.html",
@@ -61,8 +83,38 @@ def spending_page(request: Request) -> Response:
             "today": budgets.today(),
             "days": budgets.by_day(),
             "visitors": budgets.by_visitor(),
+            "classes": rows,
+            "classes_total": budgets.spent_all_classes(),
+            "error": None,
         },
     )
+
+
+@router.post("/admin/spending")
+async def spending_post(request: Request) -> Response:
+    _platform_only(request)
+    form = await request.form()
+    class_id = str(form.get("class") or "")
+    amount = parse_money(str(form.get("budget") or ""))
+    if amount is None or not request.app.state.classes.set_budget(class_id, amount):
+        budgets = request.app.state.budgets
+        budgets.clock = request.app.state.clock
+        classes = request.app.state.classes.list_all()
+        rows = [{"classroom": classroom, "spent": budgets.spent_by_class(classroom.id)} for classroom in classes]
+        t = localizer_of(request)
+        return templates_of(request).response(
+            request,
+            "admin_spending.html",
+            {
+                "today": budgets.today(),
+                "days": budgets.by_day(),
+                "visitors": budgets.by_visitor(),
+                "classes": rows,
+                "classes_total": budgets.spent_all_classes(),
+                "error": t("admin.spending.error.budget"),
+            },
+        )
+    return RedirectResponse("/admin/spending", status_code=302)
 
 
 def _platform_only(request: Request) -> None:
@@ -79,6 +131,7 @@ def _budgets(request: Request, error: str | None) -> Response:
     except SettingsFileError:
         models = []
     limits = budgets.limits()
+    class_limits = budgets.class_limits()
     return templates_of(request).response(
         request,
         "admin_budgets.html",
@@ -87,6 +140,10 @@ def _budgets(request: Request, error: str | None) -> Response:
             "site_budget": str(limits.site_per_day),
             "visitor_budget": str(limits.visitor_per_day),
             "messages_per_hour": str(limits.messages_per_hour),
+            "class_budget": str(class_limits.class_per_month),
+            "all_classes_budget": str(class_limits.all_classes_per_month),
+            "classes_per_teacher": str(class_limits.classes_per_teacher),
+            "students_per_class": str(class_limits.students_per_class),
             "models": models,
         },
     )

@@ -55,6 +55,15 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning"))
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown(item: pytest.Item) -> Generator[None, None, None]:
+    yield
+    # Collect after the fixtures of a browser test, while its warnings are ignored, so a socket of the harness is not
+    # finalized later during a persistence or web test.
+    if item.path.parent == Path(__file__).parent:
+        gc.collect()
+
+
 # For each file of tests, not for the session: the sync API of Playwright keeps an event loop running in the main thread while
 # it is started, and the other tests (asyncio.run) could not run after it.
 @pytest.fixture(scope="module")

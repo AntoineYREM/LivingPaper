@@ -10,10 +10,13 @@ from decimal import Decimal, InvalidOperation
 from typing import Protocol
 
 from livingpaper.application.clock import Clock
-from livingpaper.domain.costs import CostLine, paris_day, visitor_spent
+from livingpaper.domain.classes import DEFAULT_CLASSES_PER_TEACHER, DEFAULT_STUDENTS_PER_CLASS
+from livingpaper.domain.costs import CostLine, paris_day, paris_month, visitor_spent
 
 DEFAULT_SITE_BUDGET = Decimal("1")
 DEFAULT_VISITOR_BUDGET = Decimal("0.05")
+DEFAULT_CLASS_BUDGET = Decimal("2")
+DEFAULT_ALL_CLASSES_BUDGET = Decimal("20")
 DEFAULT_RATE_LIMIT = 60
 IP_KEEP = timedelta(days=30)
 HOUR = timedelta(hours=1)
@@ -23,6 +26,10 @@ IN_FLIGHT_PER_IP = 4
 SITE_KEY = "site_per_day"
 VISITOR_KEY = "visitor_per_day"
 RATE_KEY = "messages_per_hour"
+CLASS_KEY = "class_per_month"
+ALL_CLASSES_KEY = "all_classes_per_month"
+CLASSES_PER_TEACHER_KEY = "classes_per_teacher"
+STUDENTS_PER_CLASS_KEY = "students_per_class"
 
 
 @dataclass(frozen=True)
@@ -30,6 +37,14 @@ class BudgetLimits:
     site_per_day: Decimal
     visitor_per_day: Decimal
     messages_per_hour: int
+
+
+@dataclass(frozen=True)
+class ClassBudgetLimits:
+    class_per_month: Decimal
+    all_classes_per_month: Decimal
+    classes_per_teacher: int
+    students_per_class: int
 
 
 @dataclass(frozen=True)
@@ -88,7 +103,7 @@ class MemoryBudgetStore:
         return dict(self._limits)
 
     def save_limits(self, values: dict[str, str]) -> None:
-        self._limits = dict(values)
+        self._limits.update(values)
 
     def add_line(self, line: CostLine) -> None:
         self._lines.append(line)
@@ -97,13 +112,19 @@ class MemoryBudgetStore:
         return list(self._lines)
 
     def spent_on(self, day: str) -> Decimal:
-        return sum((line.cost for line in self._lines if line.day == day), Decimal(0))
+        return sum((line.cost for line in self._lines if line.day == day and not line.class_id), Decimal(0))
 
     def spent_by_visitor(self, day: str, visitor_id: str) -> Decimal:
-        return sum((line.cost for line in self._lines if line.day == day and line.visitor_id == visitor_id), Decimal(0))
+        return sum(
+            (line.cost for line in self._lines if line.day == day and line.visitor_id == visitor_id and not line.class_id),
+            Decimal(0),
+        )
 
     def spent_by_ip(self, day: str, ip_hash: str) -> Decimal:
-        return sum((line.cost for line in self._lines if line.day == day and line.ip_hash == ip_hash), Decimal(0))
+        return sum(
+            (line.cost for line in self._lines if line.day == day and line.ip_hash == ip_hash and not line.class_id),
+            Decimal(0),
+        )
 
     def record_message(self, ip_hash: str, at: datetime) -> None:
         self._hits.append((ip_hash, at))
@@ -159,6 +180,34 @@ class BudgetService:
         )
         return True
 
+    def class_limits(self) -> ClassBudgetLimits:
+        stored = self.store.limits()
+        return ClassBudgetLimits(
+            class_per_month=_money(stored.get(CLASS_KEY), DEFAULT_CLASS_BUDGET),
+            all_classes_per_month=_money(stored.get(ALL_CLASSES_KEY), DEFAULT_ALL_CLASSES_BUDGET),
+            classes_per_teacher=_whole(stored.get(CLASSES_PER_TEACHER_KEY), DEFAULT_CLASSES_PER_TEACHER),
+            students_per_class=_whole(stored.get(STUDENTS_PER_CLASS_KEY), DEFAULT_STUDENTS_PER_CLASS),
+        )
+
+    def save_class_limits(
+        self,
+        class_per_month: Decimal,
+        all_classes_per_month: Decimal,
+        classes_per_teacher: int,
+        students_per_class: int,
+    ) -> bool:
+        if class_per_month < 0 or all_classes_per_month < 0 or classes_per_teacher < 1 or students_per_class < 1:
+            return False
+        self.store.save_limits(
+            {
+                CLASS_KEY: str(class_per_month),
+                ALL_CLASSES_KEY: str(all_classes_per_month),
+                CLASSES_PER_TEACHER_KEY: str(classes_per_teacher),
+                STUDENTS_PER_CLASS_KEY: str(students_per_class),
+            }
+        )
+        return True
+
     def today(self) -> DaySpending:
         day = paris_day(self.clock.now())
         return DaySpending(day, self.store.spent_on(day))
@@ -166,12 +215,16 @@ class BudgetService:
     def by_day(self) -> list[DaySpending]:
         totals: dict[str, Decimal] = {}
         for line in self.store.lines():
+            if line.class_id:
+                continue
             totals[line.day] = totals.get(line.day, Decimal(0)) + line.cost
         return [DaySpending(day, totals[day]) for day in sorted(totals, reverse=True)]
 
     def by_visitor(self) -> list[VisitorSpending]:
         totals: dict[str, Decimal] = {}
         for line in self.store.lines():
+            if line.class_id:
+                continue
             totals[line.visitor_id] = totals.get(line.visitor_id, Decimal(0)) + line.cost
         return [VisitorSpending(visitor, totals[visitor]) for visitor in sorted(totals)]
 
@@ -233,6 +286,38 @@ class BudgetService:
 
     def add_line(self, line: CostLine) -> None:
         self.store.add_line(line)
+
+    def add_class_line(self, class_id: str, cost: Decimal, at: datetime | None = None) -> None:
+        moment = at or self.clock.now()
+        self.store.add_line(
+            CostLine(
+                at=moment,
+                day=paris_day(moment),
+                visitor_id="",
+                ip_hash="",
+                kind="class",
+                model_id="",
+                input_tokens=0,
+                cached_input_tokens=0,
+                output_tokens=0,
+                cost=cost,
+                class_id=class_id,
+            )
+        )
+
+    def spent_by_class(self, class_id: str, month: str | None = None) -> Decimal:
+        current = month or paris_month(self.clock.now())
+        return sum(
+            (line.cost for line in self.store.lines() if line.class_id == class_id and line.day.startswith(current)),
+            Decimal(0),
+        )
+
+    def spent_all_classes(self, month: str | None = None) -> Decimal:
+        current = month or paris_month(self.clock.now())
+        return sum(
+            (line.cost for line in self.store.lines() if line.class_id and line.day.startswith(current)),
+            Decimal(0),
+        )
 
 
 def parse_money(text: str) -> Decimal | None:

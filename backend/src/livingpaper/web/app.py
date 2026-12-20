@@ -20,6 +20,7 @@ from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat
 from livingpaper.application.chat_models import EmbeddingModel
 from livingpaper.application.chat_options import read_rag_options
+from livingpaper.application.classes import ClassChat, ClassService
 from livingpaper.application.clock import SystemClock
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.conversations import ConversationService
@@ -58,6 +59,7 @@ from livingpaper.persistence.json_settings_repository import JsonSettingsReposit
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.persistence.sql_admin_store import SqlAdminStore
 from livingpaper.persistence.sql_alert_store import SqlAlertStore
+from livingpaper.persistence.sql_class_store import SqlClassStore
 from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
 from livingpaper.persistence.sql_link_tokens import SqlLinkTokens
@@ -92,6 +94,7 @@ from livingpaper.web.pages import (
     language,
     library,
     password_link,
+    privacy,
     provider,
     sign_in,
     teacher_home,
@@ -266,6 +269,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.make_character_chat = character_chat
     app.state.moderator = OpenAiModeration(lambda: _openai_key(app))
+    app.state.class_store = SqlClassStore(open_sessions(app.state.database))
+    app.state.classes = ClassService(app.state.class_store, app.state.platform_offer, app.state.budgets, _AppClock(app))
+    app.state.class_chat = ClassChat(
+        app.state.class_store,
+        app.state.teachers,
+        app.state.platform_offer,
+        app.state.budgets,
+        _AppModerator(app),
+        _AppClock(app),
+    )
 
     for page in (
         library,
@@ -289,6 +302,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         teacher_sign_in,
         teacher_home,
         password_link,
+        privacy,
     ):
         app.include_router(page.router)
 
@@ -343,6 +357,17 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             if isinstance(app.state.tracing, LangfuseTracing):
                 # The traces still waiting are sent before the application stops.
                 app.state.tracing.shutdown()
+
+
+class _AppModerator:
+    """The moderator of the application, read at each call so the tests can replace app.state.moderator."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def ready(self) -> bool:
+        ready = getattr(self.app.state.moderator, "ready", None)
+        return bool(ready()) if callable(ready) else False
 
 
 class _AppClock:

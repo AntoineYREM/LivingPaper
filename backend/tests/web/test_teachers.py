@@ -290,7 +290,7 @@ def test_the_invitation_get_does_not_consume_the_token_and_post_sets_the_passwor
     home = client.get("/teacher")
     assert home.status_code == 200
     assert TEACHER_NAME in home.text
-    assert "classes will appear here" in text_of(home.text).lower()
+    assert "you have no class yet" in text_of(home.text).lower()
 
 
 def test_an_expired_invitation_says_so(platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock) -> None:

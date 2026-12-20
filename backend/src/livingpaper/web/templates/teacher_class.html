@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{% block title %}{{ classroom.name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/teacher">{{ t("teacherHome.title") }}</a></p>
+<h1>{{ classroom.name }}</h1>
+<p class="lead">{{ t("teacherClass.code") }} <span data-class-code>{{ classroom.code }}</span></p>
+<p>{{ t("teacherClass.spent", amount=spent) }}</p>
+{% if classroom.closed %}
+<p>{{ t("teacherHome.closed") }}</p>
+{% endif %}
+{% if not chat_on %}
+<div class="alert" role="status">
+    <p>{{ chat_text }}</p>
+</div>
+{% endif %}
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
+<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="class-name">{{ t("teacherHome.name") }}</label>
+        <input class="input" id="class-name" name="name" type="text" value="{{ typed_name }}" required />
+    </div>
+    <fieldset class="field">
+        <legend class="field__label">{{ t("teacherHome.books") }}</legend>
+        {% for book in books %}
+        <label class="choice"><input type="checkbox" name="book" value="{{ book.id }}"{% if book.checked %} checked="checked"{% endif %} /> {{ book.title }}</label>
+        {% endfor %}
+    </fieldset>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("teacherClass.save") }}</button>
+    </div>
+</form>
+
+{% if classroom.closed %}
+<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/reopen">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("teacherClass.reopen") }}</button>
+    </div>
+</form>
+{% else %}
+<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/close">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button button--quiet" type="submit">{{ t("teacherClass.close") }}</button>
+    </div>
+</form>
+{% endif %}
+<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/code">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button button--quiet" type="submit">{{ t("teacherClass.newCode") }}</button>
+    </div>
+</form>
+{% endblock %}

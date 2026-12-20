@@ -17,6 +17,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Classes in platform mode (PAPER-153): a signed-in teacher creates several classes on `/teacher` (name, books among those
+  the admin offers to classes), sees the 6-character class code, edits name and books, closes and reopens a class, and asks
+  for a new code. The code has no O/0/I/1, comes from `secrets`, and is unique on the site. Creating a class needs the tick
+  "I informed my students" (and their families when needed); the date is stored. A short `/privacy` page states what is kept,
+  how long, and who reads it. Limits default to 10 classes per teacher and 40 students per class. Budgets: 2 USD per class
+  and 20 USD for all classes per calendar month, Europe/Paris. The admin edits the amounts and limits; spending shows each
+  class and the total. Class costs never count in the site or visitor budgets, and visitor costs never count in a class.
+  `ClassChat.state` says whether the chat of a class is on, and why not. A teacher never sees another teacher's class (404).
+  Personal mode is unchanged.
 - Teacher accounts in platform mode (PAPER-152): a public "I am a teacher" form (name, e-mail, school), linked from the
   home and sign-in pages, protected by CSRF, Turnstile when configured, and a rate limit per IP. Any e-mail is accepted.
   A new request mails the admin with a link to `/admin/teacher-requests`. The admin approves (the account is created and

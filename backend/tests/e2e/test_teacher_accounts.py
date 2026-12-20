@@ -101,7 +101,7 @@ def test_a_teacher_asks_is_approved_sets_a_password_and_is_signed_in(
 
     teacher_page.goto("/teacher")
     expect(teacher_page.locator("h1")).to_contain_text("Ada Lovelace")
-    expect(teacher_page.get_by_text("Your classes will appear here")).to_be_visible()
+    expect(teacher_page.get_by_text("You have no class yet")).to_be_visible()
     teacher_page.locator("#main").get_by_role("button", name="Sign out").click()
     teacher_page.goto("/teacher")
     expect(teacher_page).to_have_url(re.compile(r"/teacher/sign-in"))

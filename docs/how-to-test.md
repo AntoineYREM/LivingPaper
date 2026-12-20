@@ -81,6 +81,8 @@ What the tests cover:
 13. **Platform mode, teacher accounts** (`tests/e2e/test_teacher_accounts.py`): a teacher asks, the admin approves, the
     invitation link sets a password, and the teacher is signed in. The test uses a fake mailer. A signed-in teacher stays
     under the visitor chat limits (`tests/web/test_teacher_visitor_limits.py`).
+14. **Platform mode, classes** (`tests/e2e/test_classes.py`): a teacher creates a class with two books and sees its code.
+    The checkbox is required. The 11th class, the owner checks and the monthly caps are in `tests/web/test_classes.py`.
 
 When a test fails it keeps a **screenshot and a trace** in `backend/e2e-artifacts` (or in the folder of `E2E_ARTIFACTS`); the CI
 uploads them as the artifact `e2e-failures`. Open a trace with `uv run playwright show-trace trace.zip`. To watch the browser, set

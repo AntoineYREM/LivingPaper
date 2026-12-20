@@ -98,6 +98,11 @@ class OfferService:
     def class_chat_provider(self) -> LlmProvider | None:
         return self._provider(self.current().class_model_id)
 
+    def class_chat_ready(self) -> bool:
+        """True when a class model is chosen and has a price. A missing price cannot be the model for classes."""
+        model_id = self.current().class_model_id
+        return model_id is not None and self._model_ok(model_id)
+
     def public_chat_available(self) -> bool:
         return self.public_chat_provider() is not None
 

@@ -25,12 +25,15 @@ OPEN_PATHS = frozenset(
         "/teacher/forgot-password",
         "/invitation",
         "/reset-password",
+        "/privacy",
     }
 )
 
 
 def needs_admin(method: str, path: str) -> bool:
     if path in OPEN_PATHS or path.startswith("/css/") or path.startswith("/js/") or path.startswith("/fonts/"):
+        return False
+    if path == "/teacher" or path.startswith("/teacher/"):
         return False
     admin_pages = {"/settings", "/add", "/import", "/design", "/admin"}
     if path in admin_pages or path.startswith("/settings/") or path.startswith("/design/") or path.startswith("/admin/"):
