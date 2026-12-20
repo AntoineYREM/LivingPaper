@@ -66,12 +66,18 @@
             <strong class="alert__title">{{ t("chat.error.title") }}</strong>
             <p id="chat-error-text"></p>
         </div>
+        {% if blocked %}
+        <div class="alert" role="status" id="chat-blocked">
+            <p>{{ blocked_text }}</p>
+        </div>
+        {% endif %}
     </div>
     <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
     <p class="field__hint chat__hint" id="chat-hint">{{ t("chat.hint") }}</p>
     {% if kept %}
     <p class="field__hint">{{ t("chat.kept") }}</p>
     {% endif %}
+    {% if not blocked %}
     <form class="chat__composer" id="chat-form">
         <div class="field">
             <label class="field__label" for="chat-message">{{ t("chat.message") }}</label>
@@ -85,6 +91,7 @@
         {% endif %}
         <button type="submit" class="button" id="chat-send">{{ t("chat.send") }}</button>
     </form>
+    {% endif %}
     {{ csrf_input() }}
 </div>
 <script type="application/json" id="chat-texts">{{ script_texts | safe }}</script>

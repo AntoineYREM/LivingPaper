@@ -18,6 +18,9 @@
   const field = document.getElementById('chat-message');
   const sendButton = document.getElementById('chat-send');
   const jump = document.getElementById('chat-jump');
+  if (!form || !field || !sendButton) {
+    return;
+  }
   const errorBox = document.getElementById('chat-error');
   const errorText = document.getElementById('chat-error-text');
   const token = root.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -221,6 +224,7 @@
     let reply = '';
     let failure = null;
     let complete = false;
+    let blocked = false;
     const notices = [];
 
     try {
@@ -244,6 +248,8 @@
             failure = event.code;
           } else if (event.type === 'done') {
             complete = true;
+          } else if (event.type === 'blocked') {
+            blocked = true;
           } else if (event.type === 'conversation' && event.id) {
             conversationId = event.id;
             if (kept) {
@@ -294,7 +300,10 @@
     }
 
     // One more exchange would go past the limit of the conversation: it is over.
-    if (messages.length + 2 > texts.maxMessages) {
+    if (blocked) {
+      field.disabled = true;
+      sendButton.disabled = true;
+    } else if (messages.length + 2 > texts.maxMessages) {
       field.disabled = true;
       sendButton.disabled = true;
       showError(texts.limit, texts.limitTitle);

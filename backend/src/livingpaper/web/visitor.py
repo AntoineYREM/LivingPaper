@@ -35,4 +35,8 @@ def refuse_hidden_book(request: Request, book_id: BookId | str) -> None:
 
 
 def visitor_chat_available(request: Request) -> bool:
-    return offer_of(request).public_chat_available()
+    if not offer_of(request).public_chat_available():
+        return False
+    moderator = getattr(request.app.state, "moderator", None)
+    ready = getattr(moderator, "ready", None)
+    return bool(ready()) if callable(ready) else False

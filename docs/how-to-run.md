@@ -110,6 +110,9 @@ site, 0.05 USD per visitor) and the rate limit (60 messages an hour per IP) are 
 (`/admin/spending`) shows today, each day and each visitor. When a budget is spent, the chat says that the characters
 are resting for today; the rest of the site keeps working. One reply at a time is written for a visitor, and a few at a
 time for one IP address. Turnstile is on only when both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set.
+Connect an **OpenAI** provider on the settings page: its key is used for moderation. Without it, visitor chat is off
+and **Public offer** shows a warning. A seriously harmful message closes the conversation; the admin reads the alerts
+at `/admin/alerts`.
 
 ## Configuration
 
