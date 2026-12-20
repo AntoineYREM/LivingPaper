@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and an alert is stored for the admin at `/admin/alerts`. Other flags are answered normally. Without an OpenAI provider
   on the settings page, visitor chat is off and the admin sees a warning. A failed moderation call lets the message
   through. The judgement costs nothing in the budgets. Personal mode does not call moderation. No e-mail is sent.
+  A stored conversation judges only the new message. A history that is not stored yet is judged in one moderation
+  call, and a blocked older message still closes the conversation.
 - Platform mode (PAPER-147): the cost of each visitor chat call is computed from the tokens the provider reports and the
   price of the model, and stored without the text of the message. The search query of the passages counts, and so does a
   reply that fails or is cut after tokens were spent. A stream that sends `usage` twice (Groq) counts the tokens once.

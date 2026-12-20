@@ -113,7 +113,7 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
                 logger.info("A conversation was refused: %s.", problem)
                 _release_reply(request)
                 return Response(status_code=400)
-            judgement, judged = await _judge_visitor(request, conversation)
+            judgement, judged = await _judge_visitor(request, conversation, from_store=owned is not None)
             saved = conversations_of(request).record_user_message(
                 conversation_id=stored_id,
                 owner_id=owner,
@@ -350,22 +350,20 @@ def _turnstile_site_key(request: Request) -> str:
     return site if site and secret else ""
 
 
-async def _judge_visitor(request: Request, conversation: list[ChatMessage]) -> tuple[Judgement, str]:
-    """Judge every user message, so a client cannot hide a blocked message in the history."""
+async def _judge_visitor(request: Request, conversation: list[ChatMessage], from_store: bool) -> tuple[Judgement, str]:
+    """Judge the new message. A stored history was already judged; a client history is judged in one call."""
     moderator = request.app.state.moderator
-    last = Judgement(blocked=False, categories=(), failed=False)
-    judged = conversation[-1].content
-    for message in conversation:
-        if message.role != "user":
-            continue
-        last = await moderator.judge(message.content)
-        judged = message.content
-        if last.failed:
-            logger.warning("A moderation call failed; the message is answered.")
-            return last, judged
-        if last.blocked:
-            return last, judged
-    return last, judged
+    texts = [conversation[-1].content] if from_store else [message.content for message in conversation if message.role == "user"]
+    judged = await moderator.judge_many(texts)
+    newest = conversation[-1].content
+    if len(judged) == len(texts):
+        for text, item in zip(texts, judged, strict=True):
+            if item.blocked:
+                return item, text
+    if len(judged) != len(texts) or any(item.failed for item in judged):
+        logger.warning("A moderation call failed; the message is answered.")
+        return Judgement(blocked=False, categories=(), failed=True), newest
+    return Judgement(blocked=False, categories=(), failed=False), newest
 
 
 def _blocked_reply(request: Request, conversation_id: str, closed: bool) -> StreamingResponse:

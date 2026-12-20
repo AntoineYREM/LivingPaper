@@ -13,7 +13,13 @@ from sqlalchemy import text
 from livingpaper.domain.providers import KeptModel, LlmSettings, ModelKind, ProviderAccount
 from livingpaper.web.csrf import HEADER_NAME
 from tests.chat_fakes import ChatModels
-from tests.moderation_fakes import AllowingModerator, BlockingModerator, FailingModerator, UnavailableModerator
+from tests.moderation_fakes import (
+    AllowingModerator,
+    BlockingModerator,
+    FailingModerator,
+    FailThenBlockModerator,
+    UnavailableModerator,
+)
 from tests.web.conftest import AppFactory
 from tests.web.pages_helpers import add_books, text_of
 from tests.web.platform_helpers import FrozenClock, make_admin, platform_app, sign_in, started, token_of
@@ -283,3 +289,53 @@ def test_the_in_flight_slot_is_released_after_a_block(platform: tuple[TestClient
     assert status == 200
     assert "Hello" in body
     assert "already being written" not in body
+
+
+def test_a_stored_conversation_judges_each_message_once(platform: tuple[TestClient, FastAPI, str]) -> None:
+    client, app, _ = platform
+    moderator = AllowingModerator()
+    app.state.moderator = moderator
+
+    _, _, first = send(client, app, "Hello")
+    conversation_id = conversation_id_of(first)
+    send(client, app, "Again", conversation_id=conversation_id)
+
+    assert moderator.seen == ["Hello", "Again"]
+
+
+def test_client_history_with_a_blocked_old_message_still_blocks(platform: tuple[TestClient, FastAPI, str]) -> None:
+    client, app, _ = platform
+    moderator = BlockingModerator()
+    app.state.moderator = moderator
+
+    status, body, _ = send(
+        client,
+        app,
+        "and then?",
+        history=[{"role": "user", "content": HARM}, {"role": "assistant", "content": "I cannot go on."}],
+    )
+    alerts = app.state.alerts.list_newest()
+
+    assert status == 200
+    assert BLOCKED in body
+    assert "Hello" not in body
+    assert len(alerts) == 1
+    assert alerts[0].message == HARM
+    assert moderator.calls == [(HARM, "and then?")]
+
+
+def test_a_failed_old_judgement_does_not_skip_the_new_message(platform: tuple[TestClient, FastAPI, str]) -> None:
+    client, app, _ = platform
+    moderator = FailThenBlockModerator()
+    app.state.moderator = moderator
+
+    first_status, first_body, first = send(client, app, "Hello")
+    conversation_id = conversation_id_of(first)
+    status, body, _ = send(client, app, HARM, conversation_id=conversation_id)
+
+    assert first_status == 200
+    assert "Hello" in first_body and "reader." in first_body
+    assert status == 200
+    assert BLOCKED in body
+    assert "reader." not in body
+    assert moderator.seen == ["Hello", HARM]

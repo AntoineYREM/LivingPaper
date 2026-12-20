@@ -3,7 +3,7 @@
 Only seriously harmful categories block. Other flags are answered normally. A failed call lets the message through.
 The judgement is free and never counts in the budgets. The text of a message is never logged."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -37,6 +37,10 @@ class Moderator(Protocol):
 
     async def judge(self, text: str) -> Judgement:
         """Judge one user message. A failure is failed=True and blocked=False."""
+        ...
+
+    async def judge_many(self, texts: Sequence[str]) -> tuple[Judgement, ...]:
+        """Judge several user messages in one call. One judgement per text, in the same order."""
         ...
 
 

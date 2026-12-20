@@ -117,3 +117,28 @@ def test_ready_only_when_a_key_is_given() -> None:
     assert OpenAiModeration(lambda: KEY).ready() is True
     assert OpenAiModeration(lambda: None).ready() is False
     assert OpenAiModeration(lambda: "  ").ready() is False
+
+
+def test_several_texts_are_judged_in_one_request() -> None:
+    seen: list[httpx2.Request] = []
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(
+            200,
+            json={
+                "id": "modr-1",
+                "model": "omni-moderation-latest",
+                "results": [
+                    {"flagged": False, "categories": categories()},
+                    {"flagged": True, "categories": categories(**{"self-harm": True})},
+                ],
+            },
+        )
+
+    results = asyncio.run(moderator(handle).judge_many(("a calm line", TEXT)))
+
+    assert len(seen) == 1
+    assert b"a calm line" in seen[0].content and TEXT.encode() in seen[0].content
+    assert results[0] == Judgement(blocked=False, categories=(), failed=False)
+    assert results[1] == Judgement(blocked=True, categories=("self-harm",), failed=False)

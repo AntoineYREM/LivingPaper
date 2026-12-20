@@ -3,7 +3,7 @@
 No redirect is followed: a 302 would otherwise send the key elsewhere. The key and the text never go to the logs."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import httpx2
 
@@ -33,10 +33,18 @@ class OpenAiModeration:
         return bool(key and key.strip())
 
     async def judge(self, text: str) -> Judgement:
+        judged = await self.judge_many((text,))
+        return judged[0]
+
+    async def judge_many(self, texts: Sequence[str]) -> tuple[Judgement, ...]:
+        batch = tuple(texts)
+        if not batch:
+            return ()
+        failed = tuple(Judgement(blocked=False, categories=(), failed=True) for _ in batch)
         key = (self.key_of() or "").strip()
         if not key:
             logger.warning("A moderation call was skipped: no OpenAI key.")
-            return Judgement(blocked=False, categories=(), failed=True)
+            return failed
         try:
             async with httpx2.AsyncClient(
                 timeout=httpx2.Timeout(self.timeout, connect=5.0), follow_redirects=False, transport=self.transport
@@ -44,34 +52,39 @@ class OpenAiModeration:
                 response = await client.post(
                     self.url,
                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                    json={"model": MODEL, "input": text},
+                    json={"model": MODEL, "input": list(batch)},
                 )
         except httpx2.HTTPError as error:
             logger.warning("A moderation call failed: %s.", type(error).__name__)
-            return Judgement(blocked=False, categories=(), failed=True)
+            return failed
         if not response.is_success:
             logger.warning("A moderation call failed: HTTP %s.", response.status_code)
-            return Judgement(blocked=False, categories=(), failed=True)
+            return failed
         try:
             body = response.json()
         except ValueError:
             logger.warning("A moderation call failed: the reply was not JSON.")
-            return Judgement(blocked=False, categories=(), failed=True)
-        categories = _categories_of(body)
-        if categories is None:
+            return failed
+        judged = _judgements_of(body, len(batch))
+        if judged is None:
             logger.warning("A moderation call failed: the reply had no categories.")
-            return Judgement(blocked=False, categories=(), failed=True)
-        blocking = flagged_blocking(categories)
-        return Judgement(blocked=bool(blocking), categories=blocking, failed=False)
+            return failed
+        return judged
 
 
-def _categories_of(body: object) -> dict[str, object] | None:
+def _judgements_of(body: object, expected: int) -> tuple[Judgement, ...] | None:
     if not isinstance(body, dict):
         return None
     results = body.get("results")
-    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
+    if not isinstance(results, list) or len(results) != expected:
         return None
-    categories = results[0].get("categories")
-    if not isinstance(categories, dict):
-        return None
-    return {str(name): value for name, value in categories.items()}
+    judged: list[Judgement] = []
+    for item in results:
+        if not isinstance(item, dict):
+            return None
+        categories = item.get("categories")
+        if not isinstance(categories, dict):
+            return None
+        blocking = flagged_blocking({str(name): value for name, value in categories.items()})
+        judged.append(Judgement(blocked=bool(blocking), categories=blocking, failed=False))
+    return tuple(judged)

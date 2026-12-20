@@ -91,7 +91,8 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   (`?conversation=` on the chat page) and continue it. Another visitor cannot read or write it.
   The cost of the call is stored (PAPER-147); a spent budget or rate limit answers with a calm message in the chat.
   In platform mode the visitor message is judged first (`Moderator`, PAPER-148): a blocking category closes the conversation,
-  stores an alert, and the character does not answer. The judgement is free. A failed call lets the message through.
+  stores an alert, and the character does not answer. A stored conversation judges only the new message; a history that is
+  not stored yet is judged in one call. The judgement is free. A failed call lets the message through.
 - **Public offer** (`OfferService`, PAPER-145): the admin chooses the chat models, the books offered to the public and to
   classes, and the 3 featured characters. A visitor sees only the books offered to the public; any other book answers 404.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
