@@ -20,6 +20,7 @@ from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.page_notice import CHARACTER_SAVED, forget_notice, read_notice, set_notice
 from livingpaper.web.pages.common import book_service_of, library_of, model_choices_of, parse_book_id
 from livingpaper.web.templating import templates_of
+from livingpaper.web.visitor import is_visitor, refuse_hidden_book, visitor_chat_available
 
 router = APIRouter()
 
@@ -33,7 +34,9 @@ FIELDS = {
 
 def find_character(request: Request, book_id: str, position: int) -> tuple[BookLookup, Character]:
     """The character of a book whose analysis is done, in the library or else among the examples; else the page of 404."""
-    found = library_of(request).find(parse_book_id(book_id))
+    parsed = parse_book_id(book_id)
+    refuse_hidden_book(request, parsed)
+    found = library_of(request).find(parsed)
     character = None if found is None else next((c for c in found.book.characters if c.position == position), None)
     if found is None or character is None or found.book.status != BookStatus.DONE:
         raise HTTPException(status_code=404)
@@ -54,7 +57,7 @@ def character_page(request: Request, book_id: str, position: int) -> Response:
 @router.post("/books/{book_id}/characters/{position:int}")
 async def character_post(request: Request, book_id: str, position: int) -> Response:
     found, character = find_character(request, book_id, position)
-    if found.is_example:
+    if found.is_example or is_visitor(request):
         raise HTTPException(status_code=404)
     form = await request.form()
 
@@ -90,7 +93,8 @@ def _context(
         "book": found.book,
         "character": character,
         "is_example": found.is_example,
-        "chat_available": model_choices_of(request).chat_available(),
+        "chat_available": visitor_chat_available(request) if is_visitor(request) else model_choices_of(request).chat_available(),
+        "visitor": is_visitor(request),
         "paragraphs": [line.strip() for line in character.chat_profile.split("\n") if line.strip()],
         "typed": typed,
         "field_errors": field_errors,

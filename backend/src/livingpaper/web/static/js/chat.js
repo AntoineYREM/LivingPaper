@@ -22,8 +22,11 @@
   const errorText = document.getElementById('chat-error-text');
   const token = root.querySelector('input[name="__RequestVerificationToken"]').value;
   const messages = [];
-  // Names this conversation for the traces of the server (32 hex digits): nothing is stored, the id only lives as long as the page.
-  const conversationId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const historyNode = document.getElementById('chat-history');
+  const history = historyNode ? JSON.parse(historyNode.textContent) : [];
+  // Names this conversation for the traces of the server (32 hex digits). In platform mode the server stores it and the page keeps it.
+  let conversationId = root.dataset.conversationId || Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const kept = root.dataset.kept === '1';
   let busy = false;
 
   const errorTitle = errorBox.querySelector('.alert__title');
@@ -236,6 +239,13 @@
             failure = event.code;
           } else if (event.type === 'done') {
             complete = true;
+          } else if (event.type === 'conversation' && event.id) {
+            conversationId = event.id;
+            if (kept) {
+              const url = new URL(window.location.href);
+              url.searchParams.set('conversation', conversationId);
+              window.history.replaceState({}, '', url);
+            }
           }
         });
       }
@@ -311,4 +321,13 @@
       form.requestSubmit();
     }
   });
+
+  for (const message of history) {
+    messages.push({ role: message.role, content: message.content });
+    // The page may already hold the stored messages; the script only fills what is missing.
+    if (log.childElementCount < messages.length) {
+      addMessage(message.role === 'user' ? texts.you : texts.name, message.content, message.role === 'user' ? 'user' : 'character', false);
+    }
+  }
+  showIntro();
 })();

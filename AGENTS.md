@@ -45,7 +45,14 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   after a check with one passage, and an example is indexed on demand.
 - "My library" page (books the user analyzed) and "Examples" page (read-only, public-domain books shipped
   already analyzed: they can be read without a key, chatting with their characters needs an LLM chosen for the chat).
-- Chat with a character: first person, short SMS-like replies, streamed. Conversations are not stored. For a book indexed
+- **Platform mode** (`MODE=platform`, PAPER-144 and PAPER-145): the admin signs in, then on **Public offer** (`/admin`) chooses
+  the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
+  and the 3 featured characters. A visitor with no session lands on a home page of those characters (one click starts the chat)
+  and the other offered books, with a Sign in link; "My library" and the settings are hidden. Visitors chat with the model for
+  the public only. A book not offered answers 404. Personal mode is unchanged: `/` stays "My library".
+- Chat with a character: first person, short SMS-like replies, streamed. In personal mode conversations are not stored. In
+  platform mode a visitor conversation is stored (visitor id, book, character, messages, dates) and the admin can read and
+  delete it; a line under the chat says so. For a book indexed
   with the chosen model for vectorization, the passages that answer the message replace the story, with fallbacks and a short
   notice (see `docs/specs/rag.md`). `RAG_QUERY_MODE=tool` gives the chat model a tool to search the passages itself.
 - UI in **French and English** with a visible language switch (JSON translation files; English is the source and the fallback).
@@ -54,7 +61,8 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
 **Version 1.0.0** (epic PAPER-141, decision record 0014, specification `docs/specs/platform.md`): two modes, chosen by one
 setting. **Personal** (the default) is everything above, exactly as today: no sign-in, conversations not stored, nothing to
 install. **Platform** (the owner's online site): one admin created by a command, signing in with a second factor; visitors chat
-with public-domain books without a key, from a home page of 3 featured characters, within budgets (1 USD a day for the site,
+with the books the admin offers (public-domain only) without a key, from a home page of 3 featured characters, with the model
+chosen for the public (PAPER-145); later, within budgets (1 USD a day for the site,
 0.05 USD a day per visitor, a rate limit and Turnstile); stored conversations the admin can read; a safety rule in the chat prompt
 (every mode) and a kill switch (OpenAI moderation); French and English with a visible switch; then teachers (request form,
 approval, e-mail invitation), classes with a code, a 2 USD monthly cap each and 20 USD for all, students with a first name and
@@ -198,7 +206,8 @@ never committed. `MODE` is `personal` (the default) or `platform`.
   `TestClient`.
 - Tests never call a real AI provider (fake servers on `httpx2.MockTransport`, or a fake HTTP server).
 - The critical end-to-end scenarios run in a real browser with **Playwright for Python** against a fake LLM server, in CI
-  (`tests/e2e`): add an LLM, add a book and analyze it, chat with a character, the settings, the pages on a phone.
+  (`tests/e2e`): add an LLM, add a book and analyze it, chat with a character, the settings, the pages on a phone, and in
+  platform mode the admin offering an example so a visitor can chat.
 - Cover nominal cases, invalid input, empty results and transient AI errors.
 - Run `uv run pytest` (and ruff and mypy) before declaring work done and report failures honestly.
 

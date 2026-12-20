@@ -100,6 +100,12 @@ Scan the QR code with an authenticator app. A second e-mail is refused; the same
 open admin session. Sign in at
 `/sign-in` with the e-mail, the password and a 6-digit code (or a recovery code). The session lasts 12 hours.
 
+Then open **Public offer** (`/admin`): choose the chat model for the public and the one for classes, offer books (only
+public-domain books and public-domain translations), and pick the 3 featured characters. A visitor who is not signed in
+sees those characters and books on the home page and can chat without a key. With no model chosen for the public, the
+chat is not available. Visitor conversations are stored; the admin reads and deletes them at `/admin/conversations`.
+A line under the public chat says they are kept and may be read by the admin.
+
 ## Configuration
 
 Everything is optional. Set these as environment variables (in Docker, under `environment:` in `docker-compose.yml`).

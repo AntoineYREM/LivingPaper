@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("public.home.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("public.home.title") }}</h1>
+<p class="lead">{{ t("home.tagline") }}</p>
+<p><a href="/sign-in">{{ t("nav.signIn") }}</a></p>
+
+{% if not chat_available %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("public.chatOff.title") }}</strong>
+    <p>{{ t("public.chatOff.body") }}</p>
+</div>
+{% endif %}
+
+<section aria-labelledby="featured">
+    <h2 id="featured">{{ t("public.featured.title") }}</h2>
+    {% if featured %}
+    <ul class="cast">
+        {% for item in featured %}
+        <li class="cast__entry">
+            <h3 class="cast__name">{{ item.character.name }}</h3>
+            <p class="cast__note" lang="en">{{ item.character.short_description }}</p>
+            <p class="contents__meta">{{ item.book.title }}</p>
+            <div class="cast__actions">
+                {% if chat_available %}
+                <a class="button button--small" href="/books/{{ item.book.id }}/characters/{{ item.character.position }}/chat" aria-label="{{ t('chat.start', name=item.character.name) }}">{{ t("chat.cast") }}</a>
+                {% endif %}
+                <a class="cast__link" href="/books/{{ item.book.id }}/characters/{{ item.character.position }}">{{ t("book.cast.profile") }}</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("public.featured.empty") }}</p>
+    {% endif %}
+</section>
+
+<section aria-labelledby="offered">
+    <h2 id="offered">{{ t("public.books.title") }}</h2>
+    {% if books %}
+    <ul class="contents">
+        {% for book in books %}
+        <li class="contents__item">
+            <div class="contents__row">
+                <a class="contents__title" href="/books/{{ book.id }}">{{ book.title }}</a>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("public.books.empty") }}</p>
+    {% endif %}
+</section>
+{% endblock %}

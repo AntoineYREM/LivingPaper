@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Platform mode (PAPER-146): each visitor message and each reply are stored with the visitor id, the book, the character
+  and the dates, with no time limit. A line under the public chat says conversations are kept and may be read by the
+  admin. The admin lists conversations (newest first, by book, character and date), reads one in full, and can delete
+  it. The owner can reopen a stored conversation and continue it; another visitor cannot read or write it, even by
+  sending its id. Personal mode still stores nothing, and logs never hold a message.
+- Platform mode (PAPER-145): a visitor sees the books the admin offers to the public and chats with their characters,
+  without a key, using only the model chosen for the public. The home page shows 3 featured characters (one click starts
+  the chat) and the other offered books, with a Sign in link on the page and in the footer. The admin page `/admin`
+  chooses the chat model for the public and for classes, which books are offered, and the 3 featured characters; it says
+  that only public-domain books and translations may be offered. A book not offered is not listed and answers 404. With
+  no model for the public, visitors see that the chat is not available. Personal mode is unchanged.
 - Platform mode (PAPER-144): `MODE=platform` turns on the admin account. `livingpaper create-admin` creates the one
   admin (Argon2 password, TOTP secret shown once with a QR code, hashed recovery codes) or resets its password and ends
   every open admin session; a second e-mail is refused. The admin signs in with the password and a TOTP code or an unused recovery code, and signs out.

@@ -52,7 +52,7 @@ web             app.py builds it from the variables, says so in the log, and clo
 |---|---|---|
 | `book-analysis` | the LangGraph graph of an analysis | Metadata `book.id`; each node of the graph (read a part, merge the characters, a profile, the summaries) and each `llm-call` under it. |
 | `connection-test` | the test of a model | Its own trace: not part of an analysis or a chat. |
-| `character-chat` | one message of the chat | One trace a message (the graph: search, reply). Metadata `book.id`, `character.position`. The page invents a 32-hex id, sent with each message and never stored: it is the Langfuse **session**, so the messages of a conversation are grouped. An invalid id gives no session. |
+| `character-chat` | one message of the chat | One trace a message (the graph: search, reply). Metadata `book.id`, `character.position`. The page invents a 32-hex id, sent with each message: it is the Langfuse **session**, so the messages of a conversation are grouped. An invalid id gives no session. In personal mode the id is not stored; in platform mode it is the id of the stored conversation. |
 | `character-eval` | one try of the evaluation tool | Root span `experiment-item` with the experiment attributes; the chat and the `judge` call inside (see [evals.md](evals.md#where-the-runs-go)). |
 
 Inside them, a generation is named `llm-call` (a whole reply), `chat-reply` (a streamed reply, with the time of its first piece,

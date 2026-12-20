@@ -34,11 +34,13 @@
         <p class="contents__meta">{{ row.meta }}</p>
         <div class="contents__actions">
             <a class="button button--small button--quiet" href="/books/{{ row.book.id }}">{{ t("library.open") }}</a>
+            {% if not visitor %}
             <form class="form" method="post" action="/examples?handler=Add">
                 <input type="hidden" name="id" value="{{ row.book.id }}" />
                 <button type="submit" class="button button--small" aria-label="{{ t('examples.add.label', title=row.book.title) }}">{{ t("examples.add") }}</button>
                 {{ csrf_input() }}
             </form>
+            {% endif %}
         </div>
     </li>
     {% endfor %}
