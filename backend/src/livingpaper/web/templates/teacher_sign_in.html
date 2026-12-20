@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherSignIn.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("teacherSignIn.title") }}</h1>
+<p class="lead">{{ t("teacherSignIn.lead") }}</p>
+{% if error %}
+<div class="alert alert--warning" role="alert">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/teacher/sign-in">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="teacher-sign-in-email">{{ t("signIn.email") }}</label>
+        <input class="input" id="teacher-sign-in-email" name="email" type="email" autocomplete="username" value="{{ typed_email }}" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="teacher-sign-in-password">{{ t("signIn.password") }}</label>
+        <input class="input" id="teacher-sign-in-password" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("signIn.submit") }}</button>
+    </div>
+</form>
+<p><a href="/teacher/forgot-password">{{ t("teacherForgot.title") }}</a></p>
+<p><a href="/teacher-request">{{ t("teacherRequest.link") }}</a></p>
+{% endblock %}

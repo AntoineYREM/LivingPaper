@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherHome.title") }}{% endblock %}
+{% block content %}
+<h1>{{ teacher.name }}</h1>
+<p class="lead">{{ t("teacherHome.classes") }}</p>
+<form class="form" method="post" action="/teacher/sign-out">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("nav.signOut") }}</button>
+    </div>
+</form>
+{% endblock %}

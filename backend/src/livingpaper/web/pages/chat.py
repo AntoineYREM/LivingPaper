@@ -128,6 +128,7 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
             if judgement.blocked:
                 conversations_of(request).mark_blocked(stored_id, owner)
                 alerts_of(request).record(stored_id, judged, judgement.categories, secrets.token_hex(16))
+                _mail_admin_alert(request)
                 return _blocked_reply(request, stored_id, closed=False)
         shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
         bill = ChatBill() if visitor else None
@@ -199,6 +200,17 @@ def conversations_of(request: Request) -> ConversationService:
 def alerts_of(request: Request) -> AlertService:
     service: AlertService = request.app.state.alerts
     return service
+
+
+def _mail_admin_alert(request: Request) -> None:
+    """The alert e-mail holds no message text. A mail failure never stops the chat."""
+    admin = request.app.state.admin_store.get()
+    if admin is None:
+        return
+    try:
+        request.app.state.mail.send_kill_switch_alert(to=admin.email, language="en", recipient="admin")
+    except Exception:
+        logger.info("An e-mail could not be sent.")
 
 
 def openai_moderation_key_of(app: object) -> str | None:

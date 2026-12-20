@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherRequest.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("teacherRequest.title") }}</h1>
+<p class="lead">{{ t("teacherRequest.lead") }}</p>
+{% if received %}
+<div class="alert alert--success" role="status">
+    <p>{{ t("teacherRequest.received") }}</p>
+</div>
+{% else %}
+{% if error %}
+<div class="alert alert--warning" role="alert">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/teacher-request">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="teacher-name">{{ t("teacherRequest.name") }}</label>
+        <input class="input" id="teacher-name" name="name" type="text" autocomplete="name" value="{{ typed_name }}" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="teacher-email">{{ t("teacherRequest.email") }}</label>
+        <input class="input" id="teacher-email" name="email" type="email" autocomplete="email" value="{{ typed_email }}" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="teacher-school">{{ t("teacherRequest.school") }}</label>
+        <input class="input" id="teacher-school" name="school" type="text" autocomplete="organization" value="{{ typed_school }}" required />
+    </div>
+    {% if turnstile_site_key %}
+    <div class="field">
+        <p class="field__label" id="turnstile-label">{{ t("chat.turnstile.label") }}</p>
+        <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" aria-labelledby="turnstile-label"></div>
+    </div>
+    {% endif %}
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("teacherRequest.submit") }}</button>
+    </div>
+</form>
+{% endif %}
+<p><a href="/teacher/sign-in">{{ t("teacherSignIn.title") }}</a></p>
+{% endblock %}
+{% block scripts %}
+    {% if turnstile_site_key %}
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+{% endblock %}

@@ -9,6 +9,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Teacher accounts in platform mode (PAPER-152): a public "I am a teacher" form (name, e-mail, school), linked from the
+  home and sign-in pages, protected by CSRF, Turnstile when configured, and a rate limit per IP. Any e-mail is accepted.
+  A new request mails the admin with a link to `/admin/teacher-requests`. The admin approves (the account is created and
+  an invitation is sent) or refuses (the request is deleted, no e-mail). The invitation and the reset links set a password
+  once; opening the link does not consume it. Teachers sign in with e-mail and password, no second factor; the session
+  lasts 30 days in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. Forgotten password always answers the same way; a reset
+  lasts 1 hour and ends the other sessions. Disabling a teacher ends their sessions and refuses sign-in and reset.
+  A teacher session opens no admin page. The admin e-mail cannot be used for a teacher request or account; the public form
+  answers the same as for any other address. A failing mail server never breaks the chat, the request form or an approval;
+  an admin action says when the e-mail could not be sent. Each new kill switch alert mails the admin without the message
+  text. Personal mode is unchanged: none of these routes exist.
 - Sending e-mails in platform mode (PAPER-151): an e-mail port and an SMTP adapter (standard library, Brevo by default, any
   SMTP server, TLS required, a timeout). The four e-mails (teacher invitation, password reset, new teacher request, kill switch
   alert) are in French and English from the translation files, in the language of the recipient. Links are single-use, stored
@@ -21,7 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   harassment close the conversation: the character does not answer, the visitor sees a calm message with 3114 and 119,
   and an alert is stored for the admin at `/admin/alerts`. Other flags are answered normally. Without an OpenAI provider
   on the settings page, visitor chat is off and the admin sees a warning. A failed moderation call lets the message
-  through. The judgement costs nothing in the budgets. Personal mode does not call moderation. No e-mail is sent.
+  through. The judgement costs nothing in the budgets. Personal mode does not call moderation.
   A stored conversation judges only the new message. A history that is not stored yet is judged in one moderation
   call, and a blocked older message still closes the conversation.
 - Platform mode (PAPER-147): the cost of each visitor chat call is computed from the tokens the provider reports and the

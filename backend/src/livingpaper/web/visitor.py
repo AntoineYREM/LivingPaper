@@ -14,8 +14,12 @@ def is_admin(request: Request) -> bool:
     return bool(getattr(request.state, "admin_signed_in", False))
 
 
+def is_teacher(request: Request) -> bool:
+    return bool(getattr(request.state, "teacher_signed_in", False))
+
+
 def is_visitor(request: Request) -> bool:
-    return is_platform(request) and not is_admin(request)
+    return is_platform(request) and not is_admin(request) and not is_teacher(request)
 
 
 def offer_of(request: Request) -> OfferService:

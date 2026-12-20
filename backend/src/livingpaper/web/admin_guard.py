@@ -7,12 +7,26 @@ from starlette.responses import RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from livingpaper.application.admin_account import session_is_valid
+from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.domain.book import BookId
 from livingpaper.web.pages.language import is_local_url
+from livingpaper.web.teacher_session import TEACHER_COOKIE
 
 SESSION_COOKIE = "lp_session"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-OPEN_PATHS = frozenset({"/sign-in", "/sign-out", "/language"})
+OPEN_PATHS = frozenset(
+    {
+        "/sign-in",
+        "/sign-out",
+        "/language",
+        "/teacher-request",
+        "/teacher/sign-in",
+        "/teacher/sign-out",
+        "/teacher/forgot-password",
+        "/invitation",
+        "/reset-password",
+    }
+)
 
 
 def needs_admin(method: str, path: str) -> bool:
@@ -65,6 +79,13 @@ class AdminGuardMiddleware:
         if settings.mode == "platform":
             signed_in = session_is_valid(connection.app.state.admin_store, connection.app.state.clock, session_id)
         connection.state.admin_signed_in = signed_in
+        teacher = None
+        if settings.mode == "platform" and not signed_in:
+            teacher = teacher_session_is_valid(
+                connection.app.state.teachers, connection.app.state.clock, connection.cookies.get(TEACHER_COOKIE)
+            )
+        connection.state.teacher_signed_in = teacher is not None
+        connection.state.teacher = teacher
         if settings.mode == "platform" and not signed_in and _hidden_from_visitor(connection, connection.url.path):
             hidden = Response(status_code=404)
             await hidden(scope, receive, send)

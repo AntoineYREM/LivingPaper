@@ -78,6 +78,8 @@ What the tests cover:
     for less motion, or when the page can no longer follow.
 12. **Platform mode, stored conversations** (`tests/web/test_stored_conversations.py`): a visitor message and its reply
     are stored; the admin lists, reads and deletes a conversation; another visitor cannot open it by its id.
+13. **Platform mode, teacher accounts** (`tests/e2e/test_teacher_accounts.py`): a teacher asks, the admin approves, the
+    invitation link sets a password, and the teacher is signed in. The test uses a fake mailer.
 
 When a test fails it keeps a **screenshot and a trace** in `backend/e2e-artifacts` (or in the folder of `E2E_ARTIFACTS`); the CI
 uploads them as the artifact `e2e-failures`. Open a trace with `uv run playwright show-trace trace.zip`. To watch the browser, set

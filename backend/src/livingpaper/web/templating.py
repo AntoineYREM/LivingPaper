@@ -53,8 +53,10 @@ class Templates:
             "offered": request.app.state.offered_languages,
             "platform": request.app.state.settings.mode == "platform",
             "admin_signed_in": bool(getattr(request.state, "admin_signed_in", False)),
+            "teacher_signed_in": bool(getattr(request.state, "teacher_signed_in", False)),
             "visitor": request.app.state.settings.mode == "platform"
-            and not bool(getattr(request.state, "admin_signed_in", False)),
+            and not bool(getattr(request.state, "admin_signed_in", False))
+            and not bool(getattr(request.state, "teacher_signed_in", False)),
         }
 
     def response(self, request: Request, name: str, context: dict[str, Any] | None = None, status_code: int = 200) -> Response:

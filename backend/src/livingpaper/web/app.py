@@ -62,6 +62,7 @@ from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
 from livingpaper.persistence.sql_link_tokens import SqlLinkTokens
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
+from livingpaper.persistence.sql_teacher_store import SqlTeacherStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
 from livingpaper.web.admin_guard import AdminGuardMiddleware
@@ -80,6 +81,7 @@ from livingpaper.web.pages import (
     admin_budgets,
     admin_conversations,
     admin_offer,
+    admin_teachers,
     book,
     character,
     chat,
@@ -89,8 +91,12 @@ from livingpaper.web.pages import (
     import_page,
     language,
     library,
+    password_link,
     provider,
     sign_in,
+    teacher_home,
+    teacher_request,
+    teacher_sign_in,
 )
 from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.security_headers import SecurityHeadersMiddleware
@@ -148,6 +154,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logger.info("The database is %s.", describe(database))
     secrets = FernetSecretProtector(settings.data_directory / "keys")
     app.state.admin_store = SqlAdminStore(open_sessions(app.state.database), secrets)
+    app.state.teachers = SqlTeacherStore(open_sessions(app.state.database))
     app.state.offer_store = SqlOfferStore(open_sessions(app.state.database))
     app.state.cost_store = SqlCostStore(open_sessions(app.state.database))
     app.state.ip_hasher = HmacIpHasher(settings.data_directory / "keys")
@@ -277,6 +284,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_budgets,
         admin_conversations,
         admin_alerts,
+        admin_teachers,
+        teacher_request,
+        teacher_sign_in,
+        teacher_home,
+        password_link,
     ):
         app.include_router(page.router)
 

@@ -114,7 +114,12 @@ are resting for today; the rest of the site keeps working. One reply at a time i
 time for one IP address. Turnstile is on only when both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set.
 Connect an **OpenAI** provider on the settings page: its key is used for moderation. Without it, visitor chat is off
 and **Public offer** shows a warning. A seriously harmful message closes the conversation; the admin reads the alerts
-at `/admin/alerts`.
+at `/admin/alerts`. Each new alert also mails the admin, without the message text.
+
+A teacher asks for an account at `/teacher-request` ("I am a teacher" on the home page). The admin approves or refuses
+at `/admin/teacher-requests`, and manages accounts at `/admin/teachers`. Approval sends an invitation; the teacher sets a
+password, then signs in at `/teacher/sign-in`. Forgotten password is `/teacher/forgot-password`. Classes come with a later
+ticket: a signed-in teacher sees that they will appear on `/teacher`.
 
 ## Configuration
 

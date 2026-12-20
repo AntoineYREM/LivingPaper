@@ -14,7 +14,7 @@ from livingpaper.web.page_notice import DELETED, RETRIED, forget_notice, read_no
 from livingpaper.web.pages.common import book_service_of, is_handler, library_of, model_choices_of, presenter_of
 from livingpaper.web.pages.home import visitor_home
 from livingpaper.web.templating import templates_of
-from livingpaper.web.visitor import is_visitor
+from livingpaper.web.visitor import is_teacher, is_visitor
 
 router = APIRouter()
 
@@ -23,6 +23,8 @@ router = APIRouter()
 def library_page(request: Request, handler: str | None = None) -> Response:
     if is_visitor(request):
         return visitor_home(request)
+    if is_teacher(request):
+        return RedirectResponse("/teacher", status_code=302)
     templates = templates_of(request)
     context = _load(request)
     if is_handler(handler, "List"):

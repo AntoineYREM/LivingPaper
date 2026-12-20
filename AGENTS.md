@@ -48,7 +48,7 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
 - **Platform mode** (`MODE=platform`, PAPER-144 to PAPER-148): the admin signs in, then on **Public offer** (`/admin`) chooses
   the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
   and the 3 featured characters. A visitor with no session lands on a home page of those characters (one click starts the chat)
-  and the other offered books, with a Sign in link; "My library" and the settings are hidden. Visitors chat with the model for
+  and the other offered books, with a Sign in link and an "I am a teacher" link; "My library" and the settings are hidden. Visitors chat with the model for
   the public only, within a daily budget (1 USD for the site, 0.05 USD per visitor), a rate limit, one reply at a time per
   visitor and, when Turnstile is configured, a check before the first message. The cost of each call is stored without the
   text. A model without a price
@@ -71,7 +71,7 @@ with the books the admin offers (public-domain only) without a key, from a home 
 chosen for the public (PAPER-145); later, within budgets (1 USD a day for the site,
 0.05 USD a day per visitor, a rate limit and Turnstile); stored conversations the admin can read; a safety rule in the chat prompt
 (every mode) and a kill switch (OpenAI moderation); French and English with a visible switch; then teachers (request form,
-approval, e-mail invitation), classes with a code, a 2 USD monthly cap each and 20 USD for all, students with a first name and
+approval, e-mail invitation, PAPER-152), classes with a code, a 2 USD monthly cap each and 20 USD for all, students with a first name and
 initial and a 4-digit code who can continue their conversations, and a teacher dashboard. New data (accounts, conversations, costs) go to a database through SQLAlchemy and Alembic: a SQLite file in
 personal mode, SQL Server online. Books stay JSON files.
 
@@ -170,7 +170,8 @@ docker compose up --build                     # run the app in a container (http
 
 Configuration comes from environment variables. Copy `.env.example` to `.env` for local development; `.env` is
 never committed. `MODE` is `personal` (the default) or `platform`. Platform e-mails use `SMTP_*` and `PUBLIC_URL` (PAPER-151);
-without them the platform starts with e-mails off.
+without them the platform starts with e-mails off. Teacher accounts (PAPER-152): a public request form, admin approval,
+invitation and password, teacher sign-in without a second factor, forgotten password, and admin pages of requests and teachers.
 
 ## Security rules
 
