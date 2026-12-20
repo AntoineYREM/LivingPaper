@@ -326,6 +326,23 @@
   font-style: italic;
 }
 
+.online {
+  color: var(--color-success);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.online::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-end: 0.35em;
+  border-radius: 50%;
+  background: var(--color-success);
+  vertical-align: 0.05em;
+}
+
 .contents__actions {
   display: flex;
   flex-wrap: wrap;

@@ -31,6 +31,11 @@ class StoredConversation:
     updated_at: datetime
     messages: tuple[StoredMessage, ...] = ()
     blocked: bool = False
+    student_id: str | None = None
+    class_id: str | None = None
+    summary: str | None = None
+    summary_at: datetime | None = None
+    summary_message_count: int | None = None
 
 
 class ConversationStore(Protocol):
@@ -71,8 +76,24 @@ class ConversationService:
     def list_newest(self) -> tuple[StoredConversation, ...]:
         return self.store.list_newest()
 
+    def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
+        return tuple(item for item in self.store.list_newest() if item.student_id == student_id)
+
     def delete(self, conversation_id: str) -> bool:
         return self.store.delete(conversation_id)
+
+    def save_summary(self, conversation_id: str, summary: str, message_count: int) -> StoredConversation | None:
+        found = self.store.get(conversation_id)
+        if found is None:
+            return None
+        saved = replace(
+            found,
+            summary=summary,
+            summary_at=self.clock.now(),
+            summary_message_count=message_count,
+        )
+        self.store.save(saved)
+        return saved
 
     def owned(self, conversation_id: str, owner_id: str) -> StoredConversation | None:
         found = self.store.get(conversation_id)
@@ -95,6 +116,8 @@ class ConversationService:
         character_name: str,
         book_title: str,
         user_message: str,
+        student_id: str | None = None,
+        class_id: str | None = None,
     ) -> StoredConversation | None:
         """Stores the visitor message before the model is called. A retry of the same unanswered message is kept once.
         None when the conversation belongs to someone else, or to another book or character, or when it is already full."""
@@ -123,6 +146,8 @@ class ConversationService:
                 created_at=now,
                 updated_at=now,
                 messages=(StoredMessage("user", user_message, now),),
+                student_id=student_id,
+                class_id=class_id,
             )
         self.store.save(saved)
         return saved

@@ -10,6 +10,7 @@ from livingpaper.application.conversations import (
     MemoryConversationStore,
     StoredConversation,
 )
+from livingpaper.application.summaries import summary_is_stale
 
 NOW = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 OWNER = "owner-visitor-id-aaaaaaaaaaaaaaaaaaaaaaa"
@@ -210,6 +211,27 @@ def test_a_blocked_conversation_refuses_a_new_message(service: ConversationServi
     assert refused is None
     assert loaded is not None
     assert [message.content for message in loaded.messages] == ["Hello", "Good day."]
+
+
+def test_a_message_written_while_the_summary_is_made_leaves_it_out_of_date(service: ConversationService) -> None:
+    summarized = record(service)
+    service.record_user_message(
+        conversation_id=CONVERSATION,
+        owner_id=OWNER,
+        book_id="alice",
+        character_position=1,
+        character_name="Alice",
+        book_title="Alice's Adventures in Wonderland",
+        user_message="And then?",
+    )
+
+    saved = service.save_summary(CONVERSATION, "Talked about the story.", len(summarized.messages))
+
+    assert saved is not None
+    assert saved.summary == "Talked about the story."
+    assert saved.summary_message_count == len(summarized.messages)
+    assert len(saved.messages) == len(summarized.messages) + 1
+    assert summary_is_stale(saved)
 
 
 def test_history_after_an_unanswered_message_stays_valid_for_the_model(service: ConversationService) -> None:

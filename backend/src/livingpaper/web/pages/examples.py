@@ -12,13 +12,15 @@ from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.page_notice import EXAMPLE_ADDED, EXAMPLE_ADDED_WITHOUT_PASSAGES, set_notice
 from livingpaper.web.pages.common import book_service_of, is_handler, library_of, presenter_of
 from livingpaper.web.templating import templates_of
-from livingpaper.web.visitor import is_visitor, offer_of
+from livingpaper.web.visitor import is_student, is_visitor, offer_of
 
 router = APIRouter()
 
 
 @router.get("/examples")
 def examples_page(request: Request) -> Response:
+    if is_student(request):
+        raise HTTPException(status_code=404)
     return _render(request, None)
 
 

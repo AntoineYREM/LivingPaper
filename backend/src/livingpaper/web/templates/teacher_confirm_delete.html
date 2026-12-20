@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ cancel }}">{{ t("teacherDelete.cancel") }}</a></p>
+<h1>{{ title }}</h1>
+<p class="lead">{{ lead }}</p>
+<form class="form" method="post" action="{{ action }}">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button button--danger" type="submit">{{ t("teacherDelete.confirm") }}</button>
+        <a class="button button--quiet" href="{{ cancel }}">{{ t("teacherDelete.cancel") }}</a>
+    </div>
+</form>
+{% endblock %}

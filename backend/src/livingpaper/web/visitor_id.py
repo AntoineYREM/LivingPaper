@@ -53,7 +53,7 @@ class VisitorIdMiddleware:
         connection = HTTPConnection(scope)
         settings = connection.app.state.settings
         issued: str | None = None
-        if settings.mode == "platform" and not _admin_signed_in(connection):
+        if settings.mode == "platform" and not _admin_signed_in(connection) and not _student_signed_in(connection):
             received = connection.cookies.get(COOKIE_NAME)
             if is_valid_visitor_id(received):
                 connection.state.visitor_id = received
@@ -83,3 +83,7 @@ def _admin_signed_in(connection: HTTPConnection) -> bool:
         return True
     session_id = connection.cookies.get(SESSION_COOKIE)
     return session_is_valid(connection.app.state.admin_store, connection.app.state.clock, session_id)
+
+
+def _student_signed_in(connection: HTTPConnection) -> bool:
+    return getattr(connection.state, "student", None) is not None

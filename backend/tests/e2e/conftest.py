@@ -2,6 +2,7 @@
 reach, and a Chromium page that looks at it. Nothing is shared between two tests, except the browser program. As in the .NET
 end-to-end tests."""
 
+import contextlib
 import gc
 import os
 import re
@@ -15,6 +16,7 @@ from typing import Any
 
 import pytest
 import uvicorn
+from fastapi import FastAPI
 from playwright.sync_api import Browser, Page, Playwright, expect, sync_playwright
 
 from livingpaper.web.app import create_app
@@ -55,6 +57,15 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning"))
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown(item: pytest.Item) -> Generator[None, None, None]:
+    yield
+    # Collect after the fixtures of a browser test, while its warnings are ignored, so a socket of the harness is not
+    # finalized later during a persistence or web test.
+    if item.path.parent == Path(__file__).parent:
+        gc.collect()
+
+
 # For each file of tests, not for the session: the sync API of Playwright keeps an event loop running in the main thread while
 # it is started, and the other tests (asyncio.run) could not run after it.
 @pytest.fixture(scope="module")
@@ -68,6 +79,7 @@ def playwright() -> Iterator[Playwright]:
     expect.set_options(timeout=30_000)
     with sync_playwright() as started:
         yield started
+    gc.collect()
     gc.collect()
 
 
@@ -85,10 +97,7 @@ def llm() -> Iterator[FakeLlm]:
     fake.close()
 
 
-@pytest.fixture
-def app_url(tmp_path: Path) -> Iterator[str]:
-    """The application, started for real in a thread: its data are a temporary folder, its examples those of tests/e2e/examples."""
-    app = create_app(Settings(data_directory=tmp_path / "data", examples_directory=EXAMPLES, environment="production"))
+def start_uvicorn(app: FastAPI) -> tuple[uvicorn.Server, threading.Thread, str]:
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", access_log=False))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -98,11 +107,37 @@ def app_url(tmp_path: Path) -> Iterator[str]:
             raise RuntimeError("The application did not start.")
         time.sleep(0.02)
     port = server.servers[0].sockets[0].getsockname()[1]
-    yield f"http://127.0.0.1:{port}"
+    return server, thread, f"http://127.0.0.1:{port}"
+
+
+def stop_uvicorn(server: uvicorn.Server, thread: threading.Thread, app: FastAPI | None = None) -> None:
+    """Stops the test server and closes its sockets before another test can see them."""
     server.should_exit = True
     thread.join(timeout=20)
-    # The sockets the server leaves are collected now, while the warnings of this test are ignored, not during another test.
+    if thread.is_alive():
+        server.force_exit = True
+        thread.join(timeout=5)
+    deadline = time.monotonic() + 5
+    while server.started and time.monotonic() < deadline:
+        time.sleep(0.02)
+    for started in list(server.servers):
+        for sock in started.sockets:
+            with contextlib.suppress(OSError):
+                sock.close()
+    database = getattr(getattr(app, "state", None), "database", None)
+    dispose = getattr(database, "dispose", None)
+    if callable(dispose):
+        dispose()
     gc.collect()
+
+
+@pytest.fixture
+def app_url(tmp_path: Path) -> Iterator[str]:
+    """The application, started for real in a thread: its data are a temporary folder, its examples those of tests/e2e/examples."""
+    app = create_app(Settings(data_directory=tmp_path / "data", examples_directory=EXAMPLES, environment="production"))
+    server, thread, url = start_uvicorn(app)
+    yield url
+    stop_uvicorn(server, thread, app)
 
 
 @pytest.fixture

@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.teacherRequests.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.conversations.backOffer") }}</a></p>
+<h1>{{ t("admin.teacherRequests.title") }}</h1>
+<p class="lead">{{ t("admin.teacherRequests.lead") }}</p>
+<p><a href="/admin/teachers">{{ t("admin.teachers.title") }}</a></p>
+{% if mail_error %}
+<div class="alert alert--warning" role="alert">
+    <p>{{ mail_error }}</p>
+</div>
+{% endif %}
+{% if requests %}
+<ul class="contents">
+    {% for item in requests %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <span class="contents__title">{{ item.name }}</span>
+        </div>
+        <p class="contents__meta">{{ item.email }} · {{ item.school }}</p>
+        <div class="contents__actions">
+            <form class="form" method="post" action="/admin/teacher-requests/{{ item.id }}/approve">
+                {{ csrf_input() }}
+                <button class="button button--small" type="submit">{{ t("admin.teacherRequests.approve") }}</button>
+            </form>
+            <form class="form" method="post" action="/admin/teacher-requests/{{ item.id }}/refuse">
+                {{ csrf_input() }}
+                <button class="button button--small button--quiet" type="submit">{{ t("admin.teacherRequests.refuse") }}</button>
+            </form>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("admin.teacherRequests.empty") }}</p>
+{% endif %}
+{% endblock %}

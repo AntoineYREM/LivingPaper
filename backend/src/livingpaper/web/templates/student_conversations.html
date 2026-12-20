@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.conversations") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.conversations") }}</h1>
+{% if conversations %}
+<ul class="contents">
+    {% for item in conversations %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/books/{{ item.book_id }}/characters/{{ item.character_position }}/chat?conversation={{ item.id }}">{{ item.character_name }}</a>
+            <p class="contents__meta">{{ item.book_title }}{% if item.blocked %} — {{ t("student.conversations.blocked") }}{% endif %}</p>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("student.conversations.empty") }}</p>
+{% endif %}
+{% endblock %}

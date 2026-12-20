@@ -19,12 +19,18 @@ class SqlCostStore:
 
     def save_limits(self, values: dict[str, str]) -> None:
         with self._sessions() as session:
-            session.execute(text("DELETE FROM budget_setting"))
             for name, value in values.items():
-                session.execute(
-                    text("INSERT INTO budget_setting (name, value) VALUES (:name, :value)"),
-                    {"name": name, "value": value},
-                )
+                existing = session.execute(text("SELECT name FROM budget_setting WHERE name = :name"), {"name": name}).first()
+                if existing is None:
+                    session.execute(
+                        text("INSERT INTO budget_setting (name, value) VALUES (:name, :value)"),
+                        {"name": name, "value": value},
+                    )
+                else:
+                    session.execute(
+                        text("UPDATE budget_setting SET value = :value WHERE name = :name"),
+                        {"name": name, "value": value},
+                    )
             session.commit()
 
     def add_line(self, line: CostLine) -> None:
@@ -32,8 +38,8 @@ class SqlCostStore:
             session.execute(
                 text(
                     "INSERT INTO cost_line (at, day, visitor_id, ip_hash, kind, model_id, input_tokens, "
-                    "cached_input_tokens, output_tokens, cost) VALUES (:at, :day, :visitor_id, :ip_hash, :kind, "
-                    ":model_id, :input_tokens, :cached_input_tokens, :output_tokens, :cost)"
+                    "cached_input_tokens, output_tokens, cost, class_id) VALUES (:at, :day, :visitor_id, :ip_hash, :kind, "
+                    ":model_id, :input_tokens, :cached_input_tokens, :output_tokens, :cost, :class_id)"
                 ),
                 {
                     "at": _store(line.at),
@@ -46,6 +52,7 @@ class SqlCostStore:
                     "cached_input_tokens": line.cached_input_tokens,
                     "output_tokens": line.output_tokens,
                     "cost": str(line.cost),
+                    "class_id": line.class_id,
                 },
             )
             session.commit()
@@ -55,7 +62,7 @@ class SqlCostStore:
             rows = session.execute(
                 text(
                     "SELECT at, day, visitor_id, ip_hash, kind, model_id, input_tokens, cached_input_tokens, "
-                    "output_tokens, cost FROM cost_line ORDER BY id"
+                    "output_tokens, cost, class_id FROM cost_line ORDER BY id"
                 )
             )
             return [
@@ -70,18 +77,25 @@ class SqlCostStore:
                     cached_input_tokens=int(row[7]),
                     output_tokens=int(row[8]),
                     cost=Decimal(str(row[9])),
+                    class_id=None if row[10] is None else str(row[10]),
                 )
                 for row in rows
             ]
 
     def spent_on(self, day: str) -> Decimal:
-        return sum((line.cost for line in self.lines() if line.day == day), Decimal(0))
+        return sum((line.cost for line in self.lines() if line.day == day and not line.class_id), Decimal(0))
 
     def spent_by_visitor(self, day: str, visitor_id: str) -> Decimal:
-        return sum((line.cost for line in self.lines() if line.day == day and line.visitor_id == visitor_id), Decimal(0))
+        return sum(
+            (line.cost for line in self.lines() if line.day == day and line.visitor_id == visitor_id and not line.class_id),
+            Decimal(0),
+        )
 
     def spent_by_ip(self, day: str, ip_hash: str) -> Decimal:
-        return sum((line.cost for line in self.lines() if line.day == day and line.ip_hash == ip_hash), Decimal(0))
+        return sum(
+            (line.cost for line in self.lines() if line.day == day and line.ip_hash == ip_hash and not line.class_id),
+            Decimal(0),
+        )
 
     def record_message(self, ip_hash: str, at: datetime) -> None:
         with self._sessions() as session:

@@ -34,6 +34,32 @@
     </form>
 </section>
 
+<section aria-labelledby="class-limits">
+    <h2 id="class-limits">{{ t("admin.budgets.classLimits") }}</h2>
+    <form class="form" method="post" action="/admin/budgets?handler=ClassLimits">
+        {{ csrf_input() }}
+        <div class="field">
+            <label class="field__label" for="class-budget">{{ t("admin.budgets.classBudget") }}</label>
+            <input class="input" id="class-budget" name="classBudget" type="text" inputmode="decimal" value="{{ class_budget }}" />
+        </div>
+        <div class="field">
+            <label class="field__label" for="all-classes-budget">{{ t("admin.budgets.allClasses") }}</label>
+            <input class="input" id="all-classes-budget" name="allClasses" type="text" inputmode="decimal" value="{{ all_classes_budget }}" />
+        </div>
+        <div class="field">
+            <label class="field__label" for="classes-per-teacher">{{ t("admin.budgets.classesPerTeacher") }}</label>
+            <input class="input" id="classes-per-teacher" name="classesPerTeacher" type="text" inputmode="numeric" value="{{ classes_per_teacher }}" />
+        </div>
+        <div class="field">
+            <label class="field__label" for="students-per-class">{{ t("admin.budgets.studentsPerClass") }}</label>
+            <input class="input" id="students-per-class" name="studentsPerClass" type="text" inputmode="numeric" value="{{ students_per_class }}" />
+        </div>
+        <div class="form__actions">
+            <button class="button" type="submit">{{ t("admin.budgets.saveClassLimits") }}</button>
+        </div>
+    </form>
+</section>
+
 <section aria-labelledby="prices">
     <h2 id="prices">{{ t("admin.budgets.prices") }}</h2>
     <p>{{ t("admin.budgets.pricesLead") }}</p>

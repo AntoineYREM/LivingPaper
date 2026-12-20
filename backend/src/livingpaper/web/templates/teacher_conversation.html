@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherStudent.conversation") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}">{{ student.name }}</a></p>
+<h1>{{ t("teacherStudent.character", character=conversation.character_name, book=conversation.book_title) }}</h1>
+<p class="lead">{{ when }}{% if conversation.blocked %} · {{ t("teacherStudent.blocked") }}{% endif %}</p>
+{% if notice %}
+<div class="alert" role="status">
+    <p>{{ notice }}</p>
+</div>
+{% endif %}
+{% if conversation.summary %}
+<section aria-labelledby="summary">
+    <h2 id="summary">{{ t("teacherSummary.title") }}</h2>
+    {% if stale %}
+    <p>{{ t("teacherSummary.stale") }}</p>
+    {% endif %}
+    {% for line in conversation.summary.split("\n") if line.strip() %}
+    <p>{{ line }}</p>
+    {% endfor %}
+</section>
+{% endif %}
+<ol class="chat__log">
+    {% for message in conversation.messages %}
+    <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
+        <span class="message__who">{% if message.role == "user" %}{{ student.name }}{% else %}{{ conversation.character_name }}{% endif %}</span>
+        <div class="message__text">
+            {% for line in message.content.split("\n") if line.strip() %}
+            <p>{{ line }}</p>
+            {% endfor %}
+        </div>
+    </li>
+    {% endfor %}
+</ol>
+<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/conversations/{{ conversation.id }}/summarize">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("teacherSummary.button") }}</button>
+    </div>
+</form>
+<p><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/conversations/{{ conversation.id }}/delete">{{ t("teacherDelete.conversation") }}</a></p>
+{% endblock %}

@@ -7,16 +7,37 @@ from starlette.responses import RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from livingpaper.application.admin_account import session_is_valid
+from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.domain.book import BookId
 from livingpaper.web.pages.language import is_local_url
+from livingpaper.web.student_session import STUDENT_COOKIE
+from livingpaper.web.teacher_session import TEACHER_COOKIE
 
 SESSION_COOKIE = "lp_session"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-OPEN_PATHS = frozenset({"/sign-in", "/sign-out", "/language"})
+OPEN_PATHS = frozenset(
+    {
+        "/sign-in",
+        "/sign-out",
+        "/language",
+        "/teacher-request",
+        "/teacher/sign-in",
+        "/teacher/sign-out",
+        "/teacher/forgot-password",
+        "/invitation",
+        "/reset-password",
+        "/privacy",
+        "/class",
+        "/class/code",
+        "/class/sign-out",
+    }
+)
 
 
 def needs_admin(method: str, path: str) -> bool:
     if path in OPEN_PATHS or path.startswith("/css/") or path.startswith("/js/") or path.startswith("/fonts/"):
+        return False
+    if path == "/teacher" or path.startswith("/teacher/"):
         return False
     admin_pages = {"/settings", "/add", "/import", "/design", "/admin"}
     if path in admin_pages or path.startswith("/settings/") or path.startswith("/design/") or path.startswith("/admin/"):
@@ -30,7 +51,8 @@ def needs_admin(method: str, path: str) -> bool:
 
 def _hidden_from_visitor(connection: HTTPConnection, path: str) -> bool:
     """A book that exists and is not offered to the public is not shown to a visitor: every URL of it answers 404.
-    A missing book stays a missing book, so an admin POST to it is still refused as 403."""
+    A student sees only the usable books of their class. A missing book stays a missing book, so an admin POST to it is
+    still refused as 403."""
     if not path.startswith("/books/"):
         return False
     parsed = BookId.try_parse(path[len("/books/") :].split("/", 1)[0])
@@ -38,6 +60,9 @@ def _hidden_from_visitor(connection: HTTPConnection, path: str) -> bool:
         return False
     if connection.app.state.library.find(parsed) is None:
         return False
+    student = getattr(connection.state, "student", None)
+    if student is not None:
+        return str(parsed) not in connection.app.state.classes.usable_books(student.class_id)
     return not connection.app.state.platform_offer.is_offered_to_public(str(parsed))
 
 
@@ -65,6 +90,20 @@ class AdminGuardMiddleware:
         if settings.mode == "platform":
             signed_in = session_is_valid(connection.app.state.admin_store, connection.app.state.clock, session_id)
         connection.state.admin_signed_in = signed_in
+        teacher = None
+        if settings.mode == "platform" and not signed_in:
+            teacher = teacher_session_is_valid(
+                connection.app.state.teachers, connection.app.state.clock, connection.cookies.get(TEACHER_COOKIE)
+            )
+        connection.state.teacher_signed_in = teacher is not None
+        connection.state.teacher = teacher
+        student = None
+        if settings.mode == "platform" and not signed_in and teacher is None:
+            students = getattr(connection.app.state, "students", None)
+            if students is not None:
+                student = students.session_student(connection.cookies.get(STUDENT_COOKIE))
+        connection.state.student = student
+        connection.state.student_signed_in = student is not None
         if settings.mode == "platform" and not signed_in and _hidden_from_visitor(connection, connection.url.path):
             hidden = Response(status_code=404)
             await hidden(scope, receive, send)

@@ -23,6 +23,7 @@ class CostLine:
     cached_input_tokens: int
     output_tokens: int
     cost: Decimal
+    class_id: str | None = None
 
 
 def call_cost(
@@ -48,6 +49,11 @@ def paris_day(moment: datetime) -> str:
     """The calendar day in Europe/Paris, as YYYY-MM-DD. A day of the budgets starts at midnight there."""
     aware = moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
     return aware.astimezone(PARIS).date().isoformat()
+
+
+def paris_month(moment: datetime) -> str:
+    """The calendar month in Europe/Paris, as YYYY-MM. A month of the class budgets starts on the 1st there."""
+    return paris_day(moment)[:7]
 
 
 def tokens_from_letters(letters: int) -> int:

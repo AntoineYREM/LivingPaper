@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherClass.print") }}{% endblock %}
+{% block content %}
+<h1>{{ classroom.name }}</h1>
+<p class="lead">{{ t("teacherClass.code") }} {{ classroom.code }}</p>
+<ul class="contents">
+    {% for student in students %}
+    <li class="contents__item">
+        <p>{{ student.name }} — {{ student.code }}</p>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

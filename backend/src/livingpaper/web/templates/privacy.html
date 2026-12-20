@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("privacy.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("privacy.title") }}</h1>
+<p class="lead">{{ t("privacy.lead") }}</p>
+<ul class="contents">
+    <li class="contents__item"><p>{{ t("privacy.admin") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.teacherRequest") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.teacher") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.class") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.student") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.studentChat") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.summary") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.publicChat") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.visitor") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.ip") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.cost") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.alert") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.provider") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.moderation") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.cookies") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.minors") }}</p></li>
+    <li class="contents__item"><p>{{ t("privacy.ask") }}</p></li>
+</ul>
+{% endblock %}

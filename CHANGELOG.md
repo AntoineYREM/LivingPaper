@@ -7,15 +7,74 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Teacher summaries (PAPER-155): the count of messages kept with a summary is the count of the conversation that was
+  summarized. A message written during the AI call leaves the summary out of date.
+- Student entry (PAPER-154): a successful join or code no longer resets the per-IP failure count, and IP failures older
+  than 15 minutes no longer count. A student session cookie still has no expiry, and the server refuses a session older
+  than 12 hours.
+- A signed-in teacher stays a visitor in platform mode (PAPER-152): chat uses the public model, budgets, rate limits,
+  Turnstile and moderation; a book not offered is 404; export and admin links stay hidden. The teacher session only adds
+  the teacher header, `/teacher`, and the redirect of `/` to that page. The kill switch alert, the new-request mail and
+  the forgotten-password mail are sent after the response, so a slow mail server does not delay the visitor and the
+  public forms do not reveal an account by timing.
+
 ### Added
 
+- Browser tests and documentation of platform mode (PAPER-156): desktop and phone journeys for the visitor home, the
+  visitor budget, admin sign-in, a teacher request, a class, a student who comes back with the code, and the dashboard
+  with "online" and an alert in red. Fake LLM and fake mail only. The privacy page states the facts of what is kept.
+- Teacher dashboard (PAPER-155): a class page shows each student with an online mark when they wrote in the last
+  5 minutes, the time of their last message in Europe/Paris, the spending of the month, and whether the chat is off.
+  A student's page groups conversations by character and shows the full text, read only, with closed conversations
+  marked. Summarize asks the class model once, on that click, and keeps the summary with the conversation; a later
+  message marks it out of date, and a new click writes a new one. The cost counts in the class budget. A closed class
+  may still be summarized. Kill switch alerts of the teacher's classes appear in red, with a text label, at the top of
+  `/teacher` and of the class page. The teacher can delete one conversation or all of a student's, after a confirmation
+  page. Another teacher, a student and a visitor get 404.
+- Students in platform mode (PAPER-154): the Class tab asks for the 6-character class code and a first name with an
+  initial. A new name creates the student and shows a 4-digit code once; a known name asks for that code. Five wrong
+  codes lock the name for 15 minutes; failed attempts are also limited per IP, without counting successful entries.
+  A class holds 40 students. The student session is an `HttpOnly`, `Secure`, `SameSite=Lax` cookie with no expiry.
+  A signed-in student sees only the usable books of the class and their own conversations, continued from the server
+  history. Chat uses the class model, `ClassChat.state`, class costs, moderation, and a rate limit with one reply at a
+  time; there is no Turnstile. The teacher lists students with codes, creates them in advance, gives a new code,
+  renames, removes, and prints the list. A student and their conversations are deleted 1 year after the last message
+  (or after creation if they never wrote). Personal mode is unchanged.
+- Classes in platform mode (PAPER-153): a signed-in teacher creates several classes on `/teacher` (name, books among those
+  the admin offers to classes), sees the 6-character class code, edits name and books, closes and reopens a class, and asks
+  for a new code. The code has no O/0/I/1, comes from `secrets`, and is unique on the site. Creating a class needs the tick
+  "I informed my students" (and their families when needed); the date is stored. A short `/privacy` page states what is kept,
+  how long, and who reads it. Limits default to 10 classes per teacher and 40 students per class. Budgets: 2 USD per class
+  and 20 USD for all classes per calendar month, Europe/Paris. The admin edits the amounts and limits; spending shows each
+  class and the total. Class costs never count in the site or visitor budgets, and visitor costs never count in a class.
+  `ClassChat.state` says whether the chat of a class is on, and why not. A teacher never sees another teacher's class (404).
+  Personal mode is unchanged.
+- Teacher accounts in platform mode (PAPER-152): a public "I am a teacher" form (name, e-mail, school), linked from the
+  home and sign-in pages, protected by CSRF, Turnstile when configured, and a rate limit per IP. Any e-mail is accepted.
+  A new request mails the admin with a link to `/admin/teacher-requests`. The admin approves (the account is created and
+  an invitation is sent) or refuses (the request is deleted, no e-mail). The invitation and the reset links set a password
+  once; opening the link does not consume it. Teachers sign in with e-mail and password, no second factor; the session
+  lasts 30 days in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. Forgotten password always answers the same way; a reset
+  lasts 1 hour and ends the other sessions. Disabling a teacher ends their sessions and refuses sign-in and reset.
+  A teacher session opens no admin page. The admin e-mail cannot be used for a teacher request or account; the public form
+  answers the same as for any other address. A failing mail server never breaks the chat, the request form or an approval;
+  an admin action says when the e-mail could not be sent. Each new kill switch alert mails the admin without the message
+  text. Personal mode is unchanged: none of these routes exist.
+- Sending e-mails in platform mode (PAPER-151): an e-mail port and an SMTP adapter (standard library, Brevo by default, any
+  SMTP server, TLS required, a timeout). The four e-mails (teacher invitation, password reset, new teacher request, kill switch
+  alert) are in French and English from the translation files, in the language of the recipient. Links are single-use, stored
+  only as a hash, valid 7 days (invitation) or 1 hour (reset); a new link of the same purpose cancels the older one. Without
+  SMTP settings the platform starts and logs once that e-mails are off. Personal mode needs nothing. Teacher accounts and the
+  pages of those links come with later tickets.
 - Safety (PAPER-148): the default chat prompt asks the character to stay appropriate for a young audience, in personal
   and platform mode. A prompt the user edited is not overwritten. In platform mode each visitor message is judged by
   OpenAI moderation before the character answers. Self-harm, sexual content involving minors, and threatening hate or
   harassment close the conversation: the character does not answer, the visitor sees a calm message with 3114 and 119,
   and an alert is stored for the admin at `/admin/alerts`. Other flags are answered normally. Without an OpenAI provider
   on the settings page, visitor chat is off and the admin sees a warning. A failed moderation call lets the message
-  through. The judgement costs nothing in the budgets. Personal mode does not call moderation. No e-mail is sent.
+  through. The judgement costs nothing in the budgets. Personal mode does not call moderation.
   A stored conversation judges only the new message. A history that is not stored yet is judged in one moderation
   call, and a blocked older message still closes the conversation.
 - Platform mode (PAPER-147): the cost of each visitor chat call is computed from the tokens the provider reports and the

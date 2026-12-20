@@ -41,4 +41,37 @@
     <p>{{ t("admin.spending.empty") }}</p>
     {% endif %}
 </section>
+
+<section aria-labelledby="classes">
+    <h2 id="classes">{{ t("admin.spending.classes") }}</h2>
+    <p>{{ t("admin.spending.classesTotal", amount=classes_total) }}</p>
+    {% if error %}
+    <div class="alert alert--error" role="alert">
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+    {% if classes %}
+    <ul class="contents">
+        {% for row in classes %}
+        <li class="contents__item">
+            <p class="contents__title">{{ row.classroom.name }}</p>
+            <p class="contents__meta">{{ t("admin.spending.usd", amount=row.spent) }}</p>
+            <form class="form" method="post" action="/admin/spending">
+                {{ csrf_input() }}
+                <input type="hidden" name="class" value="{{ row.classroom.id }}" />
+                <div class="field">
+                    <label class="field__label" for="budget-{{ row.classroom.id }}">{{ t("admin.spending.classBudget") }}</label>
+                    <input class="input" id="budget-{{ row.classroom.id }}" name="budget" type="text" inputmode="decimal" value="{{ row.classroom.budget }}" />
+                </div>
+                <div class="form__actions">
+                    <button class="button button--small" type="submit">{{ t("admin.spending.saveClassBudget") }}</button>
+                </div>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("admin.spending.noClasses") }}</p>
+    {% endif %}
+</section>
 {% endblock %}

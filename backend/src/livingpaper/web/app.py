@@ -18,17 +18,22 @@ from livingpaper.application.book_indexer import BookIndexer
 from livingpaper.application.book_service import BookService
 from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat
-from livingpaper.application.chat_models import EmbeddingModel
+from livingpaper.application.chat_models import ChatModel, EmbeddingModel
 from livingpaper.application.chat_options import read_rag_options
+from livingpaper.application.classes import ClassChat, ClassService
 from livingpaper.application.clock import SystemClock
 from livingpaper.application.connection_tester import LlmConnectionTester
 from livingpaper.application.conversations import ConversationService
 from livingpaper.application.library import Library
+from livingpaper.application.mail import EmailSender, OffMailer
+from livingpaper.application.mail_service import MailService
 from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.passage_retriever import PassageRetriever
 from livingpaper.application.platform_offer import LibraryOfferBooks, OfferService
 from livingpaper.application.prompts import PromptFileError
 from livingpaper.application.settings_service import SettingsService
+from livingpaper.application.students import StudentService
+from livingpaper.application.summaries import SummaryService
 from livingpaper.application.tracing import NoTracing, Tracing
 from livingpaper.domain.providers import LlmProvider
 from livingpaper.infrastructure.argon2_passwords import Argon2Passwords
@@ -44,6 +49,7 @@ from livingpaper.infrastructure.langchain_models import (
 from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.infrastructure.openai_moderation import OpenAiModeration
+from livingpaper.infrastructure.smtp_mail import SmtpMailer, read_smtp_options
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
 from livingpaper.persistence.database import database_url, describe, migrate, open_engine, open_sessions
@@ -55,9 +61,13 @@ from livingpaper.persistence.json_settings_repository import JsonSettingsReposit
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.persistence.sql_admin_store import SqlAdminStore
 from livingpaper.persistence.sql_alert_store import SqlAlertStore
+from livingpaper.persistence.sql_class_store import SqlClassStore
 from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
+from livingpaper.persistence.sql_link_tokens import SqlLinkTokens
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
+from livingpaper.persistence.sql_student_store import SqlStudentStore
+from livingpaper.persistence.sql_teacher_store import SqlTeacherStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
 from livingpaper.persistence.sqlite_passage_index import SqlitePassageIndex
 from livingpaper.web.admin_guard import AdminGuardMiddleware
@@ -69,12 +79,14 @@ from livingpaper.web.csrf import CsrfCookieMiddleware, ExpiredFormError, verify_
 from livingpaper.web.localization.catalog import TranslationCatalog
 from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
+from livingpaper.web.mail_texts import CatalogMailTexts
 from livingpaper.web.pages import (
     add,
     admin_alerts,
     admin_budgets,
     admin_conversations,
     admin_offer,
+    admin_teachers,
     book,
     character,
     chat,
@@ -84,8 +96,15 @@ from livingpaper.web.pages import (
     import_page,
     language,
     library,
+    password_link,
+    privacy,
     provider,
     sign_in,
+    student,
+    teacher_dashboard,
+    teacher_home,
+    teacher_request,
+    teacher_sign_in,
 )
 from livingpaper.web.pages import settings as settings_page
 from livingpaper.web.security_headers import SecurityHeadersMiddleware
@@ -143,6 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logger.info("The database is %s.", describe(database))
     secrets = FernetSecretProtector(settings.data_directory / "keys")
     app.state.admin_store = SqlAdminStore(open_sessions(app.state.database), secrets)
+    app.state.teachers = SqlTeacherStore(open_sessions(app.state.database))
     app.state.offer_store = SqlOfferStore(open_sessions(app.state.database))
     app.state.cost_store = SqlCostStore(open_sessions(app.state.database))
     app.state.ip_hasher = HmacIpHasher(settings.data_directory / "keys")
@@ -155,6 +175,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.conversations = ConversationService(SqlConversationStore(open_sessions(app.state.database)), _AppClock(app))
     app.state.alerts = AlertService(SqlAlertStore(open_sessions(app.state.database)), _AppClock(app))
     app.state.budgets = BudgetService(app.state.cost_store, app.state.clock)
+    smtp = read_smtp_options(variables) if settings.mode == "platform" else None
+    mailer: EmailSender
+    public_url = ""
+    if smtp is not None:
+        mailer = SmtpMailer(smtp)
+        public_url = smtp.public_url
+        logger.info("E-mails are on (%s).", smtp.host)
+    else:
+        mailer = OffMailer()
+        if settings.mode == "platform":
+            logger.info("E-mails are off.")
+    app.state.mail = MailService(
+        mailer,
+        SqlLinkTokens(open_sessions(app.state.database)),
+        CatalogMailTexts(catalog),
+        app.state.clock,
+        public_url,
+    )
     app.state.offered_languages = offered
     app.state.assets = assets
     app.state.templates = Templates(TEMPLATES_DIRECTORY, assets)
@@ -225,10 +263,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.embedding_models = embedding_models
     app.state.make_analyzer = analyzer
 
-    def character_chat(visitor: bool = False) -> CharacterChat:
+    def character_chat(visitor: bool = False, student: bool = False) -> CharacterChat:
         # Made for each message with the settings, models and prompts of the moment (the tests replace them).
         settings_now = app.state.llm_settings
-        chat_settings: Any = _PublicChatSettings(app) if visitor else settings_now
+        if student:
+            chat_settings: Any = _ClassChatSettings(app)
+        elif visitor:
+            chat_settings = _PublicChatSettings(app)
+        else:
+            chat_settings = settings_now
         retriever = PassageRetriever(
             passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
         )
@@ -236,6 +279,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.make_character_chat = character_chat
     app.state.moderator = OpenAiModeration(lambda: _openai_key(app))
+    app.state.class_store = SqlClassStore(open_sessions(app.state.database))
+    app.state.classes = ClassService(app.state.class_store, app.state.platform_offer, app.state.budgets, _AppClock(app))
+    app.state.class_chat = ClassChat(
+        app.state.class_store,
+        app.state.teachers,
+        app.state.platform_offer,
+        app.state.budgets,
+        _AppModerator(app),
+        _AppClock(app),
+    )
+    app.state.student_store = SqlStudentStore(open_sessions(app.state.database))
+    app.state.students = StudentService(
+        app.state.student_store,
+        app.state.class_store,
+        app.state.conversations,
+        _AppClock(app),
+        app.state.budgets,
+    )
+    app.state.summaries = SummaryService(
+        app.state.conversations,
+        app.state.class_store,
+        app.state.student_store,
+        app.state.platform_offer,
+        app.state.budgets,
+        app.state.prompts,
+        _AppChatModels(app),
+        app.state.llm_settings,
+        _AppClock(app),
+    )
 
     for page in (
         library,
@@ -254,6 +326,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_budgets,
         admin_conversations,
         admin_alerts,
+        admin_teachers,
+        teacher_request,
+        teacher_sign_in,
+        teacher_home,
+        teacher_dashboard,
+        student,
+        password_link,
+        privacy,
     ):
         app.include_router(page.router)
 
@@ -283,6 +363,8 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
     is interrupted at the next start. A database that cannot be reached or migrated stops the start."""
     settings: Settings = app.state.settings
     await asyncio.to_thread(migrate, app.state.database)
+    await asyncio.to_thread(app.state.students.purge)
+    purge = asyncio.create_task(_purge_students(app))
     async with open_checkpointer(settings.data_directory) as checkpointer:
         analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
         worker: AnalysisWorker = app.state.analysis_worker
@@ -300,14 +382,28 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
             yield
         finally:
             serving.cancel()
+            purge.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await serving
+            with contextlib.suppress(asyncio.CancelledError):
+                await purge
             # The connections to the providers, shared by the models of this loop.
             await close_http_clients()
             app.state.database.dispose()
             if isinstance(app.state.tracing, LangfuseTracing):
                 # The traces still waiting are sent before the application stops.
                 app.state.tracing.shutdown()
+
+
+class _AppModerator:
+    """The moderator of the application, read at each call so the tests can replace app.state.moderator."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def ready(self) -> bool:
+        ready = getattr(self.app.state.moderator, "ready", None)
+        return bool(ready()) if callable(ready) else False
 
 
 class _AppClock:
@@ -320,6 +416,23 @@ class _AppClock:
         return self.app.state.clock.now()
 
 
+async def _purge_students(app: FastAPI) -> None:
+    while True:
+        await asyncio.sleep(24 * 3600)
+        await asyncio.to_thread(app.state.students.purge)
+
+
+class _ClassChatSettings:
+    """The chat model of a student: only the one chosen for classes."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def chat_provider(self) -> LlmProvider | None:
+        provider: LlmProvider | None = self.app.state.platform_offer.class_chat_provider()
+        return provider
+
+
 class _PublicChatSettings:
     """The chat model of a visitor: only the one chosen for the public, never the model of the settings page."""
 
@@ -329,6 +442,18 @@ class _PublicChatSettings:
     def chat_provider(self) -> LlmProvider | None:
         provider: LlmProvider | None = self.app.state.platform_offer.public_chat_provider()
         return provider
+
+
+class _AppChatModels:
+    """The chat models of the moment: the tests replace app.state.chat_models."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self.app = app
+
+    def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> ChatModel:
+        factory = self.app.state.chat_models
+        created: ChatModel = factory.create(provider, retry_passing_failures)
+        return created
 
 
 class _ChosenEmbeddingModel:
