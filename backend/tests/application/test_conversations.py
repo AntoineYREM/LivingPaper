@@ -192,6 +192,26 @@ def test_retrying_the_same_unanswered_message_does_not_store_it_twice(service: C
     assert [message.content for message in loaded.messages] == ["Hello"]
 
 
+def test_a_blocked_conversation_refuses_a_new_message(service: ConversationService) -> None:
+    record(service)
+    blocked = service.mark_blocked(CONVERSATION, OWNER)
+    refused = service.record_user_message(
+        conversation_id=CONVERSATION,
+        owner_id=OWNER,
+        book_id="alice",
+        character_position=1,
+        character_name="Alice",
+        book_title="Alice's Adventures in Wonderland",
+        user_message="Again",
+    )
+    loaded = service.get(CONVERSATION)
+
+    assert blocked is not None and blocked.blocked is True
+    assert refused is None
+    assert loaded is not None
+    assert [message.content for message in loaded.messages] == ["Hello", "Good day."]
+
+
 def test_history_after_an_unanswered_message_stays_valid_for_the_model(service: ConversationService) -> None:
     from livingpaper.application.conversation import check_conversation
 

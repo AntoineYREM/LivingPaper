@@ -6,6 +6,7 @@ object per line, so it can be shown while it is written:
   {"type":"notice","code":"..."} the passages of the book could not be used as intended, before the reply
   {"type":"text","text":"..."}   a piece of the reply
   {"type":"error","code":"..."}  the reply stopped (a ChatFailure); the page says why in its own words
+  {"type":"blocked"}             the conversation is closed by the kill switch
   {"type":"done"}                the reply is complete
 The text of the messages is never logged: only counts and codes."""
 
@@ -21,11 +22,13 @@ from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import Response, StreamingResponse
 from starlette.types import Send
 
+from livingpaper.application.alerts import AlertService
 from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat, ChatFailure, ChatReplyError, is_conversation_id
 from livingpaper.application.chat_models import ChatBill, ChatMessage, UsageMeter
 from livingpaper.application.conversation import ConversationLimits, check_conversation
 from livingpaper.application.conversations import ConversationService
+from livingpaper.application.moderation import Judgement, openai_moderation_key
 from livingpaper.application.passages import BookShelf
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import Book, Character
@@ -66,6 +69,8 @@ def chat_page(request: Request, book_id: str, position: int, conversation: str |
         "history": json.dumps(history, ensure_ascii=False).replace("<", "\\u003c"),
         "history_messages": history,
         "turnstile_site_key": _turnstile_site_key(request) if is_visitor(request) else "",
+        "blocked": bool(stored.blocked) if stored else False,
+        "blocked_text": t("chat.blocked") if stored and stored.blocked else "",
     }
     return templates_of(request).response(request, "chat.html", context)
 
@@ -100,12 +105,15 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
             owned = conversations_of(request).owned(stored_id, owner)
             if owned is not None and (owned.book_id != str(found.book.id) or owned.character_position != character.position):
                 raise HTTPException(status_code=404)
+            if owned is not None and owned.blocked:
+                return _blocked_reply(request, stored_id, closed=True)
             conversation = history
             problem = check_conversation(conversation)
             if problem is not None:
                 logger.info("A conversation was refused: %s.", problem)
                 _release_reply(request)
                 return Response(status_code=400)
+            judgement, judged = await _judge_visitor(request, conversation)
             saved = conversations_of(request).record_user_message(
                 conversation_id=stored_id,
                 owner_id=owner,
@@ -117,6 +125,10 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
             )
             if saved is None:
                 raise HTTPException(status_code=404)
+            if judgement.blocked:
+                conversations_of(request).mark_blocked(stored_id, owner)
+                alerts_of(request).record(stored_id, judged, judgement.categories, secrets.token_hex(16))
+                return _blocked_reply(request, stored_id, closed=False)
         shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
         bill = ChatBill() if visitor else None
         events = _events(
@@ -182,6 +194,19 @@ def character_chat_of(request: Request) -> CharacterChat:
 def conversations_of(request: Request) -> ConversationService:
     service: ConversationService = request.app.state.conversations
     return service
+
+
+def alerts_of(request: Request) -> AlertService:
+    service: AlertService = request.app.state.alerts
+    return service
+
+
+def openai_moderation_key_of(app: object) -> str | None:
+    try:
+        settings = app.state.llm_settings.repository.load()  # type: ignore[attr-defined]
+    except SettingsFileError:
+        return None
+    return openai_moderation_key(settings)
 
 
 def _opened(request: Request, book: Book, character: Character, conversation_id: str | None) -> Any:
@@ -323,6 +348,38 @@ def _turnstile_site_key(request: Request) -> str:
     site = getattr(request.app.state.settings, "turnstile_site_key", None) or ""
     secret = getattr(request.app.state.settings, "turnstile_secret_key", None) or ""
     return site if site and secret else ""
+
+
+async def _judge_visitor(request: Request, conversation: list[ChatMessage]) -> tuple[Judgement, str]:
+    """Judge every user message, so a client cannot hide a blocked message in the history."""
+    moderator = request.app.state.moderator
+    last = Judgement(blocked=False, categories=(), failed=False)
+    judged = conversation[-1].content
+    for message in conversation:
+        if message.role != "user":
+            continue
+        last = await moderator.judge(message.content)
+        judged = message.content
+        if last.failed:
+            logger.warning("A moderation call failed; the message is answered.")
+            return last, judged
+        if last.blocked:
+            return last, judged
+    return last, judged
+
+
+def _blocked_reply(request: Request, conversation_id: str, closed: bool) -> StreamingResponse:
+    t = localizer_of(request)
+    text = t("chat.blockedClosed") if closed else t("chat.blocked")
+
+    async def events() -> AsyncIterator[str]:
+        yield _line({"type": "conversation", "id": conversation_id})
+        yield _line({"type": "text", "text": text})
+        yield _line({"type": "blocked"})
+        yield _line({"type": "done"})
+
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    return _ClosingStream(events(), media_type="application/x-ndjson; charset=utf-8", headers=headers, request=request)
 
 
 def _calm(text: str) -> StreamingResponse:

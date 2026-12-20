@@ -128,5 +128,6 @@ def _render(request: Request, error: str | None) -> Response:
             "class_model_id": current.class_model_id or "",
             "featured": featured_values[:FEATURED_COUNT],
             "slots": range(1, FEATURED_COUNT + 1),
+            "moderation_ready": bool(getattr(request.app.state.moderator, "ready", lambda: False)()),
         },
     )

@@ -30,6 +30,7 @@ class StoredConversation:
     created_at: datetime
     updated_at: datetime
     messages: tuple[StoredMessage, ...] = ()
+    blocked: bool = False
 
 
 class ConversationStore(Protocol):
@@ -104,6 +105,8 @@ class ConversationService:
                 return None
             if found.book_id != book_id or found.character_position != character_position:
                 return None
+            if found.blocked:
+                return None
             if found.messages and found.messages[-1].role == "user" and found.messages[-1].content == user_message:
                 return found
             if len(found.messages) + 1 > ConversationLimits.MAX_MESSAGES:
@@ -164,6 +167,16 @@ class ConversationService:
         if saved is None:
             return None
         return self.record_reply(conversation_id, owner_id, reply)
+
+    def mark_blocked(self, conversation_id: str, owner_id: str) -> StoredConversation | None:
+        found = self.owned(conversation_id, owner_id)
+        if found is None:
+            return None
+        if found.blocked:
+            return found
+        saved = replace(found, blocked=True, updated_at=self.clock.now())
+        self.store.save(saved)
+        return saved
 
     def history_or_client(
         self, conversation_id: str | None, owner_id: str, client_messages: Sequence[ChatMessage]

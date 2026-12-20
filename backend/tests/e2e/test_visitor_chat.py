@@ -35,6 +35,9 @@ def llm() -> Iterator[FakeLlm]:
 def platform_url(tmp_path: Path, llm: FakeLlm) -> Iterator[tuple[str, str]]:
     data = tmp_path / "data"
     app = create_app(Settings(data_directory=data, examples_directory=EXAMPLES, environment="production", mode="platform"))
+    from tests.moderation_fakes import AllowingModerator
+
+    app.state.moderator = AllowingModerator()
     migrate(app.state.database)
     created = create_admin(app.state.admin_store, Argon2Passwords(), ADMIN_EMAIL, ADMIN_PASSWORD)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", access_log=False))
@@ -140,6 +143,9 @@ def turnstile_url(tmp_path: Path, llm: FakeLlm) -> Iterator[tuple[str, str]]:
     migrate(app.state.database)
     created = create_admin(app.state.admin_store, Argon2Passwords(), ADMIN_EMAIL, ADMIN_PASSWORD)
     app.state.turnstile = FakeTurnstile()
+    from tests.moderation_fakes import AllowingModerator
+
+    app.state.moderator = AllowingModerator()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", access_log=False))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

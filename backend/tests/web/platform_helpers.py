@@ -29,7 +29,11 @@ class FrozenClock:
 
 
 def platform_app(make_app: AppFactory, **changes: object) -> FastAPI:
-    return make_app(mode="platform", **changes)
+    app = make_app(mode="platform", **changes)
+    from tests.moderation_fakes import AllowingModerator
+
+    app.state.moderator = AllowingModerator()
+    return app
 
 
 def started(app: FastAPI) -> TestClient:

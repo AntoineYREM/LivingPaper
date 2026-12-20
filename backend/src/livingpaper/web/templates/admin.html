@@ -4,6 +4,13 @@
 <h1>{{ t("admin.title") }}</h1>
 <p class="lead">{{ t("admin.lead") }}</p>
 <p><a href="/admin/conversations">{{ t("admin.conversations.title") }}</a></p>
+<p><a href="/admin/alerts">{{ t("admin.alerts.title") }}</a></p>
+{% if not moderation_ready %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("admin.moderation.missingTitle") }}</strong>
+    <p>{{ t("admin.moderation.missing") }}</p>
+</div>
+{% endif %}
 <p class="alert" role="note">{{ t("admin.publicDomain") }}</p>
 
 {% if error %}

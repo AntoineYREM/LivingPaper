@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from starlette.exceptions import HTTPException
 
+from livingpaper.application.alerts import AlertService
 from livingpaper.application.analysis_options import read_analysis_options
 from livingpaper.application.book_analyzer import BookAnalyzer
 from livingpaper.application.book_indexer import BookIndexer
@@ -42,6 +43,7 @@ from livingpaper.infrastructure.langchain_models import (
 )
 from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
+from livingpaper.infrastructure.openai_moderation import OpenAiModeration
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
 from livingpaper.persistence.database import database_url, describe, migrate, open_engine, open_sessions
@@ -52,6 +54,7 @@ from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
 from livingpaper.persistence.json_settings_repository import JsonSettingsRepository
 from livingpaper.persistence.prompt_file import FilePromptProvider, ensure_prompt_file
 from livingpaper.persistence.sql_admin_store import SqlAdminStore
+from livingpaper.persistence.sql_alert_store import SqlAlertStore
 from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
@@ -68,6 +71,7 @@ from livingpaper.web.localization.languages import OfferedLanguages
 from livingpaper.web.localization.middleware import LanguageMiddleware
 from livingpaper.web.pages import (
     add,
+    admin_alerts,
     admin_budgets,
     admin_conversations,
     admin_offer,
@@ -149,6 +153,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dummy_password_hash = _DUMMY_PASSWORD_HASH
     app.state.clock = SystemClock()
     app.state.conversations = ConversationService(SqlConversationStore(open_sessions(app.state.database)), _AppClock(app))
+    app.state.alerts = AlertService(SqlAlertStore(open_sessions(app.state.database)), _AppClock(app))
     app.state.budgets = BudgetService(app.state.cost_store, app.state.clock)
     app.state.offered_languages = offered
     app.state.assets = assets
@@ -230,6 +235,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return CharacterChat(chat_settings, app.state.chat_models, app.state.prompts, retriever, rag_options, tracing)
 
     app.state.make_character_chat = character_chat
+    app.state.moderator = OpenAiModeration(lambda: _openai_key(app))
 
     for page in (
         library,
@@ -247,6 +253,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_offer,
         admin_budgets,
         admin_conversations,
+        admin_alerts,
     ):
         app.include_router(page.router)
 
@@ -342,6 +349,12 @@ class _EmbeddingModels:
     def create(self, provider: LlmProvider, retry_passing_failures: bool = True) -> EmbeddingModel:
         model: EmbeddingModel = self.app.state.embedding_models.create(provider, retry_passing_failures)
         return model
+
+
+def _openai_key(app: FastAPI) -> str | None:
+    from livingpaper.web.pages.chat import openai_moderation_key_of
+
+    return openai_moderation_key_of(app)
 
 
 def _load_examples(catalog: JsonExampleCatalog) -> None:
