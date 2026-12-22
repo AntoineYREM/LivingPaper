@@ -18,4 +18,14 @@
 {% else %}
 <p>{{ t("admin.conversations.empty") }}</p>
 {% endif %}
+{% if newer or older %}
+<nav class="inline-links" aria-label="{{ t("pages.label") }}">
+    {% if newer %}
+    <a href="/admin/conversations?page={{ newer }}" rel="prev">{{ t("pages.newer") }}</a>
+    {% endif %}
+    {% if older %}
+    <a href="/admin/conversations?page={{ older }}" rel="next">{{ t("pages.older") }}</a>
+    {% endif %}
+</nav>
+{% endif %}
 {% endblock %}

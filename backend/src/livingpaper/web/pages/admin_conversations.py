@@ -11,10 +11,13 @@ router = APIRouter()
 
 
 @router.get("/admin/conversations")
-def conversation_list(request: Request) -> Response:
+def conversation_list(request: Request, page: str = "1") -> Response:
     _platform_only(request)
-    conversations = request.app.state.conversations.list_newest()
-    return templates_of(request).response(request, "admin_conversations.html", {"conversations": conversations})
+    # Short enough for the arithmetic of any database.
+    number = int(page) if page.isascii() and page.isdigit() and len(page) <= 6 and int(page) else 1
+    conversations, more = request.app.state.conversations.page(number)
+    context = {"conversations": conversations, "newer": number - 1, "older": number + 1 if more else 0}
+    return templates_of(request).response(request, "admin_conversations.html", context)
 
 
 @router.get("/admin/conversations/{conversation_id}")

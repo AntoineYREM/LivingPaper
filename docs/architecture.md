@@ -108,6 +108,12 @@ Every port is faked in the tests: **no test calls a real AI provider.**
 - **Teacher dashboard** (`SummaryService`, PAPER-155): a teacher reads the conversations of their students, asks a summary
   (one AI call on that click, kept with the conversation), sees kill switch alerts of their classes, and deletes a
   conversation or all of a student's. The cost of a summary counts in the class budget.
+- **Deletions** (`removal.py`, PAPER-162): a class goes with its students, conversations and alerts; the account of a teacher with its
+  classes. The cost lines stay, without any text.
+- **A teacher tries a book** (PAPER-166): `?class=<id>` on the pages of a book, checked against the classes of the teacher
+  (`web/visitor.py`). The reply uses the model, moderation and budget of the class; no conversation and no alert is stored.
+- **Texts in the language of the reader** (`BookTranslator`, PAPER-164): `translations` in the file of a book, optional, holds the
+  summary and the short descriptions, written once by the analysis model on a click.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,
@@ -146,7 +152,8 @@ alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed singl
 (`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). The eleventh
 (`0011`, down from `0010`) holds students, their sessions, entry locks, and the student of a conversation (PAPER-154). The twelfth
 (`0012`, down from `0011`) holds the summary of a conversation (PAPER-155). The thirteenth (`0013`) dates the locks, so old
-ones can be deleted, and adds the indexes of the budgets. A new migration is a file
+ones can be deleted, and adds the indexes of the budgets. The fourteenth (`0014`) dates when the admin and the teacher handled an
+alert (PAPER-163). A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
 `backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` and
 `test_sql_stores.py` run on SQLite,

@@ -13,6 +13,9 @@ from livingpaper.application.conversation import ConversationLimits
 
 OPENING_LENGTH = 90
 
+# How many conversations the admin sees at a time.
+PAGE_SIZE = 50
+
 
 @dataclass(frozen=True)
 class StoredMessage:
@@ -51,6 +54,10 @@ class ConversationStore(Protocol):
 
     def list_newest(self) -> tuple[StoredConversation, ...]: ...
 
+    def page(self, start: int, size: int) -> tuple[StoredConversation, ...]:
+        """A part of list_newest, without the messages."""
+        ...
+
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]: ...
 
     def ids_of_class(self, class_id: str) -> tuple[str, ...]: ...
@@ -73,6 +80,9 @@ class MemoryConversationStore:
 
     def list_newest(self) -> tuple[StoredConversation, ...]:
         return tuple(sorted(self._items.values(), key=lambda item: item.updated_at, reverse=True))
+
+    def page(self, start: int, size: int) -> tuple[StoredConversation, ...]:
+        return tuple(replace(item, messages=()) for item in self.list_newest()[start : start + size])
 
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
         return tuple(item for item in self.list_newest() if item.student_id == student_id)
@@ -100,6 +110,11 @@ class ConversationService:
 
     def list_newest(self) -> tuple[StoredConversation, ...]:
         return self.store.list_newest()
+
+    def page(self, number: int) -> tuple[tuple[StoredConversation, ...], bool]:
+        """The conversations of a page (the first is 1), without their messages, and whether another page follows."""
+        found = self.store.page((number - 1) * PAGE_SIZE, PAGE_SIZE + 1)
+        return found[:PAGE_SIZE], len(found) > PAGE_SIZE
 
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
         return self.store.of_student(student_id)

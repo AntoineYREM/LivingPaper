@@ -37,7 +37,7 @@ Nothing here is promised or dated; it is what the project thinks about.
 - **Portraits** of the characters, a group image.
 - **More languages** for the interface (a translation is one JSON file, see `CONTRIBUTING.md`).
 - **More examples** (public-domain books, see `CONTRIBUTING.md`).
-- **French texts of the analyses**: a kept translation of the summaries and character sheets.
+- **Personality profiles in French**: the summaries and short descriptions already have a kept translation.
 
 ## Not planned
 

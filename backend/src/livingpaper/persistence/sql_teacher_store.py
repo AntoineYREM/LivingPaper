@@ -56,10 +56,11 @@ class SqlTeacherStore(SqlSignInLocks):
             ).first()
         return None if row is None else _request(row)
 
-    def delete_request(self, request_id: str) -> None:
+    def delete_request(self, request_id: str) -> bool:
         with self._sessions() as session:
-            session.execute(text("DELETE FROM teacher_request WHERE id = :id"), {"id": request_id})
+            deleted = session.execute(text("DELETE FROM teacher_request WHERE id = :id"), {"id": request_id})
             session.commit()
+            return bool(deleted.rowcount)  # type: ignore[attr-defined]
 
     def add_account(self, account: TeacherAccount) -> None:
         with self._sessions() as session:

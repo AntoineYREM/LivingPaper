@@ -102,18 +102,19 @@ Scan the QR code with an authenticator app. A second e-mail is refused; the same
 open admin session. Sign in at
 `/sign-in` with the e-mail, the password and a 6-digit code (or a recovery code). The session lasts 12 hours.
 
-Admin steps after the first sign-in:
+The admin lands on the dashboard (`/admin`), which lists what is left to do and links to every page. Steps after the first
+sign-in:
 
 1. Open **Settings**, connect a provider and keep a chat model. Connect an **OpenAI** provider: its key is used for
-   moderation. Without it, visitor and student chat is off and **Public offer** shows a warning.
-2. Open **Public offer** (`/admin`): choose the chat model for the public and the one for classes, offer books (only
+   moderation. Without it, visitor and student chat is off and the dashboard shows a warning.
+2. Open **Public offer** (`/admin/offer`): choose the chat model for the public and the one for classes, offer books (only
    public-domain books and public-domain translations), and pick the 3 featured characters.
 3. Open **Budgets** (`/admin/budgets`): set the prices of the models if the list did not give them, the daily amounts
    (1 USD for the site, 0.05 USD per visitor), the rate limit (60 messages an hour per IP), the class amounts (2 USD per
    class and 20 USD for all classes per month) and the limits (10 classes per teacher, 40 students per class).
 4. Read **Spending** (`/admin/spending`), **Conversations** (`/admin/conversations`) and **Alerts** (`/admin/alerts`).
 5. Approve or refuse teacher requests at `/admin/teacher-requests`. Manage teachers at `/admin/teachers` (disable, enable,
-   send a password reset).
+   send a password reset, delete the account with its classes).
 
 A visitor who is not signed in sees the featured characters and offered books on the home page and can chat without a key.
 With no model chosen for the public, the chat is not available. Visitor conversations are stored; a line under the public
@@ -125,15 +126,17 @@ new alert also mails the admin, without the message text.
 
 A teacher asks for an account at `/teacher-request` ("I am a teacher" on the home page). The admin approves or refuses
 at `/admin/teacher-requests`, and manages accounts at `/admin/teachers`. Approval sends an invitation; the teacher sets a
-password, then signs in at `/teacher/sign-in`. Forgotten password is `/teacher/forgot-password`. A signed-in teacher
+password, then signs in at `/sign-in`, the same page as the admin. Forgotten password is `/teacher/forgot-password`. A signed-in teacher
 creates classes on `/teacher`: name, books offered to classes, and the tick that the students were informed. The class
-code is shown there. The teacher can edit, close, reopen, and ask for a new code. Class budgets (2 USD per class and
+code is shown there. The teacher can edit, close, reopen, delete, and ask for a new code on the settings
+page of the class, print the codes as slips to cut, and try a book from the class page: the try counts in the class budget
+and is not kept. Class budgets (2 USD per class and
 20 USD for all classes per month) and the limits are edited on **Budgets**; **Spending** shows each class. The privacy
 page is `/privacy`. A student joins at the **Class** tab with the class code and a first name plus initial, then keeps
 the 4-digit code. A signed-in student sees only the books of the class and their own conversations. The teacher lists
 students and codes on the class page, sees who is online, opens a student's conversations, asks a summary, and deletes
 a conversation or all of a student's. Kill switch alerts of their classes appear at the top of `/teacher` and of the
-class page. A signed-in teacher stays a visitor for the public chat: the public model, the
+class page until they are marked as handled. A signed-in teacher stays a visitor for the public chat: the public model, the
 budgets, the rate limit, Turnstile and moderation still apply.
 
 ## Configuration

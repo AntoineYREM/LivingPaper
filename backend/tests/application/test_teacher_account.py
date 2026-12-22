@@ -265,3 +265,15 @@ def test_a_disabled_teacher_gets_no_reset_mail() -> None:
     assert sent is False
     assert asked is False
     assert mailer.sent == []
+
+
+def test_a_second_click_on_approve_is_not_an_error_and_makes_no_second_account() -> None:
+    store = MemoryTeacherStore()
+    mail, mailer = _mail()
+    request_teacher_account(store, MemoryAdmin(ADMIN), FrozenClock(NOW), "Ada", "ada@example.com", "West", "fr")
+    request_id = store.list_requests()[0].id
+
+    clicks = [approve_request(store, mail, FrozenClock(NOW), request_id) for _ in range(2)]
+
+    assert clicks == [True, True]
+    assert len(store.list_accounts()) == 1 and len(mailer.sent) == 1

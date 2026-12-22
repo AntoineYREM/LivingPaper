@@ -183,10 +183,10 @@ def test_the_spending_page_shows_today_each_day_and_each_visitor() -> None:
     store.add_line(line("visitor-a", "ip-a", "0.01", day="2026-06-01"))
     store.add_line(line("visitor-a", "ip-a", "0.02", day="2026-06-01", kind="search"))
     store.add_line(line("visitor-b", "ip-b", "0.03", day="2026-05-31"))
+    store.add_line(line("visitor-c", "ip-c", "0.05", day="2026-05-02"))
 
     today = budgets.today()
-    days = budgets.by_day()
-    visitors = budgets.by_visitor()
+    days, visitors = budgets.recent()
 
     assert today.cost == Decimal("0.03")
     assert {row.day: row.cost for row in days} == {"2026-06-01": Decimal("0.03"), "2026-05-31": Decimal("0.03")}

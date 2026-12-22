@@ -4,11 +4,20 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import ColumnClause, column, select, table, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from livingpaper.application.conversations import StoredConversation, StoredMessage
 from livingpaper.persistence.sql_dates import read_date, store_date
+
+# The columns _conversation reads, in its order.
+_ROW: tuple[ColumnClause[Any], ...] = tuple(
+    column(name)
+    for name in (
+        *("id", "visitor_id", "book_id", "character_position", "character_name", "book_title", "created_at", "updated_at"),
+        *("blocked", "student_id", "class_id", "summary", "summary_at", "summary_message_count"),
+    )
+)
 
 
 class SqlConversationStore:
@@ -57,6 +66,14 @@ class SqlConversationStore:
                 )
             )
         return tuple(_conversation(row, tuple(messages.get(str(row[0]), ()))) for row in rows)
+
+    def page(self, start: int, size: int) -> tuple[StoredConversation, ...]:
+        # Written with SQLAlchemy: SQLite and SQL Server do not ask for a part of a list with the same words.
+        newest = (
+            select(*_ROW).select_from(table("conversation")).order_by(_ROW[7].desc(), _ROW[0].desc()).limit(size).offset(start)
+        )
+        with self._sessions() as session:
+            return tuple(_conversation(row, ()) for row in session.execute(newest))
 
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
         with self._sessions() as session:

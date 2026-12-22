@@ -66,28 +66,7 @@ async def budgets_post(request: Request, handler: str | None = None) -> Response
 @router.get("/admin/spending")
 def spending_page(request: Request) -> Response:
     _platform_only(request)
-    budgets = request.app.state.budgets
-    budgets.clock = request.app.state.clock
-    classes = request.app.state.classes.list_all()
-    rows = [
-        {
-            "classroom": classroom,
-            "spent": budgets.spent_by_class(classroom.id),
-        }
-        for classroom in classes
-    ]
-    return templates_of(request).response(
-        request,
-        "admin_spending.html",
-        {
-            "today": budgets.today(),
-            "days": budgets.by_day(),
-            "visitors": budgets.by_visitor(),
-            "classes": rows,
-            "classes_total": budgets.spent_all_classes(),
-            "error": None,
-        },
-    )
+    return _spending(request, None)
 
 
 @router.post("/admin/spending")
@@ -97,24 +76,24 @@ async def spending_post(request: Request) -> Response:
     class_id = str(form.get("class") or "")
     amount = parse_money(str(form.get("budget") or ""))
     if amount is None or not request.app.state.classes.set_budget(class_id, amount):
-        budgets = request.app.state.budgets
-        budgets.clock = request.app.state.clock
-        classes = request.app.state.classes.list_all()
-        rows = [{"classroom": classroom, "spent": budgets.spent_by_class(classroom.id)} for classroom in classes]
-        t = localizer_of(request)
-        return templates_of(request).response(
-            request,
-            "admin_spending.html",
-            {
-                "today": budgets.today(),
-                "days": budgets.by_day(),
-                "visitors": budgets.by_visitor(),
-                "classes": rows,
-                "classes_total": budgets.spent_all_classes(),
-                "error": t("admin.spending.error.budget"),
-            },
-        )
+        return _spending(request, localizer_of(request)("admin.spending.error.budget"))
     return RedirectResponse("/admin/spending", status_code=302)
+
+
+def _spending(request: Request, error: str | None) -> Response:
+    budgets = request.app.state.budgets
+    budgets.clock = request.app.state.clock
+    days, visitors = budgets.recent()
+    classes = request.app.state.classes.list_all()
+    context = {
+        "today": budgets.today(),
+        "days": days,
+        "visitors": visitors,
+        "classes": [{"classroom": classroom, "spent": budgets.spent_by_class(classroom.id)} for classroom in classes],
+        "classes_total": budgets.spent_all_classes(),
+        "error": error,
+    }
+    return templates_of(request).response(request, "admin_spending.html", context)
 
 
 def _platform_only(request: Request) -> None:

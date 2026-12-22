@@ -20,6 +20,9 @@ DEFAULT_ALL_CLASSES_BUDGET = Decimal("20")
 DEFAULT_RATE_LIMIT = 60
 IP_KEEP = timedelta(days=30)
 HOUR = timedelta(hours=1)
+# What the spending page shows.
+DAYS_SHOWN = 30
+VISITORS_SHOWN = 20
 # One reply at a time for a visitor; a school shares one address, so a few replies may run together.
 IN_FLIGHT_PER_IP = 4
 
@@ -68,6 +71,10 @@ class BudgetStore(Protocol):
 
     def lines(self) -> list[CostLine]: ...
 
+    def public_costs_since(self, day: str) -> list[tuple[str, str, Decimal]]:
+        """Day, visitor and cost of each call of the public chat, from that day on."""
+        ...
+
     def spent_on(self, day: str) -> Decimal: ...
 
     def spent_by_visitor(self, day: str, visitor_id: str) -> Decimal: ...
@@ -114,6 +121,9 @@ class MemoryBudgetStore:
 
     def lines(self) -> list[CostLine]:
         return list(self._lines)
+
+    def public_costs_since(self, day: str) -> list[tuple[str, str, Decimal]]:
+        return [(line.day, line.visitor_id, line.cost) for line in self._lines if line.day >= day and not line.class_id]
 
     def spent_on(self, day: str) -> Decimal:
         return sum((line.cost for line in self._lines if line.day == day and not line.class_id), Decimal(0))
@@ -223,21 +233,16 @@ class BudgetService:
         day = paris_day(self.clock.now())
         return DaySpending(day, self.store.spent_on(day))
 
-    def by_day(self) -> list[DaySpending]:
-        totals: dict[str, Decimal] = {}
-        for line in self.store.lines():
-            if line.class_id:
-                continue
-            totals[line.day] = totals.get(line.day, Decimal(0)) + line.cost
-        return [DaySpending(day, totals[day]) for day in sorted(totals, reverse=True)]
-
-    def by_visitor(self) -> list[VisitorSpending]:
-        totals: dict[str, Decimal] = {}
-        for line in self.store.lines():
-            if line.class_id:
-                continue
-            totals[line.visitor_id] = totals.get(line.visitor_id, Decimal(0)) + line.cost
-        return [VisitorSpending(visitor, totals[visitor]) for visitor in sorted(totals)]
+    def recent(self) -> tuple[list[DaySpending], list[VisitorSpending]]:
+        """The last 30 days of the public chat, the newest first, and the visitors who cost the most in that time."""
+        first = paris_day(self.clock.now() - timedelta(days=DAYS_SHOWN - 1))
+        days: dict[str, Decimal] = {}
+        visitors: dict[str, Decimal] = {}
+        for day, visitor, cost in self.store.public_costs_since(first):
+            days[day] = days.get(day, Decimal(0)) + cost
+            visitors[visitor] = visitors.get(visitor, Decimal(0)) + cost
+        most = sorted(visitors.items(), key=lambda item: (-item[1], item[0]))[:VISITORS_SHOWN]
+        return [DaySpending(day, days[day]) for day in sorted(days, reverse=True)], [VisitorSpending(*item) for item in most]
 
     def may_start(self, visitor_id: str, ip_hash: str) -> str | None:
         """None when a message may start; "site" or "visitor" when that budget is spent."""

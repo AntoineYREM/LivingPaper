@@ -53,10 +53,11 @@ examples, prompts and `settings.json` stay files.
 
 A visitor must be able to try at once (PAPER-145):
 
-- the home page shows **3 featured characters**, chosen by the admin among the books offered to the public; one click starts the
-  chat;
+- the home page is a choice of **3 featured characters**, picked by the admin among the books offered to the public (with none
+  picked, the page takes the first characters of the offered books); one click on a character opens the chat (PAPER-159);
 - the other books offered to the public are listed below;
-- a visible **Sign in** link, for people who have an account (admin, teachers), and a **Class** tab for students (section 4);
+- a visible **Sign in** link, one page for the admin and the teachers: e-mail and password, then the authenticator code on a second
+  page for the admin only (PAPER-158); and a **Class** tab for students (section 4);
 - "My library" and the settings are hidden from visitors.
 
 Only **public-domain books** (and public-domain translations) are offered online in 1.0.0: the shipped examples and others the admin
@@ -65,16 +66,17 @@ adds. The admin page that offers a book says so.
 ### 2.2 Texts of the analyses in French
 
 The analysis writes the book summary and the character descriptions and profiles in English (portable files, shared examples). In
-the interface, a French reader sees them in French: a French translation is made **once** by the AI for each book and kept with the
-book; English stays the source. The shipped examples carry their translation. (Decided on 18 December; written in PAPER-145, may
-become its own ticket.)
+the interface, a French reader sees the summary and the short descriptions in French (PAPER-164): the translation is made **once** by
+the AI, on a click of the admin on the page of the book, and kept in the file of the book (`translations`) and its exports; English
+stays the source, and is shown when there is no translation. The shipped examples carry their French texts. The personality profiles
+stay in English (section 13).
 
 ## 3. Roles
 
 | Role | How they get in | Sees | Can do |
 |---|---|---|---|
-| **Admin** (the owner) | an account created by a command on the server (e.g. `livingpaper create-admin`), then e-mail + password + a 6-digit code from an authenticator app | everything: settings, books, budgets, spending, **all conversations** (public and students), alerts, teachers, classes | providers and keys, the model for the public and the model for classes, add/delete/import books, which books are offered to the public and to classes, the 3 featured characters, budgets, prices and limits, approve or refuse teacher requests, disable/enable a teacher, send a password reset |
-| **Teacher** | a public "I am a teacher" form (name, e-mail, school), approved by the admin, then an e-mail invitation to set a password | their own classes only: students, their codes, who is online, their conversations, summaries, alerts, the spending of each class | create classes (10 at most), choose books among those the admin offers to classes, close or reopen a class, create students in advance, give a new code to a student, rename or remove a student, ask a summary of a conversation, delete a conversation or all of a student's |
+| **Admin** (the owner) | an account created by a command on the server (e.g. `livingpaper create-admin`), then e-mail + password + a 6-digit code from an authenticator app | everything: settings, books, budgets, spending, **all conversations** (public and students), alerts, teachers, classes | providers and keys, the model for the public and the model for classes, add/delete/import books, which books are offered to the public and to classes, the 3 featured characters, budgets, prices and limits, approve or refuse teacher requests, disable/enable a teacher, send a password reset, delete the account of a teacher |
+| **Teacher** | a public "I am a teacher" form (name, e-mail, school), approved by the admin, then an e-mail invitation to set a password | their own classes only: students, their codes, who is online, their conversations, summaries, alerts, the spending of each class | create classes (10 at most), choose books among those the admin offers to classes, close, reopen or delete a class, try a book from a class, create students in advance, give a new code to a student, rename or remove a student, ask a summary of a conversation, delete a conversation or all of a student's |
 | **Student** | the Class tab: class code + first name and initial + a personal 4-digit code (section 4) | the books of their class only, and **their own past conversations** | chat with the characters of those books with the model for classes, reread and continue their conversations |
 | **Visitor** | nothing: a random visitor id in a cookie | the examples (and other books the admin offers to the public) | chat with their characters, with the model for the public |
 
@@ -114,7 +116,8 @@ The Class tab asks for the **class code** (6 characters) and the **name**, then:
 The 4-digit code is what stops a classmate from entering under someone else's name and reading their conversations.
 
 **A student created in advance by the teacher is case 2.** The teacher types the names, each student gets a code at once, and the
-teacher hands out the codes (the class page can be printed: one line per student with name and code). On the first day the
+teacher hands out the codes (a list can be printed: one slip to cut per student, with the address, the class code, the name and the
+code). On the first day the
 student types the class code and the name, and is asked for the code the teacher gave. Nothing else differs: there is no
 "unclaimed" state, so nobody can take a pre-created student's place by typing the name first.
 
@@ -124,7 +127,8 @@ Both ways mix freely in one class: a teacher can create half the class and let t
 ### Past conversations
 
 Once in, a student sees their conversations by book and character and can **open one to continue it**; the history is given to the
-character. A conversation blocked by the kill switch (section 7) can be read but not continued.
+character. The home page of the student, the page of the book and the page of the character offer to continue the last one or to start
+a new one (PAPER-160). A conversation blocked by the kill switch (section 7) can be read but not continued.
 
 ### Session
 
@@ -157,8 +161,8 @@ written to logs, in any mode.
 |---|---|---|---|
 | Admin account (e-mail, password hash, TOTP secret, recovery codes) | while it exists | by a command | — |
 | Teacher request (name, e-mail, school) | until the admin decides | at once if refused; becomes the account if approved | admin |
-| Teacher account (name, e-mail, school, password hash) | while it exists; a disabled account is kept | by the admin, on request (privacy page) | admin |
-| Class (name, books, code, budget, state, date the teacher ticked "I informed my students") | while it exists, open or closed | with the teacher's account | teacher, admin |
+| Teacher account (name, e-mail, school, password hash) | while it exists; a disabled account is kept | by the admin, with its classes and all they hold (PAPER-162) | admin |
+| Class (name, books, code, budget, state, date the teacher ticked "I informed my students") | while it exists, open or closed | by the teacher, with its students, conversations and alerts (PAPER-162), or with the teacher's account | teacher, admin |
 | Student (name in the class, 4-digit code) | **1 year after their last message** | automatically, or earlier by the teacher | teacher, admin |
 | Student conversation (book, character, messages, dates) | **1 year after its last message** | automatically, or earlier by the teacher (one conversation or all of a student's) | the student, the teacher of the class, admin |
 | Summary of a conversation | with its conversation | with its conversation | teacher, admin |
@@ -224,7 +228,8 @@ book discussed) do not block; the prompt rule handles them. A blocking message:
   119 for children in danger; the numbers are in the translation files);
 - closes the conversation: it cannot go on, and **a new conversation can be started**;
 - stores an **alert** with the message, the reason and the conversation: the admin sees all alerts on an admin page; for a student,
-  the teacher sees it **in red at the top of the dashboard** (phase 2);
+  the teacher sees it **in red at the top of the dashboard** (phase 2). The admin and the teacher each mark it as handled, for
+  themselves: it is then no longer red, and stays readable (PAPER-163);
 - sends a short **e-mail without the message text** to the admin, and to the teacher for an alert in their class (once e-mails exist,
   PAPER-151).
 
@@ -242,7 +247,17 @@ Per class: the students, then for each student their conversations by character,
   messages makes a new one. Its cost counts in the class budget.
 - Kill switch alerts in red at the top.
 - Delete a conversation, or all of a student's.
+- The page of a class holds its code and its students; its name, books, code, closing and deletion are on a settings page (PAPER-161).
+- **Try a book** from a class (PAPER-166): the teacher opens any book offered to classes, and chats with the model, the moderation and
+  the budget of that class. Nothing is kept, and a blocked message leaves no alert. A book offered to classes only is never tried with
+  the budget of the public.
 - The spending of the class this month, and whether its chat is off.
+
+### The dashboard of the admin (PAPER-165)
+
+The admin lands on `/admin`: new alerts and waiting requests, what is left to do to open the site, the spending of the day and of the
+month, and a link to every page of the admin. The public offer is at `/admin/offer`. The conversations are listed 50 at a time, and the
+spending page covers the last 30 days (PAPER-167).
 
 ## 9. E-mails, privacy page and legal notice
 

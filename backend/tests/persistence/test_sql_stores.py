@@ -9,7 +9,9 @@ from sqlalchemy import Engine, text
 
 from livingpaper.application.alerts import Alert
 from livingpaper.application.classes import Classroom
-from livingpaper.application.conversations import StoredConversation, StoredMessage
+from livingpaper.application.clock import SystemClock
+from livingpaper.application.conversations import ConversationService, StoredConversation, StoredMessage
+from livingpaper.application.removal import remove_teacher
 from livingpaper.application.students import AttemptLock, Student, StudentSession
 from livingpaper.application.teachers import TeacherAccount, TeacherRequest, TeacherSession
 from livingpaper.domain.costs import CostLine
@@ -180,3 +182,40 @@ def test_each_reader_marks_an_alert_as_handled(engine: Engine) -> None:
 
     assert found is not None and _near(found.admin_handled_at, NOW) and _near(found.teacher_handled_at, NOW + timedelta(hours=1))
     assert alerts.get("unknown") is None
+
+
+def test_the_conversations_come_a_page_at_a_time_and_the_recent_costs_alone(engine: Engine) -> None:
+    migrate(engine)
+    store = SqlConversationStore(open_sessions(engine))
+    costs = SqlCostStore(open_sessions(engine))
+    for index, name in enumerate("abcde"):
+        store.save(_conversation(name, NOW + timedelta(minutes=index)))
+    for age, class_id in ((0, None), (0, "c" * 32), (9, None)):
+        costs.add_line(_line(NOW - timedelta(days=age), "0.25", class_id))
+    pages = [store.page(start, 2) for start in (0, 2, 4, 6)]
+
+    assert ["".join(item.id[0] for item in page) for page in pages] == ["ed", "cb", "a", ""]
+    assert pages[0][0].messages == () and _near(pages[0][0].updated_at, NOW + timedelta(minutes=4))
+    assert costs.public_costs_since("2026-06-10") == [("2026-06-15", "v", Decimal("0.25"))]
+
+
+def test_a_request_is_answered_once(engine: Engine) -> None:
+    migrate(engine)
+    teachers = SqlTeacherStore(open_sessions(engine))
+    teachers.add_request(TeacherRequest("r" * 32, "Bea", "bea@example.com", "East", "en", NOW))
+
+    assert [teachers.delete_request("r" * 32) for _ in range(2)] == [True, False]
+
+
+def test_a_class_and_an_account_are_deleted_with_what_they_hold(engine: Engine) -> None:
+    students = _with_julie(engine)
+    sessions = open_sessions(engine)
+    classes, conversations = SqlClassStore(sessions), ConversationService(SqlConversationStore(sessions), SystemClock())
+    conversations.store.save(replace(_conversation("a", NOW, JULIE.id), class_id=CLASSROOM.id))
+    SqlAlertStore(sessions).save(Alert("j" * 32, "a" * 32, "Help", ("self-harm",), NOW, CLASSROOM.id))
+    students.save_session(StudentSession("k" * 64, JULIE.id, NOW))
+    remove_teacher(SqlTeacherStore(sessions), classes, conversations, TEACHER.id)
+
+    assert SqlTeacherStore(sessions).get_account(TEACHER.id) is None
+    assert classes.get(CLASSROOM.id) is None and students.get(JULIE.id) is None
+    assert conversations.list_newest() == () and SqlAlertStore(sessions).list_newest() == ()

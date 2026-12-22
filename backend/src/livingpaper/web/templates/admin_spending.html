@@ -7,7 +7,7 @@
 
 <section aria-labelledby="today">
     <h2 id="today">{{ t("admin.spending.today") }}</h2>
-    <p>{{ t("admin.spending.amount", amount=today.cost, day=today.day) }}</p>
+    <p>{{ t("admin.spending.amount", amount=today.cost | money, day=today.day | day) }}</p>
 </section>
 
 <section aria-labelledby="days">
@@ -16,8 +16,8 @@
     <ul class="contents">
         {% for row in days %}
         <li class="contents__item">
-            <p class="contents__title">{{ row.day }}</p>
-            <p class="contents__meta">{{ t("admin.spending.usd", amount=row.cost) }}</p>
+            <p class="contents__title">{{ row.day | day }}</p>
+            <p class="contents__meta">{{ row.cost | money }}</p>
         </li>
         {% endfor %}
     </ul>
@@ -33,7 +33,7 @@
         {% for row in visitors %}
         <li class="contents__item">
             <p class="contents__title">{{ row.visitor_id }}</p>
-            <p class="contents__meta">{{ t("admin.spending.usd", amount=row.cost) }}</p>
+            <p class="contents__meta">{{ row.cost | money }}</p>
         </li>
         {% endfor %}
     </ul>
@@ -44,7 +44,7 @@
 
 <section aria-labelledby="classes">
     <h2 id="classes">{{ t("admin.spending.classes") }}</h2>
-    <p>{{ t("admin.spending.classesTotal", amount=classes_total) }}</p>
+    <p>{{ t("admin.spending.classesTotal", amount=classes_total | money) }}</p>
     {% if error %}
     <div class="alert alert--error" role="alert">
         <p>{{ error }}</p>
@@ -55,7 +55,7 @@
         {% for row in classes %}
         <li class="contents__item">
             <p class="contents__title">{{ row.classroom.name }}</p>
-            <p class="contents__meta">{{ t("admin.spending.usd", amount=row.spent) }}</p>
+            <p class="contents__meta">{{ row.spent | money }}</p>
             <form class="form" method="post" action="/admin/spending">
                 {{ csrf_input() }}
                 <input type="hidden" name="class" value="{{ row.classroom.id }}" />

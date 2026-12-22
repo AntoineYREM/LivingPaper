@@ -143,13 +143,13 @@ def test_the_class_page_shows_online_paris_time_spend_and_chat_off(
     assert page.status_code == 200
     assert "Julie M." in text
     assert "Online" in text
-    assert "USD spent this month" in text_of(client.get(f"/teacher/classes/{class_id}/settings").text)
+    assert "less than $0.01 spent this month" in text_of(client.get(f"/teacher/classes/{class_id}/settings").text)
     assert f'href="{_student_url(class_id, student_id)}"' in page.text
 
     clock.advance(minutes=5)
     later = text_of(client.get(f"/teacher/classes/{class_id}").text)
     assert "Online" not in later
-    assert "2026-06-15 14:00" in later
+    assert "15 June 2026, 14:00" in later
 
     post_form(client, f"/teacher/classes/{class_id}/close", {}, page=f"/teacher/classes/{class_id}")
     closed = text_of(client.get(f"/teacher/classes/{class_id}").text)
@@ -584,5 +584,5 @@ def test_the_pages_show_the_hour_of_paris(platform: tuple[TestClient, FastAPI, s
 
     page = client.get(_student_url(class_id, student_id))
 
-    assert "2026-06-15 14:00" in page.text
+    assert "15 June 2026, 14:00" in page.text
     assert "12:00:00" not in page.text

@@ -101,11 +101,11 @@ def notify_admin_of_request(mail: MailService, admin_email: str, created: Teache
 
 
 def approve_request(store: TeacherStore, mail: MailService, clock: Clock, request_id: str) -> bool:
+    """False when the invitation could not be sent. A second click finds the request already answered: nothing is wrong."""
     found = store.get_request(request_id)
-    if found is None:
-        return False
+    if found is None or not store.delete_request(request_id):
+        return True
     if store.account_by_email(found.email) is not None:
-        store.delete_request(request_id)
         return False
     account = TeacherAccount(
         id=secrets.token_hex(16),
@@ -118,7 +118,6 @@ def approve_request(store: TeacherStore, mail: MailService, clock: Clock, reques
         created_at=clock.now(),
     )
     store.add_account(account)
-    store.delete_request(request_id)
     return _send_invitation(mail, account)
 
 

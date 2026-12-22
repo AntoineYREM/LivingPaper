@@ -4,7 +4,7 @@
 {% block content %}
 <p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
 <h1>{{ t("teacherClass.settings") }}</h1>
-<p>{{ t("teacherClass.spent", amount=spent) }}</p>
+<p>{{ t("teacherClass.spent", amount=spent | money) }}</p>
 {% if error %}
 <div class="alert alert--error" role="alert">
     <strong class="alert__title">{{ t("books.alert.error") }}</strong>

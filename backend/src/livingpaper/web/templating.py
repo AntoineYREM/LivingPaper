@@ -4,7 +4,7 @@ Every template gets, without the page having to pass them:
 - t: the texts in the language of the request, {{ t("key") }} and {{ t.plural("key", count) }};
 - csrf_input(): the hidden field of a form (see csrf.py);
 - asset(path): the address of a file of static/ with its version;
-- the filter paris: a stored date as the hour of Paris; money: an amount in dollars;
+- the filters paris (a stored date, at the hour of Paris), day (a day of the costs) and money (an amount in dollars);
 - app_version: the version shown in the footer;
 - path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
 Autoescaping is on: a value is always written as text, never as HTML.
@@ -20,7 +20,7 @@ from starlette.responses import Response
 
 from livingpaper.web.assets import AssetVersions
 from livingpaper.web.csrf import csrf_input
-from livingpaper.web.dates import paris_stamp
+from livingpaper.web.dates import day_filter, paris_filter
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.money import money_filter
 from livingpaper.web.version import app_version
@@ -38,7 +38,8 @@ class Templates:
             trim_blocks=True,
             lstrip_blocks=True,
         )
-        self.env.filters["paris"] = paris_stamp
+        self.env.filters["paris"] = paris_filter
+        self.env.filters["day"] = day_filter
         self.env.filters["money"] = money_filter
         self.env.globals["asset"] = assets.url
         self.env.globals["app_version"] = app_version()

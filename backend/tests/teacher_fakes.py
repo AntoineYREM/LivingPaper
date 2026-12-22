@@ -37,8 +37,8 @@ class MemoryTeacherStore:
         wanted = normalize_email(email)
         return next((item for item in self.requests.values() if item.email == wanted), None)
 
-    def delete_request(self, request_id: str) -> None:
-        self.requests.pop(request_id, None)
+    def delete_request(self, request_id: str) -> bool:
+        return self.requests.pop(request_id, None) is not None
 
     def add_account(self, account: TeacherAccount) -> None:
         self.accounts[account.id] = account

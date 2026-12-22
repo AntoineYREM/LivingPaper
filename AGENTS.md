@@ -45,10 +45,10 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   after a check with one passage, and an example is indexed on demand.
 - "My library" page (books the user analyzed) and "Examples" page (read-only, public-domain books shipped
   already analyzed: they can be read without a key, chatting with their characters needs an LLM chosen for the chat).
-- **Platform mode** (`MODE=platform`, PAPER-144 to PAPER-148): the admin signs in, then on **Public offer** (`/admin`) chooses
+- **Platform mode** (`MODE=platform`, PAPER-144 to PAPER-148): the admin signs in, lands on a dashboard (`/admin`), then on **Public offer** (`/admin/offer`) chooses
   the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
-  and the 3 featured characters. A visitor with no session lands on a home page of those characters (one click starts the chat)
-  and the other offered books, with a Class tab, a Sign in link and an "I am a teacher" link; "My library" and the settings are hidden. Visitors chat with the model for
+  and the 3 featured characters. A visitor with no session lands on a choice of those characters (one click opens the chat)
+  and the other offered books, with a Class tab and a Sign in link (one page for the admin and the teachers); "My library" and the settings are hidden. Visitors chat with the model for
   the public only, within a daily budget (1 USD for the site, 0.05 USD per visitor), a rate limit, one reply at a time per
   visitor and, when Turnstile is configured, a check before the first message. The cost of each call is stored without the
   text. A model without a price
@@ -127,10 +127,11 @@ conversations in personal mode, a spoiler-free mode, a paid version.
 - **Language of data:** everything the analysis writes into JSON (book summary, character descriptions,
   personality profiles) is in **English**, whatever the book's language, so files are portable and examples are
   shared. The chat prompt tells the LLM to answer the user **in the user's own language** (the language they write
-  in). Prompts sent to the LLM are written in English.
+  in). Prompts sent to the LLM are written in English. A book may also carry `translations` (summary and short descriptions, made
+  once on a click, PAPER-164), shown in the language of the interface; the personality profiles stay in English.
 - **Prompts:** no prompt is hard-coded. All prompts (read a part, merge characters, character profile, book
   summary, story of the book, passage ranges, plot summary, chat system prompt, chat story section, chat passages section,
-  search query, search tool, connection test, teacher summary) live in `data/prompts.json`, which users can read and edit by
+  search query, search tool, connection test, teacher summary, book translation) live in `data/prompts.json`, which users can read and edit by
   hand. Defaults are versioned in the repository (`backend/src/livingpaper/persistence/prompts.default.json`) and copied in full
   to `data/` on first start. Prompts are re-read on every analysis and chat message (no restart needed). On update, missing keys
   are added, and a prompt that is still exactly an earlier shipped default (hash kept in `replaced_defaults.py`) is replaced by the
@@ -181,7 +182,10 @@ class and their own conversations. The teacher lists students and codes, creates
 code, rename or remove a student. Students and their conversations are deleted 1 year after the last message. Teacher
 dashboard: the class page shows who is online and the last message time (Europe/Paris). The teacher reads a student's
 conversations, asks a summary on a click (class model, cost in the class budget), sees kill switch alerts of their classes,
-and deletes a conversation or all of a student's.
+and deletes a conversation or all of a student's. An alert is marked as handled by the admin and by the teacher, each for
+themselves. A teacher deletes a class, and the admin a teacher account, with all they hold except cost lines. A teacher tries
+a book from a class (`?class=<id>`): class model, moderation and budget, nothing stored. Dates and amounts of the pages go
+through the Jinja filters `paris`, `day` and `money`.
 
 ## Security rules
 

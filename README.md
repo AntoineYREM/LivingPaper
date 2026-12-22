@@ -46,8 +46,9 @@ On a phone, the same pages fit the screen:
 - **Export and import** a book as a JSON file, to move it or share it. With passages kept (see below), the file holds the text of
   the book.
 - **Read and edit every prompt** in `data/prompts.json`.
-- Interface in **French and English**, with a switch at the top of every page. The book summaries and the character sheets
-  written by the analysis stay in English; characters answer in the language you write in.
+- Interface in **French and English**, with a switch at the top of every page. The summary of a book and the short
+  descriptions of its characters can be translated once and kept; the personality profiles stay in English. Characters answer in
+  the language you write in.
 - **Your data stays with you**: plain JSON files in a folder, API keys encrypted at rest, book text deleted after the analysis
   (its passages are kept only if you choose a model for vectorization).
 
@@ -173,7 +174,7 @@ The default is **personal mode**: one person, no sign-in, conversations not stor
 create the admin with `livingpaper create-admin`, and sign in with the e-mail, the password and a code from an authenticator
 app. The settings, adding a book and every other change then need that session.
 
-On **Public offer** (`/admin`) the admin chooses the chat model for the public and for classes, which public-domain books
+The admin lands on a dashboard (`/admin`). On **Public offer** (`/admin/offer`) the admin chooses the chat model for the public and for classes, which public-domain books
 are offered, and the 3 featured characters. A visitor lands on that home page, chats without a key, and never sees the
 library or the settings. Visitor conversations are kept and the admin can read them at `/admin/conversations`. The public
 chat stays within daily budgets (1 USD for the site, 0.05 USD per visitor), a rate limit and, when Turnstile is configured,
@@ -182,7 +183,8 @@ message closes the conversation.
 
 A teacher asks for an account, the admin approves it, and the teacher creates classes with a code. A student enters by the
 **Class** tab with the class code, a first name and initial, and a 4-digit code, and can come back to continue a
-conversation. The teacher sees who is online, reads conversations, asks a summary, and sees kill switch alerts in red.
+conversation. The teacher sees who is online, reads conversations, asks a summary, sees kill switch alerts in red,
+prints the codes of the students, and tries a book in the budget of the class.
 See [docs/how-to-run.md](docs/how-to-run.md#platform-mode) and [docs/specs/platform.md](docs/specs/platform.md).
 
 ## Warnings

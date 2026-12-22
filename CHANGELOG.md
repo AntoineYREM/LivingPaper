@@ -138,6 +138,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Finishing (PAPER-167): amounts such as "$0.40" or "less than $0.01"; dates in the words of the language ("22 December 2026, 13:05"); a
+  printed list made of slips to cut, with the address, the class code and the code of the student, without the menu; the conversations
+  of the admin 50 at a time; the spending of the last 30 days, with the 20 visitors who cost the most. A double click on "Approve" no
+  longer says that the e-mail failed.
 - A teacher opens every book offered to classes, and tries it from a class (PAPER-166): the characters answer with the model, the
   moderation and the budget of that class, and nothing is kept. Another class pays nothing.
 - The admin lands on a dashboard (PAPER-165): new alerts and waiting requests, a list of what is left to open the site, the spending of

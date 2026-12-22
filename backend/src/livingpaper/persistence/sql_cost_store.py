@@ -85,6 +85,14 @@ class SqlCostStore:
                 for row in rows
             ]
 
+    def public_costs_since(self, day: str) -> list[tuple[str, str, Decimal]]:
+        with self._sessions() as session:
+            rows = session.execute(
+                text("SELECT day, visitor_id, cost FROM cost_line WHERE day >= :day AND (class_id IS NULL OR class_id = '')"),
+                {"day": day},
+            )
+            return [(str(row[0]), str(row[1]), Decimal(str(row[2]))) for row in rows]
+
     def spent_on(self, day: str) -> Decimal:
         with self._sessions() as session:
             rows = session.execute(

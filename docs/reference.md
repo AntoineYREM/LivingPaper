@@ -29,7 +29,9 @@ The default prompts and the exact variables of each one are in
 [`backend/src/livingpaper/persistence/prompts.default.json`](../backend/src/livingpaper/persistence/prompts.default.json).
 
 Prompts are written in English: everything the analysis writes (book summary, character descriptions and profiles) is
-in English whatever the language of the book, and the chat prompt tells the AI to answer in the language you write in.
+in English whatever the language of the book, and the chat prompt tells the AI to answer in the language you write in. The prompt
+`book.translation` writes the summary and the short descriptions once in another language of the interface, on a click on the page of
+the book.
 
 ## Language models and your API keys
 

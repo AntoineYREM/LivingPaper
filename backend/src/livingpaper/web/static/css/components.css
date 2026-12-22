@@ -600,6 +600,57 @@
   line-height: 1;
 }
 
+/* The slips of the printed list (PAPER-167): cut along the broken lines. */
+.slips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  max-width: none;
+  margin: var(--space-6) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slip {
+  break-inside: avoid;
+  margin: 0 calc(-1 * var(--rule-width)) calc(-1 * var(--rule-width)) 0;
+  padding: var(--space-4);
+  border: var(--rule-width) dashed var(--color-ink-faint);
+}
+
+.slip p {
+  margin: 0;
+}
+
+.slip__name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.slip__class {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.slip__code {
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.09em;
+}
+
+@media print {
+  .masthead,
+  .folio,
+  .skip-link,
+  .screen-only {
+    display: none;
+  }
+
+  .slips {
+    margin-block: 0;
+  }
+}
+
 /* The button that starts a chat, set a little apart from the description under it. */
 .start {
   display: flex;

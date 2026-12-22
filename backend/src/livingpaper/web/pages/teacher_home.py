@@ -188,7 +188,9 @@ def print_students(request: Request, class_id: str) -> Response:
     if classroom is None:
         raise HTTPException(status_code=404)
     students = request.app.state.students.of_class(class_id)
-    return templates_of(request).response(request, "teacher_print.html", {"classroom": classroom, "students": students})
+    return templates_of(request).response(
+        request, "teacher_print.html", {"classroom": classroom, "students": students, "address": f"{request.url.netloc}/class"}
+    )
 
 
 def _student_action(request: Request, class_id: str, student_id: str, action: str) -> Response:
