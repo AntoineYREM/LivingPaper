@@ -1,8 +1,18 @@
-{#- What the kill switch stopped in the classes of a teacher. #}
+{#- What the kill switch stopped in the classes of a teacher: red until the teacher says it is handled, then a plain note. #}
 {% for item in alerts %}
-<div class="alert alert--error" role="alert">
-    <strong class="alert__title">{{ t("teacherAlert.title") }}</strong>
+<div class="alert{% if not item.alert.teacher_handled_at %} alert--error" role="alert{% endif %}">
+    <strong class="alert__title">{{ t("teacherAlert.title") if not item.alert.teacher_handled_at else t("alert.handledTitle") }}</strong>
     <p>{{ item.alert.message }}</p>
-    <p><a href="{{ item.href }}">{{ t("teacherAlert.conversation") }}</a></p>
+    <p class="contents__meta">{{ item.student }} · {{ item.alert.created_at | paris }}</p>
+    {% if not item.alert.teacher_handled_at %}
+    <form class="alert__actions" method="post" action="/teacher/classes/{{ item.alert.class_id }}/alerts/{{ item.alert.id }}/handled">
+        {{ csrf_input() }}
+        <input type="hidden" name="back" value="{{ path }}" />
+        {% if path != item.href %}
+        <a href="{{ item.href }}">{{ t("teacherAlert.conversation") }}</a>
+        {% endif %}
+        <button class="button button--small button--quiet" type="submit">{{ t("alert.handled") }}</button>
+    </form>
+    {% endif %}
 </div>
 {% endfor %}

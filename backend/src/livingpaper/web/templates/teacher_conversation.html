@@ -3,7 +3,8 @@
 {% block content %}
 <p class="crumb"><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}">{{ student.name }}</a></p>
 <h1>{{ t("teacherStudent.character", character=conversation.character_name, book=conversation.book_title) }}</h1>
-<p class="lead">{{ when }}{% if conversation.blocked %} · {{ t("teacherStudent.blocked") }}{% endif %}</p>
+<p class="lead">{{ conversation.updated_at | paris }}{% if conversation.blocked %} · {{ t("teacherStudent.blocked") }}{% endif %}</p>
+{% include "partials/teacher_alerts.html" %}
 {% if notice %}
 <div class="alert" role="status">
     <p>{{ notice }}</p>

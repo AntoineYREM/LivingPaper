@@ -54,7 +54,7 @@ def test_the_fourth_migration_adds_the_conversation_tables(tmp_path: Path) -> No
     finally:
         engine.dispose()
 
-    assert revision == "0013"
+    assert revision == "0014"
     assert "conversation" in tables and "conversation_message" in tables
     assert "visitor_id" in columns and "book_id" in columns and "character_position" in columns
     assert "created_at" in columns and "updated_at" in columns

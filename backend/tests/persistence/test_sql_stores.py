@@ -165,3 +165,18 @@ def test_ended_sessions_old_locks_and_old_links_are_forgotten(engine: Engine) ->
     assert links.consume("2" * 64, NOW).status == "ok"
     with sessions() as session:
         assert [row[0] for row in session.execute(text("SELECT lock_key FROM sign_in_lock"))] == ["new"]
+
+
+def test_each_reader_marks_an_alert_as_handled(engine: Engine) -> None:
+    migrate(engine)
+    SqlConversationStore(open_sessions(engine)).save(_conversation("g", NOW))
+    alerts = SqlAlertStore(open_sessions(engine))
+    alert = Alert("j" * 32, "g" * 32, "Help", ("self-harm",), NOW)
+    alerts.save(alert)
+    alerts.mark_handled(replace(alert, admin_handled_at=NOW))
+    # Read before the admin's date was written: it must not take that date away.
+    alerts.mark_handled(replace(alert, teacher_handled_at=NOW + timedelta(hours=1)))
+    found = alerts.get(alert.id)
+
+    assert found is not None and _near(found.admin_handled_at, NOW) and _near(found.teacher_handled_at, NOW + timedelta(hours=1))
+    assert alerts.get("unknown") is None

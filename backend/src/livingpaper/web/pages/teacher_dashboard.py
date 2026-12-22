@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
 
+from livingpaper.application.alerts import Alert
 from livingpaper.application.character_chat import is_conversation_id
 from livingpaper.application.classes import Classroom
 from livingpaper.application.conversations import StoredConversation
@@ -10,8 +11,8 @@ from livingpaper.application.students import Student
 from livingpaper.application.summaries import SummaryRefusal, student_is_online, summary_is_stale
 from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.application.teachers import TeacherAccount
-from livingpaper.web.dates import paris_stamp
 from livingpaper.web.localization.middleware import localizer_of
+from livingpaper.web.pages.language import is_local_url
 from livingpaper.web.teacher_session import TEACHER_COOKIE
 from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import is_admin
@@ -132,26 +133,40 @@ def delete_all_conversations(request: Request, class_id: str, student_id: str) -
 
 
 def teacher_alerts(request: Request, teacher_id: str, class_id: str | None = None) -> list[dict[str, object]]:
+    """The alerts a teacher has not handled yet, of all their classes or of one."""
     class_ids = {item.id for item in request.app.state.classes.of_teacher(teacher_id)}
     if class_id is not None:
         class_ids = {class_id} if class_id in class_ids else set()
-    rows: list[dict[str, object]] = []
-    for alert in request.app.state.alerts.list_newest():
-        if alert.class_id not in class_ids:
-            continue
-        conversation = request.app.state.conversations.get(alert.conversation_id)
-        if conversation is None or conversation.student_id is None or conversation.class_id is None:
-            continue
-        rows.append(
-            {
-                "alert": alert,
-                "href": (
-                    f"/teacher/classes/{conversation.class_id}/students/{conversation.student_id}/conversations/{conversation.id}"
-                ),
-                "when": paris_stamp(alert.created_at),
-            }
-        )
-    return rows
+    return [
+        row
+        for alert in request.app.state.alerts.list_newest()
+        if alert.class_id in class_ids and alert.teacher_handled_at is None and (row := _alert_row(request, alert)) is not None
+    ]
+
+
+def _alert_row(request: Request, alert: Alert) -> dict[str, object] | None:
+    conversation = request.app.state.conversations.get(alert.conversation_id)
+    if conversation is None or conversation.student_id is None or conversation.class_id is None:
+        return None
+    student = request.app.state.students.get(conversation.student_id)
+    return {
+        "alert": alert,
+        "student": "" if student is None else student.name,
+        "href": f"/teacher/classes/{conversation.class_id}/students/{conversation.student_id}/conversations/{conversation.id}",
+    }
+
+
+@router.post("/teacher/classes/{class_id}/alerts/{alert_id}/handled")
+async def alert_handled(request: Request, class_id: str, alert_id: str) -> Response:
+    teacher = _dashboard_teacher(request)
+    if request.app.state.classes.owned(teacher.id, class_id) is None:
+        raise HTTPException(status_code=404)
+    if not request.app.state.alerts.handled_by_teacher(alert_id, class_id):
+        raise HTTPException(status_code=404)
+    back = (await request.form()).get("back")
+    # Only to the pages that show alerts: the address comes from the form.
+    known = isinstance(back, str) and is_local_url(back) and (back == "/teacher" or back.startswith("/teacher/classes/"))
+    return RedirectResponse(str(back) if known else "/teacher", status_code=302)
 
 
 def student_rows(request: Request, class_id: str) -> list[dict[str, object]]:
@@ -230,6 +245,10 @@ def _conversation(
             "conversation": conversation,
             "stale": summary_is_stale(conversation),
             "notice": notice,
-            "when": paris_stamp(conversation.updated_at),
+            "alerts": [
+                row
+                for alert in request.app.state.alerts.list_newest()
+                if alert.conversation_id == conversation.id and (row := _alert_row(request, alert)) is not None
+            ],
         },
     )

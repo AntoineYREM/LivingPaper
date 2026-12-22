@@ -537,6 +537,15 @@
   margin-block-start: var(--space-5);
 }
 
+/* What can be done about an alert, at its foot. */
+.alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  margin-block-start: var(--space-3);
+}
+
 /* The students of a class (PAPER-161): one line each, so forty hold in two screens. */
 .roll {
   max-width: none;

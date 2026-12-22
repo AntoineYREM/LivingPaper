@@ -138,6 +138,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- An alert is marked as handled, by the admin and by the teacher, each for themselves (PAPER-163): only the new ones are red at the
+  top of their pages; the handled ones stay readable.
 - A teacher deletes a class, and the admin the account of a teacher, each after a page that says what goes: students, codes,
   conversations and alerts (PAPER-162). The lines of cost stay.
 - The page of a class shows its code and the students, one line each; its name, books, code and closing are on a settings page, and

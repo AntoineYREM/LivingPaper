@@ -35,11 +35,37 @@ class SqlAlertStore:
         with self._sessions() as session:
             rows = session.execute(
                 text(
-                    "SELECT id, conversation_id, message, categories, created_at, class_id FROM kill_switch_alert "
-                    "ORDER BY created_at DESC, id DESC"
+                    "SELECT id, conversation_id, message, categories, created_at, class_id, admin_handled_at, teacher_handled_at "
+                    "FROM kill_switch_alert ORDER BY created_at DESC, id DESC"
                 )
             )
             return tuple(_alert(row) for row in rows)
+
+    def get(self, alert_id: str) -> Alert | None:
+        with self._sessions() as session:
+            row = session.execute(
+                text(
+                    "SELECT id, conversation_id, message, categories, created_at, class_id, admin_handled_at, teacher_handled_at "
+                    "FROM kill_switch_alert WHERE id = :id"
+                ),
+                {"id": alert_id},
+            ).first()
+        return None if row is None else _alert(row)
+
+    def mark_handled(self, alert: Alert) -> None:
+        with self._sessions() as session:
+            session.execute(
+                text(
+                    "UPDATE kill_switch_alert SET admin_handled_at = COALESCE(admin_handled_at, :admin), "
+                    "teacher_handled_at = COALESCE(teacher_handled_at, :teacher) WHERE id = :id"
+                ),
+                {
+                    "id": alert.id,
+                    "admin": None if alert.admin_handled_at is None else store_date(alert.admin_handled_at),
+                    "teacher": None if alert.teacher_handled_at is None else store_date(alert.teacher_handled_at),
+                },
+            )
+            session.commit()
 
     def delete_for(self, conversation_id: str) -> None:
         with self._sessions() as session:
@@ -62,5 +88,7 @@ def _alert(row: object) -> Alert:
         message=str(item[2]),
         categories=categories,
         created_at=read_date(created),
-        class_id=None if len(item) < 6 or item[5] is None else str(item[5]),
+        class_id=None if item[5] is None else str(item[5]),
+        admin_handled_at=None if item[6] is None else read_date(item[6]),
+        teacher_handled_at=None if item[7] is None else read_date(item[7]),
     )
