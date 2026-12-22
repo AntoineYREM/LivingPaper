@@ -575,7 +575,7 @@ def test_a_teacher_whose_session_ended_is_sent_to_the_sign_in_page(
     page = client.get(_conversation_url(class_id, student_id, conversation_id))
 
     assert page.status_code == 302
-    assert page.headers["location"] == "/teacher/sign-in"
+    assert page.headers["location"].startswith("/sign-in?next=/teacher/classes/")
 
 
 def test_the_pages_show_the_hour_of_paris(platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock) -> None:

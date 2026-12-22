@@ -86,6 +86,7 @@ def _open_class(page: object, url: str, secret: str, mailer: RecordingMailer, ll
     page.goto("/sign-in")  # type: ignore[attr-defined]
     page.locator("#sign-in-email").fill(ADMIN_EMAIL)  # type: ignore[attr-defined]
     page.locator("#sign-in-password").fill(ADMIN_PASSWORD)  # type: ignore[attr-defined]
+    page.get_by_role("button", name="Sign in").click()  # type: ignore[attr-defined]
     page.locator("#sign-in-code").fill(totp_code(secret))  # type: ignore[attr-defined]
     page.get_by_role("button", name="Sign in").click()  # type: ignore[attr-defined]
     page.goto("/settings?add=other")  # type: ignore[attr-defined]
@@ -168,9 +169,9 @@ def test_a_teacher_reads_a_conversation_gets_a_summary_and_sees_an_alert(
     teacher = browser.new_context(base_url=url, locale="en-US", **viewport)  # type: ignore[arg-type]
     seen = teacher.new_page()
     seen.set_default_timeout(30_000)
-    seen.goto("/teacher/sign-in")
-    seen.locator("#teacher-sign-in-email").fill(TEACHER_EMAIL)
-    seen.locator("#teacher-sign-in-password").fill(TEACHER_PASSWORD)
+    seen.goto("/sign-in")
+    seen.locator("#sign-in-email").fill(TEACHER_EMAIL)
+    seen.locator("#sign-in-password").fill(TEACHER_PASSWORD)
     seen.get_by_role("button", name="Sign in").click()
     expect(seen.locator(".alert--error")).to_be_visible()
     expect(seen.get_by_text("Alert")).to_be_visible()

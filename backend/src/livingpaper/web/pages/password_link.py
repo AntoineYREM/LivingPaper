@@ -12,7 +12,7 @@ from livingpaper.application.teacher_account import (
 from livingpaper.domain.accounts import password_is_valid
 from livingpaper.domain.mail import INVITATION, RESET_PURPOSE
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.pages.teacher_sign_in import _set_teacher_cookie
+from livingpaper.web.teacher_session import set_teacher_cookie
 from livingpaper.web.templating import templates_of
 
 router = APIRouter()
@@ -70,15 +70,15 @@ async def _link_post(request: Request, token: str | None, purpose: str, template
     if result != "ok":
         return templates_of(request).response(request, template, {"status": result, "token": posted, "error": None})
     if not sign_in:
-        return RedirectResponse("/teacher/sign-in", status_code=302)
+        return RedirectResponse("/sign-in", status_code=302)
     seen = request.app.state.mail.inspect_link(posted)
     email = seen.person
     account = request.app.state.teachers.account_by_email(email) if email else None
     if account is None:
-        return RedirectResponse("/teacher/sign-in", status_code=302)
+        return RedirectResponse("/sign-in", status_code=302)
     session_id = start_teacher_session(request.app.state.teachers, request.app.state.clock, account)
     response = RedirectResponse("/teacher", status_code=302)
-    _set_teacher_cookie(request, response, session_id)
+    set_teacher_cookie(request, response, session_id)
     return response
 
 

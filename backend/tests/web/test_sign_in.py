@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -66,7 +67,7 @@ def test_platform_mode_shows_the_sign_in_page(platform: tuple[TestClient, str]) 
     assert "Sign in" in text_of(page.text)
     assert 'name="email"' in page.text
     assert 'name="password"' in page.text
-    assert 'name="code"' in page.text
+    assert 'id="sign-in-code"' not in page.text
     assert FIELD_NAME in page.text
 
 
@@ -78,7 +79,8 @@ def test_sign_in_needs_the_password_and_the_totp_code(platform: tuple[TestClient
     wrong_code = sign_in(client, secret, clock, code="000000")
     good = sign_in(client, secret, clock)
 
-    assert missing_code.status_code == 200
+    assert missing_code.status_code == 302 and missing_code.headers["location"] == "/sign-in/code"
+    assert SESSION_COOKIE not in missing_code.cookies
     assert wrong_password.status_code == 200
     assert wrong_code.status_code == 200
     assert "do not match" in text_of(wrong_password.text).lower() or "Sign-in failed" in text_of(wrong_password.text)
@@ -340,3 +342,53 @@ def test_a_failed_sign_in_keeps_no_ip_address_in_clear(make_app: AppFactory, clo
 
     assert app.state.ip_hasher.hash_ip("testclient") in keys
     assert "testclient" not in keys
+
+
+def _step(client: TestClient, data: dict[str, str]) -> Any:
+    return client.post("/sign-in/code", data={FIELD_NAME: token_of(client, "/sign-in/code"), **data})
+
+
+def test_the_admin_gives_the_code_on_a_second_page(platform: tuple[TestClient, str], clock: FrozenClock) -> None:
+    client, secret = platform
+    first = sign_in(client, secret, clock, code="", next_url="/admin/alerts")
+    page = client.get(first.headers["location"])
+    closed = client.get("/settings")
+    wrong = _step(client, {"code": "000000"})
+    right = _step(client, {"code": totp_code(secret, clock.now()), "next": "/admin/alerts"})
+
+    assert first.headers["location"] == "/sign-in/code?next=/admin/alerts"
+    assert 'name="next" value="/admin/alerts"' in page.text
+    assert closed.status_code == 302
+    assert wrong.status_code == 200 and "This code is not right" in text_of(wrong.text)
+    assert right.status_code == 302 and right.headers["location"] == "/admin/alerts"
+    assert client.get("/settings").status_code == 200
+
+
+def test_the_second_page_needs_the_password_first_and_waits_five_minutes(
+    platform: tuple[TestClient, str], clock: FrozenClock
+) -> None:
+    client, secret = platform
+    alone = client.get("/sign-in/code")
+    client.cookies.set("lp_second_step", "forged", path="/sign-in")
+    forged = client.post("/sign-in/code", data={FIELD_NAME: token_of(client), "code": totp_code(secret, clock.now())})
+    client.cookies.clear()
+    sign_in(client, secret, clock, code="")
+    clock.advance(minutes=6)
+    late = client.get("/sign-in/code")
+
+    assert alone.headers["location"] == "/sign-in"
+    assert forged.status_code == 302 and SESSION_COOKIE not in forged.cookies
+    assert late.headers["location"] == "/sign-in"
+
+
+def test_wrong_codes_lock_the_sign_in_even_when_the_password_is_given_again(
+    platform: tuple[TestClient, str], clock: FrozenClock
+) -> None:
+    client, secret = platform
+    for _ in range(5):
+        sign_in(client, secret, clock, code="")
+        last = _step(client, {"code": "000000"})
+    again = sign_in(client, secret, clock, code="")
+
+    assert "Too many attempts" in text_of(last.text)
+    assert again.status_code == 200 and "Too many attempts" in text_of(again.text)

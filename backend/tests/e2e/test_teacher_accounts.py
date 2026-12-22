@@ -67,6 +67,7 @@ def test_a_teacher_asks_is_approved_sets_a_password_and_is_signed_in(
         page.goto("/sign-in")
         page.locator("#sign-in-email").fill(ADMIN_EMAIL)
         page.locator("#sign-in-password").fill(ADMIN_PASSWORD)
+        page.get_by_role("button", name="Sign in").click()
         page.locator("#sign-in-code").fill(totp_code(secret))
         page.get_by_role("button", name="Sign in").click()
         page.goto("/admin/teacher-requests")
@@ -87,6 +88,6 @@ def test_a_teacher_asks_is_approved_sets_a_password_and_is_signed_in(
         expect(page.get_by_text("You have no class yet")).to_be_visible()
         page.locator("#main").get_by_role("button", name="Sign out").click()
         page.goto("/teacher")
-        expect(page).to_have_url(re.compile(r"/teacher/sign-in"))
+        expect(page).to_have_url(re.compile(r"/sign-in"))
     finally:
         context.close()

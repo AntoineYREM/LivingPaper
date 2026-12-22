@@ -138,6 +138,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- One sign-in page for the admin and the teachers (PAPER-158): an e-mail and a password. The admin then gives the authenticator
+  code, or a recovery code, on a second page. `/teacher/sign-in` leads there. A teacher whose session ended comes back to the page
+  they wanted.
 - **The interface is in French and English** (PAPER-149): the language switch is shown at the top of every page, and a
   browser set to French gets French. English stays the source and the fallback. The `LANGUAGES` setting now defaults to
   `en,fr`; `LANGUAGES=en` brings back English alone, without the switch. The French texts were reread page by page:

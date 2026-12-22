@@ -4,7 +4,7 @@ import hashlib
 import secrets
 import threading
 from dataclasses import dataclass
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 
 from livingpaper.application.accounts import AdminAccount, AdminStore, PasswordHasher
 from livingpaper.application.clock import Clock
@@ -88,6 +88,25 @@ def reset_admin_password(store: AdminStore, passwords: PasswordHasher, email: st
         store.delete_all_sessions()
 
 
+def check_password(
+    store: AdminStore, passwords: PasswordHasher, clock: Clock, email: str, password: str, ip: str, dummy_hash: str
+) -> SignInResult:
+    """The first step of the sign-in. ok opens no session: the second factor is still to be given. The failures counted before
+    are cleared by the second step only, so guessing codes stays limited."""
+    with _ADMIN_GATE:
+        now = clock.now()
+        normalized = normalize_email(email)
+        locked = _is_locked(store, normalized, ip, now)
+        admin = store.get()
+        known = admin is not None and admin.email == normalized and not locked
+        right = passwords.verify(admin.password_hash if known and admin is not None else dummy_hash, password or "x")
+        if locked:
+            return SignInResult(False, True)
+        if known and right:
+            return SignInResult(True, False)
+        return _failed(store, normalized, ip, now)
+
+
 def sign_in(
     store: AdminStore,
     passwords: PasswordHasher,
@@ -98,17 +117,19 @@ def sign_in(
     recovery: str,
     ip: str,
     dummy_hash: str,
+    password_checked: bool = False,
 ) -> SignInResult:
+    """password_checked: the first step (check_password) accepted the password a moment ago."""
     with _ADMIN_GATE:
         now = clock.now()
         normalized = normalize_email(email)
-        if store.is_locked("email", normalized, now) or store.is_locked("ip", ip, now):
+        if _is_locked(store, normalized, ip, now):
             passwords.verify(dummy_hash, password or "x")
             return SignInResult(False, True)
         admin = store.get()
         password_ok = False
         if admin is not None and admin.email == normalized:
-            password_ok = passwords.verify(admin.password_hash, password)
+            password_ok = password_checked or passwords.verify(admin.password_hash, password)
         else:
             passwords.verify(dummy_hash, password or "x")
         second_ok = False
@@ -123,10 +144,7 @@ def sign_in(
                 used_step = matching_step(admin.totp_secret, code, now, admin.last_totp_step)
                 second_ok = used_step is not None
         if not (password_ok and second_ok):
-            store.record_failure("email", normalized, now)
-            store.record_failure("ip", ip, now)
-            locked = store.is_locked("email", normalized, now) or store.is_locked("ip", ip, now)
-            return SignInResult(False, locked)
+            return _failed(store, normalized, ip, now)
         store.clear_failures("email", normalized)
         store.clear_failures("ip", ip)
         if used_recovery is not None and not store.consume_recovery(used_recovery):
@@ -137,6 +155,16 @@ def sign_in(
         session_id = secrets.token_urlsafe(32)
         store.create_session(hash_session_id(session_id), now + timedelta(hours=SESSION_HOURS))
         return SignInResult(True, False, session_id)
+
+
+def _is_locked(store: AdminStore, email: str, ip: str, now: datetime) -> bool:
+    return store.is_locked("email", email, now) or store.is_locked("ip", ip, now)
+
+
+def _failed(store: AdminStore, email: str, ip: str, now: datetime) -> SignInResult:
+    store.record_failure("email", email, now)
+    store.record_failure("ip", ip, now)
+    return SignInResult(False, _is_locked(store, email, ip, now))
 
 
 def sign_out(store: AdminStore, session_id: str | None) -> None:

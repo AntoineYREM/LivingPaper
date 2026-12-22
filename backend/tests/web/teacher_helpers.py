@@ -141,7 +141,7 @@ def teacher_sign_in(
     email: str = TEACHER_EMAIL,
     password: str = TEACHER_PASSWORD,
 ) -> Any:
-    return post_form(client, "/teacher/sign-in", {"email": email, "password": password})
+    return post_form(client, "/sign-in", {"email": email, "password": password})
 
 
 def token_from_mail(body: str) -> str:

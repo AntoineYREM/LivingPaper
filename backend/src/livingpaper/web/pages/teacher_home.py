@@ -185,7 +185,7 @@ def _teacher(request: Request) -> TeacherAccount | None:
 def _unsigned(request: Request, mutating: bool = False) -> Response:
     if is_admin(request) or mutating:
         raise HTTPException(status_code=404)
-    return RedirectResponse("/teacher/sign-in", status_code=302)
+    return RedirectResponse("/sign-in", status_code=302)
 
 
 def _home(

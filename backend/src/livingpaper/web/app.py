@@ -162,6 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = open_engine(database)
     logger.info("The database is %s.", describe(database))
     secrets = FernetSecretProtector(settings.data_directory / "keys")
+    app.state.secrets = secrets
     app.state.admin_store = SqlAdminStore(open_sessions(app.state.database), secrets)
     app.state.teachers = SqlTeacherStore(open_sessions(app.state.database))
     app.state.offer_store = SqlOfferStore(open_sessions(app.state.database))

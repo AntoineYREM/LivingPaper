@@ -45,6 +45,7 @@ def test_the_admin_signs_in_opens_the_settings_and_signs_out(
 
         page.locator("#sign-in-email").fill(ADMIN_EMAIL)
         page.locator("#sign-in-password").fill(ADMIN_PASSWORD)
+        page.get_by_role("button", name="Sign in").click()
         page.locator("#sign-in-code").fill(totp_code(secret))
         page.get_by_role("button", name="Sign in").click()
 

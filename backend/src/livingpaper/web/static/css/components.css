@@ -1093,6 +1093,21 @@
   border-inline-start: var(--rule-thick) solid var(--color-error);
 }
 
+/* ---- What few people need: a line of text that unfolds (.more) ---- */
+
+.more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.more[open] > summary {
+  margin-block-end: var(--space-3);
+}
+
 /* ---- A book in the list: what is wrong with it, and what can be done ---- */
 
 .entry__problem,

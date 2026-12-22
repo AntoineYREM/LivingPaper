@@ -18,6 +18,7 @@ SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 OPEN_PATHS = frozenset(
     {
         "/sign-in",
+        "/sign-in/code",
         "/sign-out",
         "/language",
         "/teacher-request",
@@ -115,7 +116,7 @@ class AdminGuardMiddleware:
             and connection.url.path.startswith("/teacher/classes/")
             and not (signed_in or teacher or student)
         ):
-            await RedirectResponse("/teacher/sign-in", status_code=302)(scope, receive, send)
+            await sign_in_redirect(connection.url.path, connection.url.query)(scope, receive, send)
             return
         if settings.mode == "platform" and needs_admin(method, connection.url.path) and not signed_in:
             if method in SAFE_METHODS:
