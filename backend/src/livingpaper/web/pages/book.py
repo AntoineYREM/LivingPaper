@@ -25,6 +25,7 @@ from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import (
     is_student,
     is_visitor,
+    open_talks,
     reads_as_guest,
     refuse_hidden_book,
     student_chat_available,
@@ -65,6 +66,7 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
         "is_done": is_done,
         "characters": sorted(book.characters, key=lambda character: character.position),
         "facts": presenter.facts(book) if is_done else [],
+        "talks": open_talks(request, book.id),
         "chat_available": is_done
         and (
             student_chat_available(request)

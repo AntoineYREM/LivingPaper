@@ -23,6 +23,7 @@ from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import (
     is_student,
     is_visitor,
+    open_talks,
     reads_as_guest,
     refuse_hidden_book,
     student_chat_available,
@@ -100,6 +101,7 @@ def _context(
         "book": found.book,
         "character": character,
         "is_example": found.is_example,
+        "talk": open_talks(request, found.book.id).get(character.position),
         "chat_available": (
             student_chat_available(request)
             if is_student(request)

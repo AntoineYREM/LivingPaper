@@ -2,6 +2,7 @@
 
 from fastapi import HTTPException, Request
 
+from livingpaper.application.conversations import StoredConversation
 from livingpaper.application.platform_offer import OfferService
 from livingpaper.domain.book import BookId
 
@@ -61,3 +62,15 @@ def visitor_chat_available(request: Request) -> bool:
 def student_chat_available(request: Request) -> bool:
     """The chat page stays open so the next message can read ClassChat.state and, if the class is closed, sign out."""
     return getattr(request.state, "student", None) is not None
+
+
+def open_talks(request: Request, book_id: BookId | str) -> dict[int, StoredConversation]:
+    """The last conversation a student can go on with, for each character of a book. Nobody else has any: a visitor is known by a
+    cookie only, and may share the computer."""
+    if not is_student(request):
+        return {}
+    talks: dict[int, StoredConversation] = {}
+    for talk in request.app.state.conversations.of_student(request.state.student.id):
+        if talk.book_id == str(book_id) and not talk.blocked:
+            talks.setdefault(talk.character_position, talk)
+    return talks

@@ -35,17 +35,17 @@
         {% if platform and admin_signed_in %}
         <form class="language" method="post" action="/sign-out">
             {{ csrf_input() }}
-            <button class="button button--quiet" type="submit">{{ t("nav.signOut") }}</button>
+            <button class="language__button" type="submit">{{ t("nav.signOut") }}</button>
         </form>
         {% elif platform and teacher_signed_in %}
         <form class="language" method="post" action="/teacher/sign-out">
             {{ csrf_input() }}
-            <button class="button button--quiet" type="submit">{{ t("nav.signOut") }}</button>
+            <button class="language__button" type="submit">{{ t("nav.signOut") }}</button>
         </form>
         {% elif platform and student_signed_in %}
         <form class="language" method="post" action="/class/sign-out">
             {{ csrf_input() }}
-            <button class="button button--quiet" type="submit">{{ t("nav.signOut") }}</button>
+            <button class="language__button" type="submit">{{ t("nav.signOut") }}</button>
         </form>
         {% endif %}
         {% if offered.can_switch %}

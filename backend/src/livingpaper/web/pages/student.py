@@ -13,6 +13,8 @@ from livingpaper.web.visitor import is_admin, is_student, is_teacher
 
 router = APIRouter()
 
+RECENT_TALKS = 3
+
 
 @router.get("/class")
 def class_tab(request: Request) -> Response:
@@ -99,6 +101,7 @@ def student_home(request: Request) -> Response:
         if found is not None:
             books.append(found.book)
     classroom = request.app.state.classes.store.get(student.class_id)
+    talks = request.app.state.conversations.of_student(student.id)
     state = request.app.state.class_chat.state(student.class_id)
     return templates_of(request).response(
         request,
@@ -107,6 +110,8 @@ def student_home(request: Request) -> Response:
             "student": student,
             "classroom": classroom,
             "books": books,
+            "conversations": talks[:RECENT_TALKS],
+            "more_conversations": len(talks) > RECENT_TALKS,
             "chat_text": localizer_of(request)(state.text_key) if state.text_key else "",
         },
     )

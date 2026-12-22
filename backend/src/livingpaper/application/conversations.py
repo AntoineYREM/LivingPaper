@@ -11,6 +11,8 @@ from livingpaper.application.chat_models import ChatMessage
 from livingpaper.application.clock import Clock
 from livingpaper.application.conversation import ConversationLimits
 
+OPENING_LENGTH = 90
+
 
 @dataclass(frozen=True)
 class StoredMessage:
@@ -36,6 +38,12 @@ class StoredConversation:
     summary: str | None = None
     summary_at: datetime | None = None
     summary_message_count: int | None = None
+
+    @property
+    def opening(self) -> str:
+        """The first words of the reader: what tells a conversation from another in a list."""
+        said = next((" ".join(message.content.split()) for message in self.messages if message.role == "user"), "")
+        return said if len(said) <= OPENING_LENGTH else said[:OPENING_LENGTH].rstrip() + "…"
 
 
 class ConversationStore(Protocol):

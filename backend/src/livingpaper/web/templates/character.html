@@ -19,7 +19,15 @@
 
 {#- The chat is offered before the long texts, and again, quietly, once the profile is read (PAPER-100). #}
 {% if chat_available %}
+{% if talk %}
+<p class="start">
+    <a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat?conversation={{ talk.id }}">{{ t("chat.continue") }}</a>
+    <a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.new") }}</a>
+</p>
+<p class="contents__meta start">{{ talk.updated_at | paris }} — {{ talk.opening }}</p>
+{% else %}
 <p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+{% endif %}
 {% else %}
 {% include "partials/chat_off.html" %}
 {% endif %}
@@ -35,14 +43,14 @@
     </div>
 </section>
 
-{% if chat_available %}
+{% if chat_available and not talk %}
 <p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
 {% endif %}
 
 <hr class="ornament" />
 
 {% if is_example or guest %}
-{% if is_example %}
+{% if is_example and not guest %}
 <div class="alert" role="note">
     <strong class="alert__title">{{ t("book.example.tag") }}</strong>
     <p>{{ t("character.example.note") }}</p>

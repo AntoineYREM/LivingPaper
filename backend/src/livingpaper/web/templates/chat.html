@@ -27,7 +27,7 @@
     </div>
 </noscript>
 
-<div class="chat js-only" id="chat" data-endpoint="{{ sheet }}/chat?handler=Message" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}">
+<div class="chat js-only" id="chat" data-endpoint="{{ sheet }}/chat?handler=Message" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
     {#- Asked by the script when the way back is taken with something said (PAPER-101): in the page, not a browser dialog. #}
     <div class="chat-leave" id="chat-leave" role="alertdialog" aria-labelledby="chat-leave-title" aria-describedby="chat-leave-text" hidden>
         <p><strong id="chat-leave-title">{{ t("chat.leave.title") }}</strong> <span id="chat-leave-text">{% if kept %}{{ t("chat.leave.kept") }}{% else %}{{ t("chat.leave.body") }}{% endif %}</span></p>
@@ -71,6 +71,8 @@
             <p>{{ blocked_text }}</p>
         </div>
         {% endif %}
+        {#- Shown when the conversation is over: closed by the site, or full. #}
+        <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--quiet" href="{{ sheet }}/chat">{{ t("chat.new") }}</a></p>
     </div>
     <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
     <p class="field__hint chat__hint" id="chat-hint">{{ t("chat.hint") }}</p>

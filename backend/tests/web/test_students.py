@@ -505,3 +505,40 @@ def test_a_student_sees_no_admin_action_on_a_book_or_a_character(
     assert "/examples" not in page.text
     assert 'name="chatProfile"' not in character.text
     assert 'href="/settings"' not in off.text
+
+
+def test_a_student_who_comes_back_continues_from_the_home_the_book_and_the_character(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    _, code, book = _class_ready(client, app, secret, clock, mailer)
+    client.cookies.clear()
+    _join(client, code, "Julie M.")
+    before = client.get(f"/books/{book}/characters/1").text
+    _send(client, book, "Why are you   sad?")
+    talk = app.state.conversations.list_newest()[0]
+    link = f"/books/{book}/characters/1/chat?conversation={talk.id}"
+    home, sheet, page = (client.get(path).text for path in ("/", f"/books/{book}/characters/1", f"/books/{book}"))
+
+    assert "New conversation" not in text_of(before)
+    assert all(f'href="{link}"' in shown for shown in (home, sheet, page))
+    assert "Why are you sad?" in text_of(home)
+    assert "New conversation" in text_of(sheet)
+    assert 'data-found-again="1"' in client.get(link).text
+
+
+def test_a_closed_conversation_is_not_continued_but_a_new_one_is_offered(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    _, code, book = _class_ready(client, app, secret, clock, mailer)
+    client.cookies.clear()
+    _join(client, code, "Julie M.")
+    app.state.moderator = BlockingModerator()
+    _send(client, book, "BLOCK-ME")
+    talk = app.state.conversations.list_newest()[0]
+    sheet = client.get(f"/books/{book}/characters/1").text
+    chat = client.get(f"/books/{book}/characters/1/chat?conversation={talk.id}").text
+
+    assert talk.id not in sheet
+    assert '<p id="chat-new">' in chat

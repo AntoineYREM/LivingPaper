@@ -36,6 +36,10 @@
             <h3 class="cast__name">{{ character.name }}</h3>
             <p class="cast__note" lang="en">{{ character.short_description }}</p>
             <div class="cast__actions">
+                {% set talk = talks.get(character.position) %}
+                {% if chat_available and talk %}
+                <a class="button button--small js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat?conversation={{ talk.id }}" aria-label="{{ t('chat.continueWith', name=character.name) }}">{{ t("chat.continue") }}</a>
+                {% endif %}
                 {% if chat_available %}
                 <a class="button button--small button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat" aria-label="{{ t('chat.start', name=character.name) }}">{{ t("chat.cast") }}</a>
                 {% endif %}

@@ -138,6 +138,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A student who comes back continues a conversation from the home page, the page of the book or of the character, or starts a new
+  one (PAPER-160). Their code is shown large. Leaving a conversation they can find again asks nothing; a closed or full one offers
+  a new one.
 - The home page of a visitor is a choice of three characters (PAPER-159): one click on Emma Bovary, Cyrano or Alice and the chat
   opens. The admin offers the three included books in one click; with no character chosen, the page picks them itself. The menu of
   a visitor holds three links.

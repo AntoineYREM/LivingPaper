@@ -537,8 +537,24 @@
   margin-block-start: var(--space-5);
 }
 
+/* The code of a student, or of a class: read from the back of the room, copied by hand (PAPER-160). */
+.big-code {
+  display: inline-block;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-5);
+  border: var(--rule-thick) double var(--color-ink);
+  font-size: var(--text-display);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.15em;
+  line-height: 1;
+}
+
 /* The button that starts a chat, set a little apart from the description under it. */
 .start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-block-end: var(--space-5);
 }
 

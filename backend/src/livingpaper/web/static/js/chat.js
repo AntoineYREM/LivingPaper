@@ -30,6 +30,8 @@
   // Names this conversation for the traces of the server (32 hex digits). In platform mode the server stores it and the page keeps it.
   let conversationId = root.dataset.conversationId || Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
   const kept = root.dataset.kept === '1';
+  // A student finds the conversation again on the site: leaving loses nothing, so nothing is asked.
+  const foundAgain = root.dataset.foundAgain === '1';
   let busy = false;
 
   const errorTitle = errorBox.querySelector('.alert__title');
@@ -140,7 +142,7 @@
 
   back.addEventListener('click', (event) => {
     // A click that opens the link elsewhere (new tab or window) leaves this page, and its conversation, as they are.
-    if (empty() || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    if (foundAgain || leaving || empty() || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
 
@@ -163,7 +165,7 @@
     leaving = false;
   });
   window.addEventListener('beforeunload', (event) => {
-    if (!leaving && !empty()) {
+    if (!foundAgain && !leaving && !empty()) {
       event.preventDefault();
       event.returnValue = ''; // Older browsers ask only when this is set.
     }
@@ -321,6 +323,12 @@
     }
 
     // One more exchange would go past the limit of the conversation: it is over.
+    if (blocked || messages.length + 2 > texts.maxMessages) {
+      document.getElementById('chat-new').hidden = false;
+      leaving = true;
+      reveal();
+    }
+
     if (blocked) {
       field.disabled = true;
       sendButton.disabled = true;
