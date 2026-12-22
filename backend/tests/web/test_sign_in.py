@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from livingpaper.application.totp import totp_code
 from livingpaper.web.csrf import FIELD_NAME
@@ -312,3 +313,30 @@ def test_concurrent_wrong_posts_still_lock_after_five(make_app: AppFactory, cloc
         probe.__exit__(None, None, None)
         for client in clients:
             client.__exit__(None, None, None)
+
+
+def test_a_code_with_digits_of_another_alphabet_is_refused_like_a_wrong_code(
+    platform: tuple[TestClient, str], clock: FrozenClock
+) -> None:
+    client, secret = platform
+
+    answer = sign_in(client, secret, clock, code="\u00b2" * 6)
+
+    assert answer.status_code == 200
+    assert SESSION_COOKIE not in answer.cookies
+
+
+def test_a_failed_sign_in_keeps_no_ip_address_in_clear(make_app: AppFactory, clock: FrozenClock) -> None:
+    app = platform_app(make_app)
+    client = started(app)
+    app.state.clock = clock
+    created = make_admin(app)
+    try:
+        sign_in(client, created.totp_secret, clock, password="wrong-password")
+        with app.state.database.connect() as connection:
+            keys = {str(row[0]) for row in connection.execute(text("SELECT lock_key FROM sign_in_lock"))}
+    finally:
+        client.__exit__(None, None, None)
+
+    assert app.state.ip_hasher.hash_ip("testclient") in keys
+    assert "testclient" not in keys

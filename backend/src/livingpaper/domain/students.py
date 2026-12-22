@@ -48,7 +48,8 @@ def parse_student_name(name: str) -> tuple[str, str] | str:
 
 
 def code_is_valid(code: str) -> bool:
-    return len(code) == CODE_LENGTH and code.isdigit()
+    # isdigit alone accepts digits of other alphabets, which compare_digest refuses with an error.
+    return len(code) == CODE_LENGTH and code.isascii() and code.isdigit()
 
 
 def _first_name_ok(first: str) -> bool:

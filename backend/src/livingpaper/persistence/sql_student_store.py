@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from livingpaper.application.students import AttemptLock, Student, StudentSession
+from livingpaper.persistence.sql_dates import read_date, store_date
 
 
 class SqlStudentStore:
@@ -87,9 +88,15 @@ class SqlStudentStore:
             session.execute(text("DELETE FROM student WHERE id = :id"), {"id": student_id})
             session.commit()
 
-    def list_all(self) -> tuple[Student, ...]:
+    def silent_since(self, cutoff: datetime) -> tuple[Student, ...]:
         with self._sessions() as session:
-            rows = session.execute(text("SELECT id, class_id, name, name_key, code, created_at, last_message_at FROM student"))
+            rows = session.execute(
+                text(
+                    "SELECT id, class_id, name, name_key, code, created_at, last_message_at FROM student "
+                    "WHERE COALESCE(last_message_at, created_at) <= :cutoff"
+                ),
+                {"cutoff": store_date(cutoff)},
+            )
             return tuple(_student(row) for row in rows)
 
     def save_session(self, session_row: StudentSession) -> None:
@@ -99,7 +106,7 @@ class SqlStudentStore:
                 {
                     "id_hash": session_row.id_hash,
                     "student_id": session_row.student_id,
-                    "created_at": _store(session_row.created_at),
+                    "created_at": store_date(session_row.created_at),
                 },
             )
             session.commit()
@@ -113,7 +120,7 @@ class SqlStudentStore:
         if row is None:
             return None
         item: tuple[object, ...] = tuple(row)
-        return StudentSession(str(item[0]), str(item[1]), _read(item[2]))
+        return StudentSession(str(item[0]), str(item[1]), read_date(item[2]))
 
     def delete_session(self, id_hash: str) -> None:
         with self._sessions() as session:
@@ -142,7 +149,7 @@ class SqlStudentStore:
         if row is None:
             return None
         item: tuple[object, ...] = tuple(row)
-        until = None if item[3] is None else _read(item[3])
+        until = None if item[3] is None else read_date(item[3])
         return AttemptLock(str(item[0]), str(item[1]), int(str(item[2])), until)
 
     def save_lock(self, lock: AttemptLock) -> None:
@@ -155,20 +162,21 @@ class SqlStudentStore:
                 "kind": lock.kind,
                 "key": lock.lock_key,
                 "failures": lock.failures,
-                "locked_until": None if lock.locked_until is None else _store(lock.locked_until),
+                "locked_until": None if lock.locked_until is None else store_date(lock.locked_until),
+                "updated_at": store_date(datetime.now(UTC)),
             }
             if exists is None:
                 session.execute(
                     text(
-                        "INSERT INTO student_lock (kind, lock_key, failures, locked_until) "
-                        "VALUES (:kind, :key, :failures, :locked_until)"
+                        "INSERT INTO student_lock (kind, lock_key, failures, locked_until, updated_at) "
+                        "VALUES (:kind, :key, :failures, :locked_until, :updated_at)"
                     ),
                     values,
                 )
             else:
                 session.execute(
                     text(
-                        "UPDATE student_lock SET failures = :failures, locked_until = :locked_until "
+                        "UPDATE student_lock SET failures = :failures, locked_until = :locked_until, updated_at = :updated_at "
                         "WHERE kind = :kind AND lock_key = :key"
                     ),
                     values,
@@ -193,8 +201,8 @@ def _student(row: object) -> Student:
         name=str(item[2]),
         name_key=str(item[3]),
         code=str(item[4]),
-        created_at=_read(item[5]),
-        last_message_at=None if last is None else _read(last),
+        created_at=read_date(item[5]),
+        last_message_at=None if last is None else read_date(last),
     )
 
 
@@ -205,22 +213,6 @@ def _student_values(student: Student) -> dict[str, object]:
         "name": student.name,
         "name_key": student.name_key,
         "code": student.code,
-        "created_at": _store(student.created_at),
-        "last_message_at": None if student.last_message_at is None else _store(student.last_message_at),
+        "created_at": store_date(student.created_at),
+        "last_message_at": None if student.last_message_at is None else store_date(student.last_message_at),
     }
-
-
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
-def _store(value: datetime) -> str:
-    return _aware(value).astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ")
-
-
-def _read(value: object) -> datetime:
-    if isinstance(value, str):
-        return _aware(datetime.fromisoformat(value))
-    if isinstance(value, datetime):
-        return _aware(value)
-    raise TypeError("A stored date is a datetime or its text.")

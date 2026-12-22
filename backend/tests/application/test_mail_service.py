@@ -141,7 +141,7 @@ def test_the_kill_switch_alert_goes_to_the_admin_and_to_the_teacher_without_the_
     assert mailer.sent[0].to == "owner@example.com"
     assert f"{PUBLIC}/admin/alerts" in mailer.sent[0].body
     assert mailer.sent[1].to == "ada@example.com"
-    assert f"{PUBLIC}/teacher/alerts" in mailer.sent[1].body
+    assert f"{PUBLIC}/teacher" in mailer.sent[1].body.split()
     for mail in mailer.sent:
         assert "kill switch" in mail.body.lower() or "coupe-circuit" in mail.body.lower()
         assert "message" in mail.body.lower()

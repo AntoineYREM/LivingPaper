@@ -128,4 +128,4 @@ jobs:
           PY
 
       - name: Test the database
-        run: uv run pytest tests/persistence/test_database.py
+        run: uv run pytest tests/persistence/test_database.py tests/persistence/test_sql_stores.py

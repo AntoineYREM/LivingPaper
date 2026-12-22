@@ -108,6 +108,15 @@ class AdminGuardMiddleware:
             hidden = Response(status_code=404)
             await hidden(scope, receive, send)
             return
+        # The session of a teacher ended: the sign-in page, not "nothing at this address". Anyone signed in keeps the 404.
+        if (
+            settings.mode == "platform"
+            and method in SAFE_METHODS
+            and connection.url.path.startswith("/teacher/classes/")
+            and not (signed_in or teacher or student)
+        ):
+            await RedirectResponse("/teacher/sign-in", status_code=302)(scope, receive, send)
+            return
         if settings.mode == "platform" and needs_admin(method, connection.url.path) and not signed_in:
             if method in SAFE_METHODS:
                 refused: Response = sign_in_redirect(connection.url.path, connection.url.query)

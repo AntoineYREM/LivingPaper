@@ -9,6 +9,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Review of platform mode (PAPER-141):
+  - On SQL Server, dates with microseconds were refused, so most writes (sign-in, messages, classes) failed. The stores are
+    now tested on SQL Server in the CI, not only the migrations.
+  - What the privacy page promises is now done, at start and once a day: the IP hash leaves the costs after 30 days, and a
+    student conversation is deleted 1 year after its last message even when the student still writes. Ended sessions, and
+    locks and e-mail links older than 30 days, are deleted too. The sign-in of the admin no longer keeps the IP in clear;
+    migration `0013` deletes the locks already stored.
+  - The kill switch e-mail to a teacher led to a page that does not exist; it leads to `/teacher`.
+  - A limit, a spent budget or a failed robot check is no longer shown as words of the character: the message goes back to
+    the field with a notice, and is not sent again with the next one.
+  - A closed class is said to be closed, and trying to enter it no longer locks the whole school for 15 minutes. A student
+    sees why the chat is off (closed, budget, no model).
+  - A student no longer sees the actions of the admin on the page of a book or a character (they were already refused).
+  - Removing a student is confirmed on a page. A list of students with a wrong line creates nobody and stays in the field.
+  - A teacher whose session ended is sent to the sign-in page instead of a 404. The Class tab tells a signed-in teacher or
+    admin to sign out first. Dates are shown in Paris time everywhere.
+  - A code typed with digits of another alphabet is a wrong code, not an error 500.
+  - Budgets and conversation lists ask the database for the rows they need, instead of reading everything at each message.
 - Teacher summaries (PAPER-155): the count of messages kept with a summary is the count of the conversation that was
   summarized. A message written during the AI call leaves the summary out of date.
 - Student entry (PAPER-154): a successful join or code no longer resets the per-IP failure count, and IP failures older

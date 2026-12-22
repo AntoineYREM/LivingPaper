@@ -4,6 +4,7 @@ Every template gets, without the page having to pass them:
 - t: the texts in the language of the request, {{ t("key") }} and {{ t.plural("key", count) }};
 - csrf_input(): the hidden field of a form (see csrf.py);
 - asset(path): the address of a file of static/ with its version;
+- the filter paris: a stored date as the hour of Paris;
 - app_version: the version shown in the footer;
 - path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
 Autoescaping is on: a value is always written as text, never as HTML.
@@ -19,8 +20,10 @@ from starlette.responses import Response
 
 from livingpaper.web.assets import AssetVersions
 from livingpaper.web.csrf import csrf_input
+from livingpaper.web.dates import paris_stamp
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.version import app_version
+from livingpaper.web.visitor import reads_as_guest
 
 TEMPLATES_DIRECTORY = Path(__file__).parent / "templates"
 
@@ -34,6 +37,7 @@ class Templates:
             trim_blocks=True,
             lstrip_blocks=True,
         )
+        self.env.filters["paris"] = paris_stamp
         self.env.globals["asset"] = assets.url
         self.env.globals["app_version"] = app_version()
         self._jinja = Jinja2Templates(env=self.env, context_processors=[self.context_for])
@@ -55,6 +59,8 @@ class Templates:
             "admin_signed_in": bool(getattr(request.state, "admin_signed_in", False)),
             "teacher_signed_in": bool(getattr(request.state, "teacher_signed_in", False)),
             "student_signed_in": getattr(request.state, "student", None) is not None,
+            # Who only reads and chats, a visitor or a student: the page of a book hides from them what changes it.
+            "guest": reads_as_guest(request),
             "visitor": request.app.state.settings.mode == "platform"
             and not bool(getattr(request.state, "admin_signed_in", False))
             and getattr(request.state, "student", None) is None,

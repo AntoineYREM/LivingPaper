@@ -2,7 +2,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ book.title }}{% endblock %}
 {% block content %}
-<p class="crumb"><a href="{{ '/' if visitor else ('/examples' if is_example else '/') }}">{{ t("nav.backHome") if visitor else (t("nav.backToExamples") if is_example else t("nav.backToLibrary")) }}</a></p>
+<p class="crumb"><a href="{{ '/' if guest else ('/examples' if is_example else '/') }}">{{ t("nav.backHome") if guest else (t("nav.backToExamples") if is_example else t("nav.backToLibrary")) }}</a></p>
 <h1>{{ book.title }}</h1>
 {% if is_done %}
 {% include "partials/spoilers.html" %}
@@ -58,7 +58,7 @@
         <dt>{{ label }}</dt><dd>{{ value }}</dd>
         {% endfor %}
     </dl>
-    {% if not visitor and export %}
+    {% if not guest and export %}
     <p><a class="button button--small button--quiet" href="/books/{{ book.id }}/export" download>{{ t("books.export") }}</a></p>
     <p class="field__hint">{{ t("books.export.hintPassages") if export.has_passages else t("books.export.hint") }}</p>
     {% if export.has_passages %}
@@ -71,7 +71,7 @@
 </section>
 {% endif %}
 
-{% if is_example and not visitor %}
+{% if is_example and not guest %}
 <div class="alert" role="note">
     <strong class="alert__title">{{ t("book.example.tag") }}</strong>
     <p>{{ t("book.example.note") }}</p>
@@ -85,7 +85,7 @@
 </div>
 {% endif %}
 
-{% if is_done and passages and not visitor %}
+{% if is_done and passages and not guest %}
 <hr class="ornament" />
 
 <section aria-labelledby="passages">

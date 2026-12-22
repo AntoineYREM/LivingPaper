@@ -51,6 +51,4 @@ def _render(request: Request, error: str | None) -> Response:
         offered = set(offer_of(request).current().public_book_ids)
         books = [book for book in books if str(book.id) in offered]
     rows = [presenter.describe(book) for book in books]
-    return templates_of(request).response(
-        request, "examples.html", {"rows": rows, "error": error, "visitor": is_visitor(request)}
-    )
+    return templates_of(request).response(request, "examples.html", {"rows": rows, "error": error})

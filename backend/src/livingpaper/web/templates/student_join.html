@@ -2,6 +2,11 @@
 {% block title %}{{ t("student.join.title") }}{% endblock %}
 {% block content %}
 <h1>{{ t("student.join.title") }}</h1>
+{% if signed_in %}
+<div class="alert" role="status">
+    <p>{{ t("student.join.signedIn") }}</p>
+</div>
+{% else %}
 <p class="lead">{{ t("student.join.lead") }}</p>
 {% if error %}
 <div class="alert alert--error" role="alert">
@@ -24,4 +29,5 @@
         <button class="button" type="submit">{{ t("student.join.submit") }}</button>
     </div>
 </form>
+{% endif %}
 {% endblock %}

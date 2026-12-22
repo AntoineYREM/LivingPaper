@@ -562,3 +562,28 @@ def test_a_disabled_teacher_cannot_summarize(
     assert refused.status_code in {302, 400, 403, 404}
     stored = app.state.conversations.get(conversation_id)
     assert stored is not None and stored.summary is None
+
+
+def test_a_teacher_whose_session_ended_is_sent_to_the_sign_in_page(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    class_id, code, book = _class_ready(client, app, secret, clock, mailer)
+    student_id, conversation_id = _student_chat(client, app, class_id, code, book)
+    client.cookies.clear()
+
+    page = client.get(_conversation_url(class_id, student_id, conversation_id))
+
+    assert page.status_code == 302
+    assert page.headers["location"] == "/teacher/sign-in"
+
+
+def test_the_pages_show_the_hour_of_paris(platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock) -> None:
+    client, app, secret, mailer = platform
+    class_id, code, book = _class_ready(client, app, secret, clock, mailer)
+    student_id, _conversation = _student_chat(client, app, class_id, code, book)
+
+    page = client.get(_student_url(class_id, student_id))
+
+    assert "2026-06-15 14:00" in page.text
+    assert "12:00:00" not in page.text

@@ -6,6 +6,7 @@ object per line, so it can be shown while it is written:
   {"type":"notice","code":"..."} the passages of the book could not be used as intended, before the reply
   {"type":"text","text":"..."}   a piece of the reply
   {"type":"error","code":"..."}  the reply stopped (a ChatFailure); the page says why in its own words
+  {"type":"calm"}                the text is a word of the site (a limit, a budget), not a reply: the message was not taken
   {"type":"blocked"}             the conversation is closed by the kill switch
   {"type":"done"}                the reply is complete
 The text of the messages is never logged: only counts and codes."""
@@ -399,6 +400,7 @@ def _script_texts(t: Localizer, character: Character) -> dict[str, Any]:
         "limitTitle": t("chat.limit.title"),
         "limit": t("chat.limit", max=ConversationLimits.MAX_MESSAGES),
         "errorTitle": t("chat.error.title"),
+        "calmTitle": t("chat.calm.title"),
         "notices": {"rewriteFailed": t("chat.notice.rewriteFailed"), "searchFailed": t("chat.notice.searchFailed")},
         "errors": errors,
         "turnstile": t("chat.turnstile"),
@@ -443,6 +445,7 @@ def _blocked_reply(request: Request, conversation_id: str, closed: bool) -> Stre
 
 def _calm(text: str) -> StreamingResponse:
     async def events() -> AsyncIterator[str]:
+        yield _line({"type": "calm"})
         yield _line({"type": "text", "text": text})
         yield _line({"type": "done"})
 

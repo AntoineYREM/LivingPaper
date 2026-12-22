@@ -1,5 +1,6 @@
 """Joining a class, unique names, locks, teacher actions, and deletion after a year."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from livingpaper.application.classes import Classroom, MemoryClassStore
@@ -194,3 +195,59 @@ def test_closing_the_class_keeps_the_session_until_the_next_message() -> None:
 
     assert still is not None
     assert still.name.startswith("Julie")
+
+
+def test_a_conversation_left_for_a_year_is_deleted_while_its_student_still_writes() -> None:
+    students, _classes, clock, conversations = _service()
+    julie = students.join("K7M4QX", "Julie M.", "ip").student
+    assert julie is not None
+    conversations.record_user_message("d" * 32, julie.id, "alice", 1, "Alice", "Alice", "Hello", student_id=julie.id)
+    conversations.record_user_message("e" * 32, "visitor", "alice", 1, "Alice", "Alice", "Hello")
+    clock.advance(days=364)
+    conversations.record_user_message("f" * 32, julie.id, "alice", 1, "Alice", "Alice", "Again", student_id=julie.id)
+    students.note_message(julie.id)
+    clock.advance(days=1)
+
+    students.purge()
+
+    assert students.get(julie.id) is not None
+    assert conversations.get("d" * 32) is None
+    assert conversations.get("e" * 32) is not None
+    assert conversations.get("f" * 32) is not None
+
+
+def test_a_closed_class_is_said_closed_and_does_not_lock_the_school() -> None:
+    students, classes, _clock, _conversations = _service()
+    code = students.join("K7M4QX", "Julie M.", "school").shown_code or ""
+    classroom = classes.get("c" * 32)
+    assert classroom is not None
+    classes.replace(replace(classroom, closed=True))
+
+    joined = [students.join("K7M4QX", "Paul D.", "school").outcome for _ in range(25)]
+    entered = students.enter("K7M4QX", "Julie M.", code, "school")
+    classes.replace(classroom)
+
+    assert set(joined) == {JoinOutcome.CLOSED}
+    assert entered.outcome == JoinOutcome.CLOSED
+    assert students.join("K7M4QX", "Paul D.", "school").outcome == JoinOutcome.CREATED
+
+
+def test_a_code_with_digits_of_another_alphabet_is_a_wrong_code() -> None:
+    students, _classes, _clock, _conversations = _service()
+    students.join("K7M4QX", "Julie M.", "ip")
+
+    assert students.enter("K7M4QX", "Julie M.", "\u0661\u0662\u0663\u0664", "ip").outcome == JoinOutcome.WRONG_CODE
+
+
+def test_a_list_of_names_creates_everyone_or_nobody() -> None:
+    students, _classes, _clock, _conversations = _service()
+
+    refused = students.create_ahead("c" * 32, ["Paul D.", "Lea Bernard"])
+    nobody = students.of_class("c" * 32)
+    too_many = students.create_ahead("c" * 32, [f"Ann {a}{b}." for a in "ABCDEFG" for b in "ABCDEF"])
+    created = students.create_ahead("c" * 32, ["Paul D.", "", "paul d", "Lea B."])
+
+    assert refused == "initial"
+    assert nobody == ()
+    assert too_many == "full"
+    assert not isinstance(created, str) and [item.name for item in created] == ["Paul D.", "Lea B."]

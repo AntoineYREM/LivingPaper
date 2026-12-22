@@ -6,9 +6,9 @@
 {% if classroom %}
 <p>{{ classroom.name }}</p>
 {% endif %}
-{% if not chat_on %}
+{% if chat_text %}
 <div class="alert" role="status">
-    <p>{{ t("classChat.closed") }}</p>
+    <p>{{ chat_text }}</p>
 </div>
 {% endif %}
 <section aria-labelledby="class-books">

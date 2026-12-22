@@ -1,12 +1,12 @@
 """Kill switch alerts of platform mode, in the database. The message is stored; it is never logged."""
 
 import json
-from datetime import UTC, datetime
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from livingpaper.application.alerts import Alert
+from livingpaper.persistence.sql_dates import read_date, store_date
 
 
 class SqlAlertStore:
@@ -25,7 +25,7 @@ class SqlAlertStore:
                     "conversation_id": alert.conversation_id,
                     "message": alert.message,
                     "categories": json.dumps(list(alert.categories)),
-                    "created_at": _store(alert.created_at),
+                    "created_at": store_date(alert.created_at),
                     "class_id": alert.class_id,
                 },
             )
@@ -61,20 +61,6 @@ def _alert(row: object) -> Alert:
         conversation_id=str(item[1]),
         message=str(item[2]),
         categories=categories,
-        created_at=_read(created if isinstance(created, datetime | str) else str(created)),
+        created_at=read_date(created),
         class_id=None if len(item) < 6 or item[5] is None else str(item[5]),
     )
-
-
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
-def _store(value: datetime) -> str:
-    return _aware(value).astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ")
-
-
-def _read(value: datetime | str) -> datetime:
-    if isinstance(value, str):
-        return _aware(datetime.fromisoformat(value))
-    return _aware(value)

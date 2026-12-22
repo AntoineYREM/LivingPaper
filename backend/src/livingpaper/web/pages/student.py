@@ -85,7 +85,7 @@ def class_sign_out(request: Request) -> Response:
 @router.get("/class/conversations")
 def student_conversations(request: Request) -> Response:
     student = _student(request)
-    rows = [item for item in request.app.state.conversations.list_newest() if item.student_id == student.id]
+    rows = request.app.state.conversations.of_student(student.id)
     return templates_of(request).response(request, "student_conversations.html", {"conversations": rows})
 
 
@@ -99,6 +99,7 @@ def student_home(request: Request) -> Response:
         if found is not None:
             books.append(found.book)
     classroom = request.app.state.classes.store.get(student.class_id)
+    state = request.app.state.class_chat.state(student.class_id)
     return templates_of(request).response(
         request,
         "student_home.html",
@@ -106,7 +107,7 @@ def student_home(request: Request) -> Response:
             "student": student,
             "classroom": classroom,
             "books": books,
-            "chat_on": request.app.state.class_chat.state(student.class_id).on,
+            "chat_text": localizer_of(request)(state.text_key) if state.text_key else "",
         },
     )
 
@@ -129,7 +130,12 @@ def _join_page(request: Request, error: str | None = None, typed_code: str = "",
     return templates_of(request).response(
         request,
         "student_join.html",
-        {"error": error, "typed_code": typed_code, "typed_name": typed_name},
+        {
+            "error": error,
+            "typed_code": typed_code,
+            "typed_name": typed_name,
+            "signed_in": is_admin(request) or is_teacher(request),
+        },
     )
 
 

@@ -1,7 +1,5 @@
 """A teacher's pages of one student, one conversation, a summary, and deletions."""
 
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
 
@@ -12,7 +10,7 @@ from livingpaper.application.students import Student
 from livingpaper.application.summaries import SummaryRefusal, student_is_online, summary_is_stale
 from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.application.teachers import TeacherAccount
-from livingpaper.domain.costs import PARIS
+from livingpaper.web.dates import paris_stamp
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.teacher_session import TEACHER_COOKIE
 from livingpaper.web.templating import templates_of
@@ -113,6 +111,26 @@ def confirm_delete_all(request: Request, class_id: str, student_id: str) -> Resp
     )
 
 
+@router.get("/teacher/classes/{class_id}/students/{student_id}/remove")
+def confirm_remove_student(request: Request, class_id: str, student_id: str) -> Response:
+    teacher = _dashboard_teacher(request)
+    classroom, student = _owned_student(request, teacher, class_id, student_id)
+    t = localizer_of(request)
+    return templates_of(request).response(
+        request,
+        "teacher_confirm_delete.html",
+        {
+            "classroom": classroom,
+            "student": student,
+            "conversation": None,
+            "title": t("teacherDelete.remove", name=student.name),
+            "lead": t("teacherDelete.remove.lead"),
+            "action": f"/teacher/classes/{class_id}/students/{student_id}/remove",
+            "cancel": f"/teacher/classes/{class_id}",
+        },
+    )
+
+
 @router.post("/teacher/classes/{class_id}/students/{student_id}/delete-conversations")
 def delete_all_conversations(request: Request, class_id: str, student_id: str) -> Response:
     teacher = _dashboard_teacher(request)
@@ -143,11 +161,6 @@ def teacher_alerts(request: Request, teacher_id: str, class_id: str | None = Non
             }
         )
     return rows
-
-
-def paris_stamp(moment: datetime) -> str:
-    aware = moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
-    return aware.astimezone(PARIS).strftime("%Y-%m-%d %H:%M")
 
 
 def student_rows(request: Request, class_id: str) -> list[dict[str, object]]:

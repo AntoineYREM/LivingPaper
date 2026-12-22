@@ -1,17 +1,18 @@
 """The admin account, sessions and sign-in locks in the database, through SQLAlchemy."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from livingpaper.application.accounts import AdminAccount, AdminSession, SecretBox
-from livingpaper.domain.accounts import LOCK_AFTER, LOCK_MINUTES
+from livingpaper.persistence.sql_dates import read_date, store_date
+from livingpaper.persistence.sql_sign_in_locks import SqlSignInLocks
 
 
-class SqlAdminStore:
+class SqlAdminStore(SqlSignInLocks):
     def __init__(self, sessions: sessionmaker[Session], secrets: SecretBox) -> None:
-        self._sessions = sessions
+        super().__init__(sessions)
         self._secrets = secrets
 
     def get(self) -> AdminAccount | None:
@@ -92,7 +93,7 @@ class SqlAdminStore:
         with self._sessions() as session:
             session.execute(
                 text("INSERT INTO admin_session (id_hash, expires_at) VALUES (:id_hash, :expires_at)"),
-                {"id_hash": id_hash, "expires_at": _store(expires_at)},
+                {"id_hash": id_hash, "expires_at": store_date(expires_at)},
             )
             session.commit()
 
@@ -103,7 +104,7 @@ class SqlAdminStore:
             ).first()
         if row is None:
             return None
-        return AdminSession(row[0], _read(row[1]))
+        return AdminSession(row[0], read_date(row[1]))
 
     def delete_session(self, id_hash: str) -> None:
         with self._sessions() as session:
@@ -118,67 +119,3 @@ class SqlAdminStore:
     def session_hashes(self) -> tuple[str, ...]:
         with self._sessions() as session:
             return tuple(row[0] for row in session.execute(text("SELECT id_hash FROM admin_session")))
-
-    def is_locked(self, kind: str, key: str, now: datetime) -> bool:
-        with self._sessions() as session:
-            row = session.execute(
-                text("SELECT locked_until FROM sign_in_lock WHERE kind = :kind AND lock_key = :lock_key"),
-                {"kind": kind, "lock_key": key},
-            ).first()
-        if row is None or row[0] is None:
-            return False
-        return _read(row[0]) > _aware(now)
-
-    def record_failure(self, kind: str, key: str, now: datetime) -> None:
-        with self._sessions() as session:
-            row = session.execute(
-                text("SELECT failures, locked_until FROM sign_in_lock WHERE kind = :kind AND lock_key = :lock_key"),
-                {"kind": kind, "lock_key": key},
-            ).first()
-            failures = 1 if row is None else int(row[0]) + 1
-            locked_until = None
-            if row is not None and row[1] is not None and _read(row[1]) <= _aware(now):
-                failures = 1
-            if failures >= LOCK_AFTER:
-                locked_until = _store(_aware(now) + timedelta(minutes=LOCK_MINUTES))
-            if row is None:
-                session.execute(
-                    text(
-                        "INSERT INTO sign_in_lock (kind, lock_key, failures, locked_until) "
-                        "VALUES (:kind, :lock_key, :failures, :locked_until)"
-                    ),
-                    {"kind": kind, "lock_key": key, "failures": failures, "locked_until": locked_until},
-                )
-            else:
-                session.execute(
-                    text(
-                        "UPDATE sign_in_lock SET failures = :failures, locked_until = :locked_until "
-                        "WHERE kind = :kind AND lock_key = :lock_key"
-                    ),
-                    {"kind": kind, "lock_key": key, "failures": failures, "locked_until": locked_until},
-                )
-            session.commit()
-
-    def clear_failures(self, kind: str, key: str) -> None:
-        with self._sessions() as session:
-            session.execute(
-                text("DELETE FROM sign_in_lock WHERE kind = :kind AND lock_key = :lock_key"),
-                {"kind": kind, "lock_key": key},
-            )
-            session.commit()
-
-
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
-def _store(value: datetime) -> str:
-    # ISO text: Python 3.12 refuses the sqlite3 datetime adapter, and SQL Server reads the same text.
-    return _aware(value).astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ")
-
-
-def _read(value: datetime | str) -> datetime:
-    if isinstance(value, str):
-        parsed = datetime.fromisoformat(value)
-        return _aware(parsed)
-    return _aware(value)

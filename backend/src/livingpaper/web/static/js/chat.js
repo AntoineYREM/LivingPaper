@@ -225,6 +225,7 @@
     let failure = null;
     let complete = false;
     let blocked = false;
+    let calm = false;
     const notices = [];
 
     try {
@@ -237,7 +238,11 @@
         failure = response.status === 404 ? 'notFound' : response.status === 409 ? 'noModel' : 'refused';
       } else {
         await readLines(response.body, (event) => {
-          if (event.type === 'text') {
+          if (event.type === 'calm') {
+            calm = true;
+          } else if (event.type === 'text' && calm) {
+            reply += event.text;
+          } else if (event.type === 'text') {
             reply += event.text;
             theirs.item.classList.remove('message--pending');
             setText(theirs.box, reply.trimStart());
@@ -268,7 +273,23 @@
       failure = complete ? 'invalidReply' : 'network';
     }
 
-    if (failure) {
+    if (calm && !failure) {
+      // The site speaks (a limit, a budget, the robot check), not the character: the message was not taken, so it goes back to
+      // the field and out of what is sent next.
+      messages.pop();
+      theirs.item.remove();
+      mine.item.remove();
+      showIntro();
+      if (field.value.trim() === '') {
+        write(text);
+      }
+
+      if (window.turnstile) {
+        window.turnstile.reset(); // A check serves once.
+      }
+
+      showError(reply.trim(), texts.calmTitle);
+    } else if (failure) {
       // The message did not get a whole answer: it leaves what is sent with the next one, so the conversation stays
       // consistent, and goes back to the field to be sent again. A part of a reply that was received stays on the page,
       // said to be interrupted (PAPER-101); with nothing received, there is nothing to keep.

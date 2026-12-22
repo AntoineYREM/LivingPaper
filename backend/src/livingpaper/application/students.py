@@ -93,7 +93,9 @@ class StudentStore(Protocol):
 
     def delete(self, student_id: str) -> None: ...
 
-    def list_all(self) -> tuple[Student, ...]: ...
+    def silent_since(self, cutoff: datetime) -> tuple[Student, ...]:
+        """The students whose last message, or else creation, is not after that date."""
+        ...
 
     def save_session(self, session: StudentSession) -> None: ...
 
@@ -159,8 +161,8 @@ class MemoryStudentStore:
             self._students.pop(student_id, None)
             self._sessions = {key: item for key, item in self._sessions.items() if item.student_id != student_id}
 
-    def list_all(self) -> tuple[Student, ...]:
-        return tuple(self._students.values())
+    def silent_since(self, cutoff: datetime) -> tuple[Student, ...]:
+        return tuple(item for item in self._students.values() if (item.last_message_at or item.created_at) <= cutoff)
 
     def save_session(self, session: StudentSession) -> None:
         self._sessions[session.id_hash] = session
@@ -238,10 +240,7 @@ class StudentService:
         stored_name, name_key = parsed
         classroom = self._open_class(class_code)
         if classroom is None:
-            self._fail_ip(ip_hash)
-            if class_code_is_valid(class_code.strip().upper()) and self.classes.by_code(class_code.strip().upper()) is not None:
-                return JoinResult(JoinOutcome.CLOSED, name=stored_name)
-            return JoinResult(JoinOutcome.UNKNOWN_CLASS, name=stored_name)
+            return self._no_class(class_code, stored_name, ip_hash)
         found = self.store.by_name(classroom.id, name_key)
         if found is not None:
             if self._name_locked(classroom.id, name_key):
@@ -274,8 +273,7 @@ class StudentService:
         stored_name, name_key = parsed
         classroom = self._open_class(class_code)
         if classroom is None:
-            self._fail_ip(ip_hash)
-            return JoinResult(JoinOutcome.UNKNOWN_CLASS, name=stored_name)
+            return self._no_class(class_code, stored_name, ip_hash)
         found = self.store.by_name(classroom.id, name_key)
         if found is None:
             self._fail_ip(ip_hash)
@@ -316,22 +314,25 @@ class StudentService:
             self.store.delete_session(hash_session_id(session_id))
 
     def create_ahead(self, class_id: str, names: list[str]) -> tuple[Student, ...] | str:
-        created: list[Student] = []
+        """All the names or none: a line that cannot be used creates nobody, so the teacher corrects the list and sends it again."""
+        wanted: dict[str, str] = {}
         for raw in names:
+            if not raw.strip():
+                continue
             parsed = parse_student_name(raw)
-            if parsed == NameProblem.INITIAL:
-                return NameProblem.INITIAL
             if not isinstance(parsed, tuple):
-                if raw.strip():
-                    return NameProblem.INVALID
-                continue
+                return NameProblem.INITIAL if parsed == NameProblem.INITIAL else NameProblem.INVALID
             stored_name, name_key = parsed
-            if self.store.by_name(class_id, name_key) is not None:
-                continue
+            wanted.setdefault(name_key, stored_name)
+        present = {student.name_key for student in self.store.of_class(class_id)}
+        missing = {key: name for key, name in wanted.items() if key not in present}
+        if len(present) + len(missing) > self.max_students():
+            return "full"
+        created: list[Student] = []
+        for name_key, stored_name in missing.items():
             student = self._create(class_id, stored_name, name_key)
-            if student is None:
-                return "full"
-            created.append(student)
+            if student is not None:
+                created.append(student)
         return tuple(created)
 
     def rename(self, class_id: str, student_id: str, name: str) -> str | None:
@@ -381,13 +382,12 @@ class StudentService:
 
     def purge(self) -> int:
         cutoff = self.clock.now() - KEEP
-        removed = 0
-        for student in self.store.list_all():
-            stamp = student.last_message_at or student.created_at
-            if stamp <= cutoff:
-                self._delete_student(student)
-                removed += 1
-        return removed
+        silent = self.store.silent_since(cutoff)
+        for student in silent:
+            self._delete_student(student)
+        # A student who still writes loses the conversations left for a year, as the privacy page says.
+        self.conversations.delete_student_conversations_before(cutoff)
+        return len(silent)
 
     def allow_message(self, student_id: str, per_hour: int) -> bool:
         since = self.clock.now() - timedelta(hours=1)
@@ -436,10 +436,18 @@ class StudentService:
             return None
         return classroom
 
+    def _no_class(self, class_code: str, name: str, ip_hash: str) -> JoinResult:
+        """A closed class is not a guess: a whole class that arrives before the teacher reopened it must not lock the school."""
+        code = class_code.strip().upper()
+        if class_code_is_valid(code) and self.classes.by_code(code) is not None:
+            return JoinResult(JoinOutcome.CLOSED, name=name)
+        self._fail_ip(ip_hash)
+        return JoinResult(JoinOutcome.UNKNOWN_CLASS, name=name)
+
     def _delete_student(self, student: Student) -> None:
-        for conversation in self.conversations.list_newest():
-            if conversation.student_id == student.id:
-                self.conversations.delete(conversation.id)
+        for conversation in self.conversations.of_student(student.id):
+            self.conversations.delete(conversation.id)
+        self.store.clear_lock("name", f"{student.class_id}:{student.name_key}")
         self.store.delete(student.id)
 
     def _name_locked(self, class_id: str, name_key: str) -> bool:

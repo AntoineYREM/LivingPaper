@@ -30,7 +30,8 @@ async def sign_in_post(request: Request, next: str | None = None) -> Response:
     code = _text(form.get("code"))
     recovery = _text(form.get("recovery"))
     posted_next = _text(form.get("next")) or next
-    ip = request.client.host if request.client is not None else "unknown"
+    # Only a keyed hash of the address is kept, as the privacy page says.
+    ip = request.app.state.ip_hasher.hash_ip(request.client.host if request.client is not None else "unknown")
     result = await run_in_threadpool(
         sign_in,
         request.app.state.admin_store,

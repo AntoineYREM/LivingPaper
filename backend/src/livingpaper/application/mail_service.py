@@ -83,7 +83,8 @@ class MailService:
     def send_kill_switch_alert(self, *, to: str, language: str, recipient: Literal["admin", "teacher"]) -> None:
         """A short alert: the signature cannot take the user's message or any book text."""
         self._require_address(to)
-        path = "/admin/alerts" if recipient == "admin" else "/teacher/alerts"
+        # The alerts of a teacher are at the top of their classes.
+        path = "/admin/alerts" if recipient == "admin" else "/teacher"
         self._send(
             to,
             language,

@@ -4,6 +4,7 @@ import json
 import logging
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -439,3 +440,68 @@ def test_a_student_and_conversations_are_deleted_after_a_year_and_cost_lines_sta
     costs_after = [line for line in app.state.budgets.store.lines() if line.class_id == class_id]
     assert costs_after
     assert all(SECRET not in str(line) for line in costs_after)
+
+
+def test_removing_a_student_is_asked_first_and_a_refused_list_stays_in_the_field(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    class_id, _code, _book = _class_ready(client, app, secret, clock, mailer)
+    address = f"/teacher/classes/{class_id}"
+    refused = post_form(client, f"{address}/students", {"names": "Paul D.\nLea Bernard"}, page=address)
+    nobody = app.state.students.of_class(class_id)
+    post_form(client, f"{address}/students", {"names": "Paul D."}, page=address)
+    paul = app.state.students.of_class(class_id)[0]
+    asked = client.get(f"{address}/students/{paul.id}/remove")
+
+    assert "Paul D.\nLea Bernard</textarea>" in refused.text
+    assert nobody == ()
+    assert f'href="{address}/students/{paul.id}/remove"' in client.get(address).text
+    assert "Remove Paul D. from the class" in text_of(asked.text)
+    assert app.state.students.get(paul.id) is not None
+
+
+def test_the_class_tab_tells_a_teacher_to_sign_out_first(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    _class_ready(client, app, secret, clock, mailer)
+
+    page = client.get("/class")
+
+    assert "You are signed in as an admin or a teacher." in text_of(page.text)
+    assert 'action="/class"' not in page.text
+
+
+def test_a_spent_budget_is_not_shown_to_the_student_as_a_closed_class(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    class_id, code, _book = _class_ready(client, app, secret, clock, mailer)
+    client.cookies.clear()
+    _join(client, code, "Julie M.")
+    app.state.classes.set_budget(class_id, Decimal(0))
+
+    home = text_of(client.get("/").text)
+
+    assert "1st of next month" in home
+    assert "This class is closed" not in home
+
+
+def test_a_student_sees_no_admin_action_on_a_book_or_a_character(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    _class_id, code, book = _class_ready(client, app, secret, clock, mailer)
+    client.cookies.clear()
+    _join(client, code, "Julie M.")
+
+    page = client.get(f"/books/{book}")
+    character = client.get(f"/books/{book}/characters/1")
+    app.state.platform_offer.choose_class_model(None)
+    off = client.get(f"/books/{book}")
+
+    assert "Back to the home page" in text_of(page.text)
+    assert "/examples" not in page.text
+    assert 'name="chatProfile"' not in character.text
+    assert 'href="/settings"' not in off.text

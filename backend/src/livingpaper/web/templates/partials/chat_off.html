@@ -1,7 +1,7 @@
 {#- No usable model is chosen to chat: said once, with the way to the settings, where a chat would be offered (PAPER-100).
-    A visitor never sees the settings: the public chat is simply not available. #}
+    A visitor or a student never sees the settings: the public chat is simply not available. #}
 <div class="alert alert--warning" role="status">
-    {% if visitor is defined and visitor %}
+    {% if guest %}
     <strong class="alert__title">{{ t("public.chatOff.title") }}</strong>
     <p>{{ t("public.chatOff.body") }}</p>
     {% else %}

@@ -18,7 +18,7 @@
         {% for conversation in group.conversations %}
         <li class="contents__item" id="c-{{ conversation.id }}">
             <p class="contents__title"><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/conversations/{{ conversation.id }}">{{ t("teacherStudent.conversation") }}</a></p>
-            <p class="contents__meta">{% if conversation.blocked %}{{ t("teacherStudent.blocked") }} · {% endif %}{{ conversation.updated_at }}</p>
+            <p class="contents__meta">{% if conversation.blocked %}{{ t("teacherStudent.blocked") }} · {% endif %}{{ conversation.updated_at | paris }}</p>
             <ol class="chat__log">
                 {% for message in conversation.messages %}
                 <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">

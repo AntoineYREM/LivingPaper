@@ -4,8 +4,6 @@ migrations run on that database too."""
 
 import importlib
 import io
-import os
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -81,26 +79,6 @@ def test_sqlite_checks_foreign_keys(tmp_path: Path) -> None:
         engine.dispose()
 
 
-def _databases() -> list[str]:
-    names = ["sqlite"]
-    if os.environ.get("TEST_DATABASE_URL"):
-        names.append("server")
-    return names
-
-
-@pytest.fixture(params=_databases())
-def engine(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Engine]:
-    """A database without any table: a new SQLite file, or the database of TEST_DATABASE_URL, emptied after the test."""
-    setting = os.environ["TEST_DATABASE_URL"] if request.param == "server" else None
-    engine = open_engine(database_url(setting, tmp_path))
-    downgrade_all(engine)
-    try:
-        yield engine
-    finally:
-        downgrade_all(engine)
-        engine.dispose()
-
-
 def test_a_session_runs_on_the_database(engine: Engine) -> None:
     migrate(engine)
 
@@ -116,7 +94,7 @@ def test_the_migrations_have_one_head() -> None:
     heads = ScriptDirectory.from_config(_config()).get_heads()
 
     assert len(heads) == 1
-    assert heads[0] == "0012"
+    assert heads[0] == "0013"
 
 
 def test_the_migration_brings_the_database_to_the_last_revision(engine: Engine) -> None:

@@ -43,6 +43,12 @@ class ConversationStore(Protocol):
 
     def list_newest(self) -> tuple[StoredConversation, ...]: ...
 
+    def of_student(self, student_id: str) -> tuple[StoredConversation, ...]: ...
+
+    def student_ids_before(self, cutoff: datetime) -> tuple[str, ...]:
+        """The ids of the student conversations with no message since that date."""
+        ...
+
     def save(self, conversation: StoredConversation) -> None: ...
 
     def delete(self, conversation_id: str) -> bool: ...
@@ -57,6 +63,12 @@ class MemoryConversationStore:
 
     def list_newest(self) -> tuple[StoredConversation, ...]:
         return tuple(sorted(self._items.values(), key=lambda item: item.updated_at, reverse=True))
+
+    def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
+        return tuple(item for item in self.list_newest() if item.student_id == student_id)
+
+    def student_ids_before(self, cutoff: datetime) -> tuple[str, ...]:
+        return tuple(item.id for item in self._items.values() if item.student_id is not None and item.updated_at <= cutoff)
 
     def save(self, conversation: StoredConversation) -> None:
         self._items[conversation.id] = conversation
@@ -77,7 +89,13 @@ class ConversationService:
         return self.store.list_newest()
 
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
-        return tuple(item for item in self.store.list_newest() if item.student_id == student_id)
+        return self.store.of_student(student_id)
+
+    def delete_student_conversations_before(self, cutoff: datetime) -> int:
+        old = self.store.student_ids_before(cutoff)
+        for conversation_id in old:
+            self.store.delete(conversation_id)
+        return len(old)
 
     def delete(self, conversation_id: str) -> bool:
         return self.store.delete(conversation_id)

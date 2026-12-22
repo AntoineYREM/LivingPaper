@@ -95,12 +95,12 @@ async def create_students(request: Request, class_id: str) -> Response:
     if classroom is None:
         raise HTTPException(status_code=404)
     form = await request.form()
-    names = _text(form.get("names")).splitlines()
-    result = request.app.state.students.create_ahead(class_id, names)
+    names = _text(form.get("names"))
+    result = request.app.state.students.create_ahead(class_id, names.splitlines())
     if isinstance(result, str):
         t = localizer_of(request)
-        error = t("student.error.initial") if result == "initial" else t("teacherClass.error.students")
-        return _class(request, classroom, error)
+        errors = {"initial": t("student.error.initial"), "full": t("student.error.full")}
+        return _class(request, classroom, errors.get(result, t("teacherClass.error.students")), typed_names=names)
     return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
 
 
@@ -240,6 +240,7 @@ def _class(
     error: str | None,
     typed_name: str | None = None,
     typed_books: list[str] | None = None,
+    typed_names: str = "",
 ) -> Response:
     budgets = request.app.state.budgets
     budgets.clock = request.app.state.clock
@@ -255,6 +256,7 @@ def _class(
             "books": _book_choices(request, chosen),
             "error": error,
             "typed_name": typed_name if typed_name is not None else classroom.name,
+            "typed_names": typed_names,
             "spent": budgets.spent_by_class(classroom.id),
             "chat_on": state.on,
             "chat_text": t(state.text_key) if state.text_key else "",

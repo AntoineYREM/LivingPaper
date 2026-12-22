@@ -145,9 +145,11 @@ alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed singl
 (`0009`, down from `0008`) holds teacher requests, teacher accounts and teacher sessions (PAPER-152). The tenth
 (`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). The eleventh
 (`0011`, down from `0010`) holds students, their sessions, entry locks, and the student of a conversation (PAPER-154). The twelfth
-(`0012`, down from `0011`) holds the summary of a conversation (PAPER-155). A new migration is a file
+(`0012`, down from `0011`) holds the summary of a conversation (PAPER-155). The thirteenth (`0013`) dates the locks, so old
+ones can be deleted, and adds the indexes of the budgets. A new migration is a file
 `000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
-`backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` run on SQLite,
+`backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` and
+`test_sql_stores.py` run on SQLite,
 and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,
 left out of this database.
 

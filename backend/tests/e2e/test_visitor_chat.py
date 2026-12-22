@@ -117,6 +117,10 @@ def test_the_admin_offers_an_example_and_a_visitor_chats_until_the_budget(
         page.locator("#chat-message").fill("Again")
         page.get_by_role("button", name="Send").click()
         expect(page.get_by_text("The characters are resting for today. Come back tomorrow.")).to_be_visible()
+        # The site speaks, not the character: the message goes back to the field and nothing is left in the conversation.
+        expect(page.get_by_text("Your message was not sent")).to_be_visible()
+        expect(page.locator("#chat-message")).to_have_value("Again")
+        expect(page.locator(".message")).to_have_count(0)
     finally:
         context.close()
 

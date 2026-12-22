@@ -11,7 +11,7 @@
         <div class="contents__row">
             <a class="contents__title" href="/admin/conversations/{{ item.id }}">{{ item.character_name }} — {{ item.book_title }}</a>
         </div>
-        <p class="contents__meta">{{ t("admin.conversations.meta", book=item.book_title, character=item.character_name, date=item.updated_at.strftime("%Y-%m-%d %H:%M")) }}</p>
+        <p class="contents__meta">{{ t("admin.conversations.meta", book=item.book_title, character=item.character_name, date=item.updated_at | paris) }}</p>
     </li>
     {% endfor %}
 </ul>

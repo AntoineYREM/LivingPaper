@@ -181,12 +181,15 @@ def test_the_budget_resets_at_midnight_paris(platform: tuple[TestClient, FastAPI
 def test_the_sixty_first_message_gets_a_calm_rate_limit_message(platform: tuple[TestClient, FastAPI, str]) -> None:
     client, app, _ = platform
     app.state.budgets.save_limits(site_per_day=Decimal("100"), visitor_per_day=Decimal("100"), messages_per_hour=2)
-    post_chat(client, app, "One")
+    post_first = post_chat(client, app, "One").text
     post_chat(client, app, "Two")
     third = post_chat(client, app, "Three")
 
     assert third.status_code == 200
     assert RATE in third.text
+    # The page then knows that the site speaks, not the character.
+    assert '"calm"' in third.text
+    assert '"calm"' not in post_first
 
 
 def test_without_turnstile_keys_the_first_message_needs_no_token(platform: tuple[TestClient, FastAPI, str]) -> None:

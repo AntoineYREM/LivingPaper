@@ -1,12 +1,15 @@
 """Cost lines, budget limits, rate hits and IP hashes in the database. Never a message text."""
 
-from datetime import UTC, datetime
+from collections.abc import Iterable
+from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from livingpaper.domain.costs import CostLine
+from livingpaper.persistence.sql_dates import read_date, store_date
 
 
 class SqlCostStore:
@@ -42,7 +45,7 @@ class SqlCostStore:
                     ":model_id, :input_tokens, :cached_input_tokens, :output_tokens, :cost, :class_id)"
                 ),
                 {
-                    "at": _store(line.at),
+                    "at": store_date(line.at),
                     "day": line.day,
                     "visitor_id": line.visitor_id,
                     "ip_hash": line.ip_hash,
@@ -67,7 +70,7 @@ class SqlCostStore:
             )
             return [
                 CostLine(
-                    at=_read(row[0]),
+                    at=read_date(row[0]),
                     day=row[1],
                     visitor_id=row[2],
                     ip_hash=row[3],
@@ -83,32 +86,64 @@ class SqlCostStore:
             ]
 
     def spent_on(self, day: str) -> Decimal:
-        return sum((line.cost for line in self.lines() if line.day == day and not line.class_id), Decimal(0))
+        with self._sessions() as session:
+            rows = session.execute(
+                text("SELECT cost FROM cost_line WHERE day = :day AND (class_id IS NULL OR class_id = '')"), {"day": day}
+            )
+            return _total(rows)
 
     def spent_by_visitor(self, day: str, visitor_id: str) -> Decimal:
-        return sum(
-            (line.cost for line in self.lines() if line.day == day and line.visitor_id == visitor_id and not line.class_id),
-            Decimal(0),
-        )
+        with self._sessions() as session:
+            rows = session.execute(
+                text(
+                    "SELECT cost FROM cost_line WHERE day = :day AND visitor_id = :visitor_id "
+                    "AND (class_id IS NULL OR class_id = '')"
+                ),
+                {"day": day, "visitor_id": visitor_id},
+            )
+            return _total(rows)
 
     def spent_by_ip(self, day: str, ip_hash: str) -> Decimal:
-        return sum(
-            (line.cost for line in self.lines() if line.day == day and line.ip_hash == ip_hash and not line.class_id),
-            Decimal(0),
-        )
+        with self._sessions() as session:
+            rows = session.execute(
+                text(
+                    "SELECT cost FROM cost_line WHERE day = :day AND ip_hash = :ip_hash AND (class_id IS NULL OR class_id = '')"
+                ),
+                {"day": day, "ip_hash": ip_hash},
+            )
+            return _total(rows)
+
+    def spent_by_class(self, month: str, class_id: str) -> Decimal:
+        with self._sessions() as session:
+            rows = session.execute(
+                text("SELECT cost FROM cost_line WHERE day LIKE :month AND class_id = :class_id"),
+                {"month": f"{month}-%", "class_id": class_id},
+            )
+            return _total(rows)
+
+    def spent_by_all_classes(self, month: str) -> Decimal:
+        with self._sessions() as session:
+            rows = session.execute(
+                text("SELECT cost FROM cost_line WHERE day LIKE :month AND class_id IS NOT NULL AND class_id <> ''"),
+                {"month": f"{month}-%"},
+            )
+            return _total(rows)
 
     def record_message(self, ip_hash: str, at: datetime) -> None:
         with self._sessions() as session:
             session.execute(
                 text("INSERT INTO rate_hit (ip_hash, at) VALUES (:ip_hash, :at)"),
-                {"ip_hash": ip_hash, "at": _store(at)},
+                {"ip_hash": ip_hash, "at": store_date(at)},
             )
             session.commit()
 
     def messages_since(self, ip_hash: str, since: datetime) -> int:
         with self._sessions() as session:
-            rows = session.execute(text("SELECT at FROM rate_hit WHERE ip_hash = :ip_hash"), {"ip_hash": ip_hash})
-            return sum(1 for row in rows if _read(row[0]) >= _aware(since))
+            found = session.execute(
+                text("SELECT COUNT(*) FROM rate_hit WHERE ip_hash = :ip_hash AND at >= :since"),
+                {"ip_hash": ip_hash, "since": store_date(since)},
+            )
+            return int(found.scalar_one())
 
     def remember_ip(self, ip_hash: str, at: datetime) -> None:
         with self._sessions() as session:
@@ -116,30 +151,27 @@ class SqlCostStore:
             if existing is None:
                 session.execute(
                     text("INSERT INTO ip_seen (ip_hash, last_seen) VALUES (:ip_hash, :last_seen)"),
-                    {"ip_hash": ip_hash, "last_seen": _store(at)},
+                    {"ip_hash": ip_hash, "last_seen": store_date(at)},
                 )
             else:
                 session.execute(
                     text("UPDATE ip_seen SET last_seen = :last_seen WHERE ip_hash = :ip_hash"),
-                    {"ip_hash": ip_hash, "last_seen": _store(at)},
+                    {"ip_hash": ip_hash, "last_seen": store_date(at)},
                 )
             session.commit()
 
     def forget_hits_before(self, cutoff: datetime) -> None:
         with self._sessions() as session:
-            rows = list(session.execute(text("SELECT id, at FROM rate_hit")))
-            for hit_id, at in rows:
-                if _read(at) < _aware(cutoff):
-                    session.execute(text("DELETE FROM rate_hit WHERE id = :id"), {"id": hit_id})
+            session.execute(text("DELETE FROM rate_hit WHERE at < :cutoff"), {"cutoff": store_date(cutoff)})
             session.commit()
 
     def forget_ips_before(self, cutoff: datetime) -> None:
+        """The cost of an old message stays for the spending pages, without the hash of its address."""
+        values = {"cutoff": store_date(cutoff)}
         with self._sessions() as session:
-            rows = list(session.execute(text("SELECT ip_hash, last_seen FROM ip_seen")))
-            for ip_hash, last_seen in rows:
-                if _read(last_seen) < _aware(cutoff):
-                    session.execute(text("DELETE FROM ip_seen WHERE ip_hash = :ip_hash"), {"ip_hash": ip_hash})
-                    session.execute(text("DELETE FROM rate_hit WHERE ip_hash = :ip_hash"), {"ip_hash": ip_hash})
+            session.execute(text("DELETE FROM rate_hit WHERE at < :cutoff"), values)
+            session.execute(text("DELETE FROM ip_seen WHERE last_seen < :cutoff"), values)
+            session.execute(text("UPDATE cost_line SET ip_hash = '' WHERE at < :cutoff AND ip_hash <> ''"), values)
             session.commit()
 
     def ip_hashes(self) -> set[str]:
@@ -161,20 +193,11 @@ class SqlCostStore:
             if existing is None:
                 session.execute(
                     text("INSERT INTO visitor_seen (visitor_id, first_seen) VALUES (:visitor_id, :first_seen)"),
-                    {"visitor_id": visitor_id, "first_seen": _store(at)},
+                    {"visitor_id": visitor_id, "first_seen": store_date(at)},
                 )
                 session.commit()
 
 
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
-def _store(value: datetime) -> str:
-    return _aware(value).astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ")
-
-
-def _read(value: datetime | str) -> datetime:
-    if isinstance(value, str):
-        return _aware(datetime.fromisoformat(value))
-    return _aware(value)
+def _total(rows: Iterable[Any]) -> Decimal:
+    """Added here, not by the database: the costs are exact decimals kept as text."""
+    return sum((Decimal(str(row[0])) for row in rows), Decimal(0))

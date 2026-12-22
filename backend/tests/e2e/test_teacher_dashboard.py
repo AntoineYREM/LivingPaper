@@ -177,7 +177,7 @@ def test_a_teacher_reads_a_conversation_gets_a_summary_and_sees_an_alert(
     seen.get_by_role("link", name="4e B").click()
     expect(seen.locator(".alert--error")).to_be_visible()
     expect(seen.locator(".online").first).to_be_visible()
-    seen.get_by_role("link", name="Julie M.").click()
+    seen.get_by_role("link", name="Julie M.", exact=True).click()
     expect(seen.get_by_text("Hello from Julie")).to_be_visible()
     seen.get_by_role("link", name=re.compile(r"conversation", re.I)).first.click()
     seen.get_by_role("button", name="Summarize").click()

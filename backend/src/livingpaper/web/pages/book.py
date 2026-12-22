@@ -74,7 +74,6 @@ def book_page(request: Request, book_id: str, handler: str | None = None) -> Res
             else model_choices_of(request).chat_available()
         ),
         "export": None if reads_as_guest(request) else (book_service_of(request).describe_export(book.id) if is_done else None),
-        "visitor": reads_as_guest(request),
         "notice": read_notice(request, localizer_of(request)),
     }
     response = templates.response(request, "book.html", context)

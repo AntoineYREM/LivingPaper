@@ -73,7 +73,7 @@
     <ul class="contents">
         {% for row in students %}
         <li class="contents__item">
-            <p class="contents__title"><a href="{{ row.href }}">{{ row.student.name }}</a> — {{ t("student.code") }} <span data-student-code>{{ row.student.code }}</span></p>
+            <p class="contents__title"><a href="{{ row.href }}">{{ row.student.name }}</a> — {{ t("teacherClass.studentCode") }} <span data-student-code>{{ row.student.code }}</span></p>
             <p class="contents__meta">{% if row.online %}<span class="online">{{ t("teacherClass.online") }}</span> · {% endif %}{% if row.last %}{{ t("teacherClass.lastMessage", date=row.last) }}{% else %}{{ t("teacherClass.neverWrote") }}{% endif %}</p>
             <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/rename">
                 {{ csrf_input() }}
@@ -91,12 +91,7 @@
                     <button class="button button--quiet" type="submit">{{ t("teacherClass.newStudentCode") }}</button>
                 </div>
             </form>
-            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/remove">
-                {{ csrf_input() }}
-                <div class="form__actions">
-                    <button class="button button--quiet" type="submit">{{ t("teacherClass.remove") }}</button>
-                </div>
-            </form>
+            <p><a href="{{ row.href }}/remove" aria-label="{{ t('teacherDelete.remove', name=row.student.name) }}">{{ t("teacherClass.remove") }}</a></p>
         </li>
         {% endfor %}
     </ul>
@@ -107,7 +102,7 @@
         {{ csrf_input() }}
         <div class="field">
             <label class="field__label" for="student-names">{{ t("teacherClass.createStudents") }}</label>
-            <textarea class="textarea" id="student-names" name="names" rows="6"></textarea>
+            <textarea class="textarea" id="student-names" name="names" rows="6">{{ typed_names }}</textarea>
             <p class="field__hint">{{ t("teacherClass.createStudents.hint") }}</p>
         </div>
         <div class="form__actions">

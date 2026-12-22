@@ -107,7 +107,6 @@ def _context(
             if is_visitor(request)
             else model_choices_of(request).chat_available()
         ),
-        "visitor": reads_as_guest(request),
         "paragraphs": [line.strip() for line in character.chat_profile.split("\n") if line.strip()],
         "typed": typed,
         "field_errors": field_errors,

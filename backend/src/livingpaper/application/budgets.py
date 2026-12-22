@@ -4,7 +4,7 @@ The cost of each call is stored without the text of the message. A budget is che
 is finished. Days start at midnight, Europe/Paris. Personal mode never calls this."""
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
@@ -74,6 +74,10 @@ class BudgetStore(Protocol):
 
     def spent_by_ip(self, day: str, ip_hash: str) -> Decimal: ...
 
+    def spent_by_class(self, month: str, class_id: str) -> Decimal: ...
+
+    def spent_by_all_classes(self, month: str) -> Decimal: ...
+
     def record_message(self, ip_hash: str, at: datetime) -> None: ...
 
     def messages_since(self, ip_hash: str, since: datetime) -> int: ...
@@ -126,6 +130,12 @@ class MemoryBudgetStore:
             Decimal(0),
         )
 
+    def spent_by_class(self, month: str, class_id: str) -> Decimal:
+        return sum((line.cost for line in self._lines if line.class_id == class_id and line.day.startswith(month)), Decimal(0))
+
+    def spent_by_all_classes(self, month: str) -> Decimal:
+        return sum((line.cost for line in self._lines if line.class_id and line.day.startswith(month)), Decimal(0))
+
     def record_message(self, ip_hash: str, at: datetime) -> None:
         self._hits.append((ip_hash, at))
 
@@ -137,6 +147,7 @@ class MemoryBudgetStore:
 
     def forget_ips_before(self, cutoff: datetime) -> None:
         self._ips = {key: at for key, at in self._ips.items() if at >= cutoff}
+        self._lines = [line if line.at >= cutoff else replace(line, ip_hash="") for line in self._lines]
 
     def forget_hits_before(self, cutoff: datetime) -> None:
         self._hits = [(ip_hash, at) for ip_hash, at in self._hits if at >= cutoff]
@@ -306,18 +317,10 @@ class BudgetService:
         )
 
     def spent_by_class(self, class_id: str, month: str | None = None) -> Decimal:
-        current = month or paris_month(self.clock.now())
-        return sum(
-            (line.cost for line in self.store.lines() if line.class_id == class_id and line.day.startswith(current)),
-            Decimal(0),
-        )
+        return self.store.spent_by_class(month or paris_month(self.clock.now()), class_id)
 
     def spent_all_classes(self, month: str | None = None) -> Decimal:
-        current = month or paris_month(self.clock.now())
-        return sum(
-            (line.cost for line in self.store.lines() if line.class_id and line.day.startswith(current)),
-            Decimal(0),
-        )
+        return self.store.spent_by_all_classes(month or paris_month(self.clock.now()))
 
 
 def parse_money(text: str) -> Decimal | None:
@@ -331,7 +334,7 @@ def parse_money(text: str) -> Decimal | None:
 
 
 def parse_rate(text: str) -> int | None:
-    if not text.strip().isdigit():
+    if not (text.strip().isascii() and text.strip().isdigit()):
         return None
     value = int(text.strip())
     return value if value >= 1 else None

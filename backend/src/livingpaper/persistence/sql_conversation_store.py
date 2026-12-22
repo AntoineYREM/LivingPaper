@@ -1,11 +1,14 @@
 """The stored conversations of platform mode, in the database. Costs are not on these rows."""
 
-from datetime import UTC, datetime
+from collections.abc import Iterable
+from datetime import datetime
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from livingpaper.application.conversations import StoredConversation, StoredMessage
+from livingpaper.persistence.sql_dates import read_date, store_date
 
 
 class SqlConversationStore:
@@ -24,7 +27,7 @@ class SqlConversationStore:
             if row is None:
                 return None
             messages = tuple(
-                StoredMessage(str(item[0]), str(item[1]), _read(item[2] if isinstance(item[2], datetime | str) else str(item[2])))
+                StoredMessage(str(item[0]), str(item[1]), read_date(item[2]))
                 for item in session.execute(
                     text(
                         "SELECT role, content, created_at FROM conversation_message WHERE conversation_id = :id ORDER BY position"
@@ -45,22 +48,47 @@ class SqlConversationStore:
                     )
                 )
             )
-            listed = []
-            for row in rows:
-                messages = tuple(
-                    StoredMessage(
-                        str(item[0]), str(item[1]), _read(item[2] if isinstance(item[2], datetime | str) else str(item[2]))
-                    )
-                    for item in session.execute(
-                        text(
-                            "SELECT role, content, created_at FROM conversation_message "
-                            "WHERE conversation_id = :id ORDER BY position"
-                        ),
-                        {"id": row[0]},
+            messages = _by_conversation(
+                session.execute(
+                    text(
+                        "SELECT conversation_id, role, content, created_at FROM conversation_message "
+                        "ORDER BY conversation_id, position"
                     )
                 )
-                listed.append(_conversation(row, messages))
-        return tuple(listed)
+            )
+        return tuple(_conversation(row, tuple(messages.get(str(row[0]), ()))) for row in rows)
+
+    def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
+        with self._sessions() as session:
+            rows = list(
+                session.execute(
+                    text(
+                        "SELECT id, visitor_id, book_id, character_position, character_name, book_title, created_at, updated_at, blocked, "
+                        "student_id, class_id, summary, summary_at, summary_message_count FROM conversation "
+                        "WHERE student_id = :student_id ORDER BY updated_at DESC, id DESC"
+                    ),
+                    {"student_id": student_id},
+                )
+            )
+            messages = _by_conversation(
+                session.execute(
+                    text(
+                        "SELECT m.conversation_id, m.role, m.content, m.created_at FROM conversation_message m "
+                        "JOIN conversation c ON c.id = m.conversation_id WHERE c.student_id = :student_id "
+                        "ORDER BY m.conversation_id, m.position"
+                    ),
+                    {"student_id": student_id},
+                )
+            )
+        return tuple(_conversation(row, tuple(messages.get(str(row[0]), ()))) for row in rows)
+
+    def student_ids_before(self, cutoff: datetime) -> tuple[str, ...]:
+        with self._sessions() as session:
+            rows = session.execute(
+                text("SELECT id FROM conversation WHERE student_id IS NOT NULL AND updated_at <= :cutoff"),
+                {"cutoff": store_date(cutoff)},
+            )
+            return tuple(str(row[0]) for row in rows)
 
     def save(self, conversation: StoredConversation) -> None:
         with self._sessions() as session:
@@ -72,13 +100,13 @@ class SqlConversationStore:
                 "character_position": conversation.character_position,
                 "character_name": conversation.character_name,
                 "book_title": conversation.book_title,
-                "created_at": _store(conversation.created_at),
-                "updated_at": _store(conversation.updated_at),
+                "created_at": store_date(conversation.created_at),
+                "updated_at": store_date(conversation.updated_at),
                 "blocked": conversation.blocked,
                 "student_id": conversation.student_id,
                 "class_id": conversation.class_id,
                 "summary": conversation.summary,
-                "summary_at": None if conversation.summary_at is None else _store(conversation.summary_at),
+                "summary_at": None if conversation.summary_at is None else store_date(conversation.summary_at),
                 "summary_message_count": conversation.summary_message_count,
             }
             if exists is None:
@@ -114,7 +142,7 @@ class SqlConversationStore:
                         "position": position,
                         "role": message.role,
                         "content": message.content,
-                        "created_at": _store(message.created_at),
+                        "created_at": store_date(message.created_at),
                     },
                 )
             session.commit()
@@ -131,6 +159,14 @@ class SqlConversationStore:
             return True
 
 
+def _by_conversation(rows: Iterable[Any]) -> dict[str, list[StoredMessage]]:
+    """One query for the messages of a whole list, not one for each conversation."""
+    found: dict[str, list[StoredMessage]] = {}
+    for conversation_id, role, content, created_at in rows:
+        found.setdefault(str(conversation_id), []).append(StoredMessage(str(role), str(content), read_date(created_at)))
+    return found
+
+
 def _conversation(row: object, messages: tuple[StoredMessage, ...]) -> StoredConversation:
     item: tuple[object, ...] = tuple(row)  # type: ignore[arg-type]
     created, updated = item[6], item[7]
@@ -141,29 +177,13 @@ def _conversation(row: object, messages: tuple[StoredMessage, ...]) -> StoredCon
         character_position=int(str(item[3])),
         character_name=str(item[4]),
         book_title=str(item[5]),
-        created_at=_read(created if isinstance(created, datetime | str) else str(created)),
-        updated_at=_read(updated if isinstance(updated, datetime | str) else str(updated)),
+        created_at=read_date(created),
+        updated_at=read_date(updated),
         messages=messages,
         blocked=bool(item[8]) if len(item) > 8 else False,
         student_id=None if len(item) < 10 or item[9] is None else str(item[9]),
         class_id=None if len(item) < 11 or item[10] is None else str(item[10]),
         summary=None if len(item) < 12 or item[11] is None else str(item[11]),
-        summary_at=None
-        if len(item) < 13 or item[12] is None
-        else _read(item[12] if isinstance(item[12], datetime | str) else str(item[12])),
+        summary_at=None if len(item) < 13 or item[12] is None else read_date(item[12]),
         summary_message_count=None if len(item) < 14 or item[13] is None else int(str(item[13])),
     )
-
-
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
-def _store(value: datetime) -> str:
-    return _aware(value).astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ")
-
-
-def _read(value: datetime | str) -> datetime:
-    if isinstance(value, str):
-        return _aware(datetime.fromisoformat(value))
-    return _aware(value)

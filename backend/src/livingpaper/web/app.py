@@ -66,6 +66,7 @@ from livingpaper.persistence.sql_conversation_store import SqlConversationStore
 from livingpaper.persistence.sql_cost_store import SqlCostStore
 from livingpaper.persistence.sql_link_tokens import SqlLinkTokens
 from livingpaper.persistence.sql_offer_store import SqlOfferStore
+from livingpaper.persistence.sql_old_rows import forget_old_rows
 from livingpaper.persistence.sql_student_store import SqlStudentStore
 from livingpaper.persistence.sql_teacher_store import SqlTeacherStore
 from livingpaper.persistence.sqlite_passage_index import FILE_NAME as PASSAGES_FILE_NAME
@@ -363,8 +364,8 @@ async def _run_analyses(app: FastAPI) -> AsyncIterator[None]:
     is interrupted at the next start. A database that cannot be reached or migrated stops the start."""
     settings: Settings = app.state.settings
     await asyncio.to_thread(migrate, app.state.database)
-    await asyncio.to_thread(app.state.students.purge)
-    purge = asyncio.create_task(_purge_students(app))
+    await asyncio.to_thread(_forget_old_data, app)
+    purge = asyncio.create_task(_forget_old_data_daily(app))
     async with open_checkpointer(settings.data_directory) as checkpointer:
         analyzer: BookAnalyzer = app.state.make_analyzer(checkpointer)
         worker: AnalysisWorker = app.state.analysis_worker
@@ -416,10 +417,22 @@ class _AppClock:
         return self.app.state.clock.now()
 
 
-async def _purge_students(app: FastAPI) -> None:
+def _forget_old_data(app: FastAPI) -> None:
+    """What the privacy page promises to delete: students and their conversations after a year, addresses after 30 days."""
+    app.state.students.purge()
+    app.state.budgets.clock = app.state.clock
+    app.state.budgets.forget_old_ips()
+    forget_old_rows(open_sessions(app.state.database), app.state.clock.now())
+
+
+async def _forget_old_data_daily(app: FastAPI) -> None:
     while True:
         await asyncio.sleep(24 * 3600)
-        await asyncio.to_thread(app.state.students.purge)
+        try:
+            await asyncio.to_thread(_forget_old_data, app)
+        except Exception as error:
+            # A database away for a moment must not stop the deletions of the next days.
+            logger.error("The old data could not be deleted: %s.", type(error).__name__)
 
 
 class _ClassChatSettings:

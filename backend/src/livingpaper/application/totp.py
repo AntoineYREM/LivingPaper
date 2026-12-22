@@ -30,7 +30,7 @@ def totp_code(secret: str, now: datetime | None = None) -> str:
 def matching_step(secret: str, code: str, now: datetime, last_step: int | None) -> int | None:
     """The time step of a valid code that was not already used, or None."""
     digits = "".join(code.split())
-    if len(digits) != DIGITS or not digits.isdigit():
+    if len(digits) != DIGITS or not digits.isascii() or not digits.isdigit():
         return None
     current = _step(now)
     for step in range(current - WINDOW, current + WINDOW + 1):
