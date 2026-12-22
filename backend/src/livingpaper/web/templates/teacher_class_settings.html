@@ -20,7 +20,7 @@
     <fieldset class="field">
         <legend class="field__label">{{ t("teacherHome.books") }}</legend>
         {% for book in books %}
-        <label class="choice"><input type="checkbox" name="book" value="{{ book.id }}"{% if book.checked %} checked="checked"{% endif %} /> {{ book.title }}</label>
+        <div class="choice"><label class="choice"><input type="checkbox" name="book" value="{{ book.id }}"{% if book.checked %} checked="checked"{% endif %} /> {{ book.title }}</label> <a href="/books/{{ book.id }}" target="_blank" rel="noopener" aria-label="{{ t('teacherHome.seeBook.label', title=book.title) }}">{{ t("teacherHome.seeBook") }}</a></div>
         {% endfor %}
     </fieldset>
     <div class="form__actions">

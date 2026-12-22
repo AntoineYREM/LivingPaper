@@ -52,8 +52,8 @@ def needs_admin(method: str, path: str) -> bool:
 
 def _hidden_from_visitor(connection: HTTPConnection, path: str) -> bool:
     """A book that exists and is not offered to the public is not shown to a visitor: every URL of it answers 404.
-    A student sees only the usable books of their class. A missing book stays a missing book, so an admin POST to it is
-    still refused as 403."""
+    A student sees only the usable books of their class, a teacher also those offered to classes. A missing book stays a missing
+    book, so an admin POST to it is still refused as 403."""
     if not path.startswith("/books/"):
         return False
     parsed = BookId.try_parse(path[len("/books/") :].split("/", 1)[0])
@@ -64,7 +64,10 @@ def _hidden_from_visitor(connection: HTTPConnection, path: str) -> bool:
     student = getattr(connection.state, "student", None)
     if student is not None:
         return str(parsed) not in connection.app.state.classes.usable_books(student.class_id)
-    return not connection.app.state.platform_offer.is_offered_to_public(str(parsed))
+    offer = connection.app.state.platform_offer
+    if getattr(connection.state, "teacher", None) is not None and offer.is_offered_to_classes(str(parsed)):
+        return False
+    return not offer.is_offered_to_public(str(parsed))
 
 
 def sign_in_redirect(path: str, query: str) -> RedirectResponse:

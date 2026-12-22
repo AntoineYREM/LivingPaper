@@ -298,6 +298,9 @@ def _class(request: Request, classroom: Classroom, error: str | None, typed_name
             "typed_names": typed_names,
             "chat_on": state.on,
             "chat_text": t(state.text_key) if state.text_key else "",
+            "books": [
+                book for book in _book_choices(request, []) if book["id"] in request.app.state.classes.usable_books(classroom.id)
+            ],
             "students": student_rows(request, classroom.id),
             "alerts": teacher_alerts(request, classroom.teacher_id, classroom.id),
         },

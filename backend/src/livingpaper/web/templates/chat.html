@@ -6,14 +6,14 @@
 {% set sheet = "/books/" ~ book.id ~ "/characters/" ~ character.position %}
 {% set back = t("nav.backToSheet", name=character.name) %}
 {% if not chat_available %}
-<p class="crumb"><a href="{{ sheet }}">{{ back }}</a></p>
+<p class="crumb"><a href="{{ sheet }}{{ "?" ~ trial_query if trial }}">{{ back }}</a></p>
 <h1>{{ t("chat.title", name=character.name) }}</h1>
 {% include "partials/spoilers.html" %}
 {% include "partials/chat_off.html" %}
 {% else %}
 {#- One line of head, so the conversation gets the screen (PAPER-43). #}
 <header class="chat-head">
-    <a class="chat-head__back" href="{{ sheet }}" aria-label="{{ back }}">{{ t("chat.back") }}</a>
+    <a class="chat-head__back" href="{{ sheet }}{{ "?" ~ trial_query if trial }}" aria-label="{{ back }}">{{ t("chat.back") }}</a>
     <div class="chat-head__who">
         <h1 class="chat-head__name" id="chat-name">{{ character.name }}</h1>
         <p class="chat-head__book">{{ book.title }}</p>
@@ -27,13 +27,13 @@
     </div>
 </noscript>
 
-<div class="chat js-only" id="chat" data-endpoint="{{ sheet }}/chat?handler=Message" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
+<div class="chat js-only" id="chat" data-endpoint="{{ sheet }}/chat?handler=Message{{ "&" ~ trial_query if trial }}" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
     {#- Asked by the script when the way back is taken with something said (PAPER-101): in the page, not a browser dialog. #}
     <div class="chat-leave" id="chat-leave" role="alertdialog" aria-labelledby="chat-leave-title" aria-describedby="chat-leave-text" hidden>
         <p><strong id="chat-leave-title">{{ t("chat.leave.title") }}</strong> <span id="chat-leave-text">{% if kept %}{{ t("chat.leave.kept") }}{% else %}{{ t("chat.leave.body") }}{% endif %}</span></p>
         <div class="chat-leave__actions">
             <button type="button" class="button button--small button--quiet" id="chat-stay">{{ t("chat.leave.stay") }}</button>
-            <a class="button button--small button--danger" id="chat-go" href="{{ sheet }}">{% if kept %}{{ t("chat.leave.keptGo") }}{% else %}{{ t("chat.leave.go") }}{% endif %}</a>
+            <a class="button button--small button--danger" id="chat-go" href="{{ sheet }}{{ "?" ~ trial_query if trial }}">{% if kept %}{{ t("chat.leave.keptGo") }}{% else %}{{ t("chat.leave.go") }}{% endif %}</a>
         </div>
     </div>
     <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
@@ -48,7 +48,7 @@
                 <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.love") }}</button>
             </div>
             {% if not kept %}
-            <p class="field__hint">{{ t("chat.unsaved") }}</p>
+            <p class="field__hint">{{ t("chat.trial", name=trial.name) if trial else t("chat.unsaved") }}</p>
             {% endif %}
         </div>
         <ol class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="{{ t('chat.log', name=character.name) }}">
@@ -73,7 +73,7 @@
         </div>
         {% endif %}
         {#- Shown when the conversation is over: closed by the site, or full. #}
-        <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--quiet" href="{{ sheet }}/chat">{{ t("chat.new") }}</a></p>
+        <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--quiet" href="{{ sheet }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.new") }}</a></p>
     </div>
     <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
     <p class="field__hint chat__hint" id="chat-hint">{{ t("chat.hint") }}</p>

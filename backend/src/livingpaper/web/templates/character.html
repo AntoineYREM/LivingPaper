@@ -3,7 +3,7 @@
 {% block title %}{{ character.name }}{% endblock %}
 {% macro described(id, error) %}{{ id }}-hint{% if error %} {{ id }}-error{% endif %}{% endmacro %}
 {% block content %}
-<p class="crumb"><a href="/books/{{ book.id }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
+<p class="crumb"><a href="/books/{{ book.id }}{{ "?" ~ trial_query if trial }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
 <h1>{{ character.name }}</h1>
 {% include "partials/spoilers.html" %}
 {% if summary %}
@@ -26,7 +26,7 @@
 </p>
 <p class="contents__meta start">{{ talk.updated_at | paris }} — {{ talk.opening }}</p>
 {% else %}
-<p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+<p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.start", name=character.name) }}</a></p>
 {% endif %}
 {% else %}
 {% include "partials/chat_off.html" %}
@@ -45,7 +45,7 @@
 </section>
 
 {% if chat_available and not talk %}
-<p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+<p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.start", name=character.name) }}</a></p>
 {% endif %}
 
 <hr class="ornament" />

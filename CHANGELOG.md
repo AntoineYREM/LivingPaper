@@ -138,6 +138,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A teacher opens every book offered to classes, and tries it from a class (PAPER-166): the characters answer with the model, the
+  moderation and the budget of that class, and nothing is kept. Another class pays nothing.
 - The admin lands on a dashboard (PAPER-165): new alerts and waiting requests, a list of what is left to open the site, the spending of
   the day and of the month, and a link to every page. The menu goes from ten entries to four. The offer page moves to `/admin/offer`.
 - The summary of a book and the short descriptions of its characters are shown in the language of the reader (PAPER-164). The three

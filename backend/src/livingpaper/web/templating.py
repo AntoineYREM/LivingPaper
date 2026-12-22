@@ -24,7 +24,7 @@ from livingpaper.web.dates import paris_stamp
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.money import money_filter
 from livingpaper.web.version import app_version
-from livingpaper.web.visitor import reads_as_guest
+from livingpaper.web.visitor import reads_as_guest, trial_class
 
 TEMPLATES_DIRECTORY = Path(__file__).parent / "templates"
 
@@ -63,6 +63,9 @@ class Templates:
             "student_signed_in": getattr(request.state, "student", None) is not None,
             # Who only reads and chats, a visitor or a student: the page of a book hides from them what changes it.
             "guest": reads_as_guest(request),
+            # A teacher trying a book for a class: the links between the pages of the book keep the class.
+            "trial": trial_class(request),
+            "trial_query": "" if trial_class(request) is None else f"class={request.state.trial.id}",
             "visitor": request.app.state.settings.mode == "platform"
             and not bool(getattr(request.state, "admin_signed_in", False))
             and getattr(request.state, "student", None) is None,

@@ -332,10 +332,11 @@ def test_a_teacher_session_wins_over_a_student_session(
         client.cookies.set(STUDENT_COOKIE, student_cookie)
 
     home = client.get("/")
-    hidden = client.get(f"/books/{book}")
+    as_teacher = client.get(f"/books/{book}")
 
     assert home.status_code == 302
-    assert hidden.status_code == 404
+    # The page of the teacher (PAPER-166), not the one of the student, who would chat from here.
+    assert "Try this book from a class" in as_teacher.text
     _ = joined
 
 

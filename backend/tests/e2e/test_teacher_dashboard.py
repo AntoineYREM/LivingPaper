@@ -111,10 +111,18 @@ def _open_class(page: object, url: str, secret: str, mailer: RecordingMailer, ll
     page.get_by_role("button", name="Save the password").click()  # type: ignore[attr-defined]
     page.goto("/teacher")  # type: ignore[attr-defined]
     page.locator("#class-name").fill("4e B")  # type: ignore[attr-defined]
-    page.get_by_label(BOOK).check()  # type: ignore[attr-defined]
+    page.get_by_role("checkbox", name=BOOK).check()  # type: ignore[attr-defined]
     page.locator("#class-informed").check()  # type: ignore[attr-defined]
     page.get_by_role("button", name="Create the class").click()  # type: ignore[attr-defined]
     class_code = page.locator("[data-class-code]").inner_text().strip()  # type: ignore[attr-defined]
+    # The teacher tries the book before the students (PAPER-166).
+    page.get_by_role("link", name=BOOK).click()  # type: ignore[attr-defined]
+    page.get_by_role("link", name=re.compile(r"^Chat with ")).first.click()  # type: ignore[attr-defined]
+    expect(page.get_by_text("nothing is kept")).to_be_visible()  # type: ignore[attr-defined]
+    page.locator("#chat-message").fill("Hello from the teacher")  # type: ignore[attr-defined]
+    page.get_by_role("button", name="Send").click()  # type: ignore[attr-defined]
+    expect(page.locator("#chat-log .message--character")).to_be_visible()  # type: ignore[attr-defined]
+    page.goto("/teacher")  # type: ignore[attr-defined]
     page.get_by_role("banner").get_by_role("button", name="Sign out").click()  # type: ignore[attr-defined]
     return str(class_code)
 

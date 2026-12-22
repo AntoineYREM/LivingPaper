@@ -58,4 +58,16 @@
         </form>
     </details>
 </section>
+
+{% if books %}
+<section aria-labelledby="books">
+    <h2 id="books">{{ t("teacherClass.books") }}</h2>
+    <p>{{ t("teacherClass.books.try") }}</p>
+    <ul class="contents">
+        {% for book in books %}
+        <li class="contents__item"><a class="contents__title" href="/books/{{ book.id }}?class={{ classroom.id }}">{{ book.title }}</a></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 {% endblock %}

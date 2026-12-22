@@ -21,13 +21,10 @@ from livingpaper.web.page_notice import CHARACTER_SAVED, forget_notice, read_not
 from livingpaper.web.pages.common import book_service_of, library_of, model_choices_of, parse_book_id
 from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import (
-    is_student,
-    is_visitor,
+    guest_chat_available,
     open_talks,
     reads_as_guest,
     refuse_hidden_book,
-    student_chat_available,
-    visitor_chat_available,
 )
 
 router = APIRouter()
@@ -103,10 +100,8 @@ def _context(
         "is_example": found.is_example,
         "talk": open_talks(request, found.book.id).get(character.position),
         "chat_available": (
-            student_chat_available(request)
-            if is_student(request)
-            else visitor_chat_available(request)
-            if is_visitor(request)
+            guest_chat_available(request, found.book.id)
+            if reads_as_guest(request)
             else model_choices_of(request).chat_available()
         ),
         "paragraphs": [line.strip() for line in character.chat_profile.split("\n") if line.strip()],

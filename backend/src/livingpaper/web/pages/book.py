@@ -26,13 +26,10 @@ from livingpaper.web.pages.common import (
 )
 from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import (
-    is_student,
-    is_visitor,
+    guest_chat_available,
     open_talks,
     reads_as_guest,
     refuse_hidden_book,
-    student_chat_available,
-    visitor_chat_available,
 )
 
 router = APIRouter()
@@ -75,13 +72,7 @@ def _page(request: Request, found: BookLookup, error: str | None = None) -> Resp
         "facts": presenter.facts(book) if is_done else [],
         "talks": open_talks(request, book.id),
         "chat_available": is_done
-        and (
-            student_chat_available(request)
-            if is_student(request)
-            else visitor_chat_available(request)
-            if is_visitor(request)
-            else model_choices_of(request).chat_available()
-        ),
+        and (guest_chat_available(request, book.id) if reads_as_guest(request) else model_choices_of(request).chat_available()),
         "export": None if reads_as_guest(request) else (book_service_of(request).describe_export(book.id) if is_done else None),
         "error": error,
         "translate_into": _missing_languages(request, found),

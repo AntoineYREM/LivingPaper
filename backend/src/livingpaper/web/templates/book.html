@@ -2,7 +2,11 @@
 {% extends "layout.html" %}
 {% block title %}{{ book.title }}{% endblock %}
 {% block content %}
+{% if trial %}
+<p class="crumb"><a href="/teacher/classes/{{ trial.id }}">{{ trial.name }}</a></p>
+{% else %}
 <p class="crumb"><a href="{{ '/' if guest else ('/examples' if is_example else '/') }}">{{ t("nav.backHome") if guest else (t("nav.backToExamples") if is_example else t("nav.backToLibrary")) }}</a></p>
+{% endif %}
 <h1>{{ book.title }}</h1>
 {% if is_done %}
 {% include "partials/spoilers.html" %}
@@ -49,9 +53,9 @@
                 <a class="button button--small js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat?conversation={{ talk.id }}" aria-label="{{ t('chat.continueWith', name=character.name) }}">{{ t("chat.continue") }}</a>
                 {% endif %}
                 {% if chat_available %}
-                <a class="button button--small button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat" aria-label="{{ t('chat.start', name=character.name) }}">{{ t("chat.cast") }}</a>
+                <a class="button button--small button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}" aria-label="{{ t('chat.start', name=character.name) }}">{{ t("chat.cast") }}</a>
                 {% endif %}
-                <a class="cast__link" href="/books/{{ book.id }}/characters/{{ character.position }}" aria-label="{{ t('book.cast.profileLabel', name=character.name) }}">{{ t("book.cast.profile") }}</a>
+                <a class="cast__link" href="/books/{{ book.id }}/characters/{{ character.position }}{{ "?" ~ trial_query if trial }}" aria-label="{{ t('book.cast.profileLabel', name=character.name) }}">{{ t("book.cast.profile") }}</a>
             </div>
         </li>
         {% endfor %}

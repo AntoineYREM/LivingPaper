@@ -25,9 +25,11 @@ from starlette.responses import Response, StreamingResponse
 from starlette.types import Send
 
 from livingpaper.application.alerts import AlertService
+from livingpaper.application.books import BookLookup
 from livingpaper.application.budgets import BudgetService
 from livingpaper.application.character_chat import CharacterChat, ChatFailure, ChatReplyError, is_conversation_id
 from livingpaper.application.chat_models import ChatBill, ChatMessage, UsageMeter
+from livingpaper.application.classes import Classroom
 from livingpaper.application.conversation import ConversationLimits, check_conversation
 from livingpaper.application.conversations import ConversationService
 from livingpaper.application.moderation import Judgement, openai_moderation_key
@@ -42,7 +44,7 @@ from livingpaper.web.pages.character import find_character
 from livingpaper.web.pages.common import is_handler, model_choices_of
 from livingpaper.web.student_session import STUDENT_COOKIE
 from livingpaper.web.templating import templates_of
-from livingpaper.web.visitor import is_student, is_visitor, student_chat_available, visitor_chat_available
+from livingpaper.web.visitor import class_chat_state, guest_chat_available, is_student, is_visitor, trial_class
 from livingpaper.web.visitor_id import visitor_id
 
 router = APIRouter()
@@ -58,12 +60,9 @@ def chat_page(request: Request, book_id: str, position: int, conversation: str |
     t = localizer_of(request)
     student = is_student(request)
     visitor = is_visitor(request)
-    if student:
-        available = student_chat_available(request)
-    elif visitor:
-        available = visitor_chat_available(request)
-    else:
-        available = model_choices_of(request).chat_available()
+    trial = trial_class(request)
+    guest = student or visitor
+    available = guest_chat_available(request, found.book.id) if guest else model_choices_of(request).chat_available()
     stored = _opened(request, found.book, character, conversation)
     history = [{"role": message.role, "content": message.content} for message in stored.messages] if stored else []
     context = {
@@ -74,11 +73,11 @@ def chat_page(request: Request, book_id: str, position: int, conversation: str |
         "body_class": "is-chat" if available else None,
         "max_length": ConversationLimits.MAX_MESSAGE_LENGTH,
         "script_texts": json.dumps(_script_texts(t, character), ensure_ascii=False).replace("<", "\\u003c"),
-        "kept": visitor or student,
+        "kept": guest and trial is None,
         "conversation_id": stored.id if stored else "",
         "history": json.dumps(history, ensure_ascii=False).replace("<", "\\u003c"),
         "history_messages": history,
-        "turnstile_site_key": _turnstile_site_key(request) if visitor else "",
+        "turnstile_site_key": _turnstile_site_key(request) if visitor and trial is None else "",
         "blocked": bool(stored.blocked) if stored else False,
         "blocked_text": t("chat.blocked") if stored and stored.blocked else "",
     }
@@ -103,10 +102,14 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
         if problem is not None or conversation is None:
             logger.info("A conversation was refused: %s.", problem)
             return Response(status_code=400)
+    # A teacher trying a book for one of their classes: the rules, the model and the budget of the class, and nothing is kept.
+    trial = trial_class(request)
+    if trial is not None:
+        return await _trial_message(request, found, character, conversation, conversation_id, trial)
     if student:
         available = True
     elif visitor:
-        available = visitor_chat_available(request)
+        available = guest_chat_available(request, found.book.id)
     else:
         available = model_choices_of(request).chat_available()
     if not available:
@@ -204,6 +207,34 @@ async def chat_message(request: Request, book_id: str, position: int, handler: s
         raise
 
 
+async def _trial_message(
+    request: Request,
+    found: BookLookup,
+    character: Character,
+    conversation: list[ChatMessage],
+    conversation_id: str | None,
+    trial: Classroom,
+) -> Response:
+    """The page holds the whole conversation, as in personal mode. A message stopped by the moderation is not answered and leaves
+    no alert: an alert is about a student."""
+    refused = _class_gate(request, trial.id, f"teacher:{trial.teacher_id}")
+    if refused is not None:
+        return refused
+    try:
+        judgement, _ = await _judge_visitor(request, conversation, from_store=False)
+        conversation_id = conversation_id or secrets.token_hex(16)
+        if judgement.blocked:
+            return _blocked_reply(request, conversation_id, closed=False)
+        shelf = BookShelf.EXAMPLES if found.is_example else BookShelf.LIBRARY
+        chat = character_chat_of(request)
+        events = _events(request, chat, found.book, character, conversation, shelf, conversation_id, None, ChatBill())
+        headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+        return _ClosingStream(events, media_type="application/x-ndjson; charset=utf-8", headers=headers, request=request)
+    except Exception:
+        _release_reply(request)
+        raise
+
+
 class _ClosingStream(StreamingResponse):
     """Closes the reply when the visitor leaves, so the cost is stored and the in-flight slot is released."""
 
@@ -233,7 +264,7 @@ class _ClosingStream(StreamingResponse):
 
 def character_chat_of(request: Request) -> CharacterChat:
     make: Any = request.app.state.make_character_chat
-    chat: CharacterChat = make(is_visitor(request), is_student(request))
+    chat: CharacterChat = make(is_visitor(request), is_student(request) or trial_class(request) is not None)
     return chat
 
 
@@ -510,9 +541,10 @@ def _store_bill(request: Request, bill: ChatBill, conversation: list[ChatMessage
     budgets = request.app.state.budgets
     budgets.clock = request.app.state.clock
     student = getattr(request.state, "student", None)
-    vid = "" if student is not None else visitor_id(request)
-    ip_hash = "" if student is not None else request.app.state.ip_hasher.hash_ip(_client_ip(request))
-    class_id = None if student is None else student.class_id
+    trial = trial_class(request)
+    class_id = trial.id if trial is not None else None if student is None else student.class_id
+    vid = "" if class_id is not None else visitor_id(request)
+    ip_hash = "" if class_id is not None else request.app.state.ip_hasher.hash_ip(_client_ip(request))
     now = request.app.state.clock.now()
     day = paris_day(now)
     try:
@@ -588,26 +620,30 @@ def _student_history(
 
 
 def _student_gate(request: Request) -> Response | None:
-    t = localizer_of(request)
     student = request.state.student
-    request.app.state.class_chat.clock = request.app.state.clock
-    request.app.state.class_chat.budgets.clock = request.app.state.clock
-    state = request.app.state.class_chat.state(student.class_id)
+    return _class_gate(request, student.class_id, student.id)
+
+
+def _class_gate(request: Request, class_id: str, writer: str) -> Response | None:
+    """The state of the class, the messages of the writer in the last hour, and one reply at a time. writer: a student, or a
+    teacher who tries a book."""
+    t = localizer_of(request)
+    state = class_chat_state(request, class_id)
     if not state.on:
-        if state.reason in {"closed", "teacher_disabled"}:
+        if is_student(request) and state.reason in {"closed", "teacher_disabled"}:
             request.app.state.students.sign_out(request.cookies.get(STUDENT_COOKIE))
         return _calm(t(state.text_key) if state.text_key else t("classChat.closed"))
     students = request.app.state.students
     students.clock = request.app.state.clock
     limit = request.app.state.budgets.limits().messages_per_hour
-    if not students.allow_message(student.id, limit):
+    if not students.allow_message(writer, limit):
         return _calm(t("chat.rateLimit"))
-    if not students.begin_reply(student.id):
+    if not students.begin_reply(writer):
         return _calm(t("chat.busy"))
     try:
-        students.record_message(student.id)
+        students.record_message(writer)
     except Exception:
-        students.end_reply(student.id)
+        students.end_reply(writer)
         raise
-    request.state.student_reply = student.id
+    request.state.student_reply = writer
     return None

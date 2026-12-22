@@ -106,14 +106,14 @@ def test_a_teacher_creates_a_class_with_two_books_and_sees_its_code(
 
         page.goto("/teacher")
         page.locator("#class-name").fill("4e B")
-        page.get_by_label(FIRST_BOOK).check()
-        page.get_by_label(SECOND_BOOK).check()
+        page.get_by_role("checkbox", name=FIRST_BOOK).check()
+        page.get_by_role("checkbox", name=SECOND_BOOK).check()
         page.get_by_role("button", name="Create the class").click()
         expect(page.get_by_text("Tick that you informed your students")).to_be_visible()
 
         page.locator("#class-name").fill("4e B")
-        page.get_by_label(FIRST_BOOK).check()
-        page.get_by_label(SECOND_BOOK).check()
+        page.get_by_role("checkbox", name=FIRST_BOOK).check()
+        page.get_by_role("checkbox", name=SECOND_BOOK).check()
         page.locator("#class-informed").check()
         page.get_by_role("button", name="Create the class").click()
         expect(page.locator("h1")).to_have_text("4e B")

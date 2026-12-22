@@ -118,7 +118,7 @@ def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
     page.get_by_role("button", name="Save the password").click()
     page.goto("/teacher")
     page.locator("#class-name").fill("4e B")
-    page.get_by_label(BOOK).check()
+    page.get_by_role("checkbox", name=BOOK).check()
     page.locator("#class-informed").check()
     page.get_by_role("button", name="Create the class").click()
     class_code = page.locator("[data-class-code]").inner_text().strip()
