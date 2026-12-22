@@ -1,0 +1,62 @@
+{#- What changes a class: its name and books, its code, closing it. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherClass.settings") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
+<h1>{{ t("teacherClass.settings") }}</h1>
+<p>{{ t("teacherClass.spent", amount=spent) }}</p>
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}">
+    {{ csrf_input() }}
+    <div class="field">
+        <label class="field__label" for="class-name">{{ t("teacherHome.name") }}</label>
+        <input class="input" id="class-name" name="name" type="text" value="{{ typed_name }}" required />
+    </div>
+    <fieldset class="field">
+        <legend class="field__label">{{ t("teacherHome.books") }}</legend>
+        {% for book in books %}
+        <label class="choice"><input type="checkbox" name="book" value="{{ book.id }}"{% if book.checked %} checked="checked"{% endif %} /> {{ book.title }}</label>
+        {% endfor %}
+    </fieldset>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("teacherClass.save") }}</button>
+    </div>
+</form>
+
+<section aria-labelledby="code">
+    <h2 id="code">{{ t("teacherClass.code") }}</h2>
+    <p class="big-code" data-class-code>{{ classroom.code }}</p>
+    <details class="confirm">
+        <summary class="button button--small button--quiet">{{ t("teacherClass.newCode") }}</summary>
+        <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/code">
+            {{ csrf_input() }}
+            <p>{{ t("teacherClass.newCode.warning") }}</p>
+            <div class="form__actions">
+                <button class="button button--danger" type="submit">{{ t("teacherClass.newCode.confirm") }}</button>
+            </div>
+        </form>
+    </details>
+</section>
+
+<section aria-labelledby="closing">
+    {% if classroom.closed %}
+    <h2 id="closing">{{ t("teacherClass.closed") }}</h2>
+    <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/reopen">
+        {{ csrf_input() }}
+        <button class="button button--quiet" type="submit">{{ t("teacherClass.reopen") }}</button>
+    </form>
+    {% else %}
+    <h2 id="closing">{{ t("teacherClass.close") }}</h2>
+    <p>{{ t("teacherClass.close.body") }}</p>
+    <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/close">
+        {{ csrf_input() }}
+        <button class="button button--quiet" type="submit">{{ t("teacherClass.close") }}</button>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

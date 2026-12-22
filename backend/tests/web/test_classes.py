@@ -436,3 +436,23 @@ def test_a_disabled_teachers_classes_are_off(
 
     assert state.on is False
     assert state.reason == "teacher_disabled"
+
+
+def test_creating_a_class_opens_it_and_what_changes_it_is_on_its_settings_page(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    _ready_teacher(client, app, secret, clock, mailer)
+    created = _create(client, "4e B", [])
+    classroom = app.state.classes.list_all()[0]
+    address = f"/teacher/classes/{classroom.id}"
+    page = client.get(address).text
+    settings = client.get(f"{address}/settings").text
+    refused = post_form(client, address, {"name": " "}, page=address)
+    client.cookies.clear()
+
+    assert created.headers["location"] == address
+    assert classroom.code in page and 'id="class-name"' not in page and "/close" not in page
+    assert 'id="class-name"' in settings and "/close" in settings and f"{address}/code" in settings
+    assert refused.status_code == 200 and "Class settings" in text_of(refused.text)
+    assert client.get(f"{address}/settings").status_code == 302

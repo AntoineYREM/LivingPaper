@@ -32,7 +32,7 @@ REFUSAL_KEYS = {
 def student_page(request: Request, class_id: str, student_id: str) -> Response:
     teacher = _dashboard_teacher(request)
     classroom, student = _owned_student(request, teacher, class_id, student_id)
-    return _student(request, classroom, student, None)
+    return student_view(request, classroom, student, None)
 
 
 @router.get("/teacher/classes/{class_id}/students/{student_id}/conversations/{conversation_id}")
@@ -126,7 +126,7 @@ def confirm_remove_student(request: Request, class_id: str, student_id: str) -> 
             "title": t("teacherDelete.remove", name=student.name),
             "lead": t("teacherDelete.remove.lead"),
             "action": f"/teacher/classes/{class_id}/students/{student_id}/remove",
-            "cancel": f"/teacher/classes/{class_id}",
+            "cancel": f"/teacher/classes/{class_id}/students/{student_id}",
         },
     )
 
@@ -171,7 +171,6 @@ def student_rows(request: Request, class_id: str) -> list[dict[str, object]]:
             {
                 "student": student,
                 "online": student_is_online(student.last_message_at, now),
-                "last": None if student.last_message_at is None else paris_stamp(student.last_message_at),
                 "href": f"/teacher/classes/{class_id}/students/{student.id}",
             }
         )
@@ -211,16 +210,16 @@ def _owned_conversation(
     return classroom, student, found
 
 
-def _student(request: Request, classroom: Classroom, student: Student, error: str | None) -> Response:
-    groups: dict[tuple[str, str, int], list[StoredConversation]] = {}
-    for conversation in request.app.state.conversations.of_student(student.id):
-        key = (conversation.book_title, conversation.character_name, conversation.character_position)
-        groups.setdefault(key, []).append(conversation)
-    grouped = [{"book": key[0], "character": key[1], "conversations": items} for key, items in groups.items()]
+def student_view(request: Request, classroom: Classroom, student: Student, error: str | None) -> Response:
     return templates_of(request).response(
         request,
         "teacher_student.html",
-        {"classroom": classroom, "student": student, "groups": grouped, "error": error},
+        {
+            "classroom": classroom,
+            "student": student,
+            "conversations": request.app.state.conversations.of_student(student.id),
+            "error": error,
+        },
     )
 
 

@@ -8,7 +8,8 @@
         <nav aria-label="{{ t('nav.label') }}">
             <ul class="nav">
                 {% if teacher_signed_in %}
-                <li><a href="/teacher"{% if current == "/teacher" %} aria-current="page"{% endif %}>{{ t("teacherHome.title") }}</a></li>
+                <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.home") }}</a></li>
+                <li><a href="/teacher"{% if current.startswith("/teacher") %} aria-current="page"{% endif %}>{{ t("teacherHome.title") }}</a></li>
                 {% elif student_signed_in %}
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("student.home") }}</a></li>
                 <li><a href="/class/conversations"{% if current.startswith("/class/conversations") %} aria-current="page"{% endif %}>{{ t("student.conversations") }}</a></li>

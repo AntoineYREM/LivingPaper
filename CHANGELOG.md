@@ -138,6 +138,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The page of a class shows its code and the students, one line each; its name, books, code and closing are on a settings page, and
+  what concerns a student is on the page of the student, where conversations are listed by their first words (PAPER-161). Creating
+  a class opens it.
 - A student who comes back continues a conversation from the home page, the page of the book or of the character, or starts a new
   one (PAPER-160). Their code is shown large. Leaving a conversation they can find again asks nothing; a closed or full one offers
   a new one.

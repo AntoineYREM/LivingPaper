@@ -1,4 +1,4 @@
-"""The pages of a signed-in teacher: the list of classes, and one class."""
+"""The pages of a signed-in teacher: the list of classes, one class, and its settings."""
 
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
@@ -8,7 +8,7 @@ from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.application.teachers import TeacherAccount
 from livingpaper.domain.book import BookId
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.pages.teacher_dashboard import student_rows, teacher_alerts
+from livingpaper.web.pages.teacher_dashboard import student_rows, student_view, teacher_alerts
 from livingpaper.web.teacher_session import TEACHER_COOKIE
 from livingpaper.web.templating import templates_of
 from livingpaper.web.visitor import is_admin
@@ -40,7 +40,7 @@ async def create_class(request: Request) -> Response:
         if informed and not name.strip():
             error = t("teacherHome.error.name")
         return _home(request, teacher.id, error, typed_name=name, typed_books=books, typed_informed=informed)
-    return RedirectResponse("/teacher", status_code=302)
+    return RedirectResponse(f"/teacher/classes/{created.id}", status_code=302)
 
 
 @router.get("/teacher/classes/{class_id}")
@@ -52,6 +52,17 @@ def class_page(request: Request, class_id: str) -> Response:
     if classroom is None:
         raise HTTPException(status_code=404)
     return _class(request, classroom, None)
+
+
+@router.get("/teacher/classes/{class_id}/settings")
+def class_settings(request: Request, class_id: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request)
+    classroom = request.app.state.classes.owned(teacher.id, class_id)
+    if classroom is None:
+        raise HTTPException(status_code=404)
+    return _settings(request, classroom, None)
 
 
 @router.post("/teacher/classes/{class_id}")
@@ -67,7 +78,7 @@ async def edit_class(request: Request, class_id: str) -> Response:
     books = [str(value) for value in form.getlist("book")]
     if not request.app.state.classes.update(teacher.id, class_id, name, books):
         t = localizer_of(request)
-        return _class(request, classroom, t("teacherClass.error.edit"), typed_name=name, typed_books=books)
+        return _settings(request, classroom, t("teacherClass.error.edit"), typed_name=name, typed_books=books)
     return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
 
 
@@ -122,8 +133,11 @@ async def student_rename(request: Request, class_id: str, student_id: str) -> Re
     if problem is not None:
         t = localizer_of(request)
         error = t("student.error.initial") if problem == "initial" else t("teacherClass.error.rename")
-        return _class(request, classroom, error)
-    return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
+        student = request.app.state.students.get(student_id)
+        if student is None or student.class_id != class_id:
+            raise HTTPException(status_code=404)
+        return student_view(request, classroom, student, error)
+    return RedirectResponse(f"/teacher/classes/{class_id}/students/{student_id}", status_code=302)
 
 
 @router.post("/teacher/classes/{class_id}/students/{student_id}/remove")
@@ -153,7 +167,8 @@ def _student_action(request: Request, class_id: str, student_id: str, action: st
     if action == "code":
         if students.new_code(class_id, student_id) is None:
             raise HTTPException(status_code=404)
-    elif not students.remove(class_id, student_id):
+        return RedirectResponse(f"/teacher/classes/{class_id}/students/{student_id}", status_code=302)
+    if not students.remove(class_id, student_id):
         raise HTTPException(status_code=404)
     return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
 
@@ -171,7 +186,7 @@ def _class_action(request: Request, class_id: str, action: str) -> Response:
         classes.reopen(teacher.id, class_id)
     else:
         classes.new_code(teacher.id, class_id)
-    return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
+    return RedirectResponse(f"/teacher/classes/{class_id}/settings", status_code=302)
 
 
 def _teacher(request: Request) -> TeacherAccount | None:
@@ -209,10 +224,12 @@ def _home(
         state = request.app.state.class_chat.state(classroom.id)
         if state.reason == "all_classes_budget":
             all_off = True
+        students = student_rows(request, classroom.id)
         rows.append(
             {
                 "classroom": classroom,
-                "spent": budgets.spent_by_class(classroom.id),
+                "students": len(students),
+                "online": sum(1 for row in students if row["online"]),
                 "chat_on": state.on,
                 "chat_text": t(state.text_key) if state.text_key else "",
             }
@@ -234,35 +251,43 @@ def _home(
     )
 
 
-def _class(
-    request: Request,
-    classroom: Classroom,
-    error: str | None,
-    typed_name: str | None = None,
-    typed_books: list[str] | None = None,
-    typed_names: str = "",
-) -> Response:
-    budgets = request.app.state.budgets
-    budgets.clock = request.app.state.clock
+def _class(request: Request, classroom: Classroom, error: str | None, typed_names: str = "") -> Response:
     request.app.state.class_chat.clock = request.app.state.clock
     t = localizer_of(request)
     state = request.app.state.class_chat.state(classroom.id)
-    chosen = typed_books if typed_books is not None else list(classroom.book_ids)
     return templates_of(request).response(
         request,
         "teacher_class.html",
         {
             "classroom": classroom,
-            "books": _book_choices(request, chosen),
             "error": error,
-            "typed_name": typed_name if typed_name is not None else classroom.name,
             "typed_names": typed_names,
-            "spent": budgets.spent_by_class(classroom.id),
             "chat_on": state.on,
             "chat_text": t(state.text_key) if state.text_key else "",
-            "usable": request.app.state.classes.usable_books(classroom.id),
             "students": student_rows(request, classroom.id),
             "alerts": teacher_alerts(request, classroom.teacher_id, classroom.id),
+        },
+    )
+
+
+def _settings(
+    request: Request,
+    classroom: Classroom,
+    error: str | None,
+    typed_name: str | None = None,
+    typed_books: list[str] | None = None,
+) -> Response:
+    budgets = request.app.state.budgets
+    budgets.clock = request.app.state.clock
+    return templates_of(request).response(
+        request,
+        "teacher_class_settings.html",
+        {
+            "classroom": classroom,
+            "books": _book_choices(request, typed_books if typed_books is not None else list(classroom.book_ids)),
+            "error": error,
+            "typed_name": typed_name if typed_name is not None else classroom.name,
+            "spent": budgets.spent_by_class(classroom.id),
         },
     )
 

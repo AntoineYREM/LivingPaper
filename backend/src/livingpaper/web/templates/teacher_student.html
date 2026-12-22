@@ -1,43 +1,60 @@
+{#- A student: the conversations by their first words, then what the teacher can do for the student. #}
 {% extends "layout.html" %}
 {% block title %}{{ student.name }}{% endblock %}
+{% set address = "/teacher/classes/" ~ classroom.id ~ "/students/" ~ student.id %}
 {% block content %}
 <p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
 <h1>{{ student.name }}</h1>
-<p class="lead">{{ t("teacherStudent.lead") }}</p>
+<p class="lead">{{ t("teacherClass.studentCode") }} <strong data-student-code>{{ student.code }}</strong></p>
 {% if error %}
 <div class="alert alert--error" role="alert">
     <strong class="alert__title">{{ t("books.alert.error") }}</strong>
     <p>{{ error }}</p>
 </div>
 {% endif %}
-{% if groups %}
-{% for group in groups %}
-<section aria-labelledby="character-{{ loop.index }}">
-    <h2 id="character-{{ loop.index }}">{{ t("teacherStudent.character", character=group.character, book=group.book) }}</h2>
+<section aria-labelledby="talks">
+    <h2 id="talks" class="cast-title">{{ t("teacherStudent.talks") }}</h2>
+    {% if conversations %}
     <ul class="contents">
-        {% for conversation in group.conversations %}
-        <li class="contents__item" id="c-{{ conversation.id }}">
-            <p class="contents__title"><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/conversations/{{ conversation.id }}">{{ t("teacherStudent.conversation") }}</a></p>
-            <p class="contents__meta">{% if conversation.blocked %}{{ t("teacherStudent.blocked") }} · {% endif %}{{ conversation.updated_at | paris }}</p>
-            <ol class="chat__log">
-                {% for message in conversation.messages %}
-                <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
-                    <span class="message__who">{% if message.role == "user" %}{{ student.name }}{% else %}{{ conversation.character_name }}{% endif %}</span>
-                    <div class="message__text">
-                        {% for line in message.content.split("\n") if line.strip() %}
-                        <p>{{ line }}</p>
-                        {% endfor %}
-                    </div>
-                </li>
-                {% endfor %}
-            </ol>
+        {% for conversation in conversations %}
+        <li class="contents__item">
+            <div class="contents__row">
+                <a class="contents__title" href="{{ address }}/conversations/{{ conversation.id }}">{{ conversation.character_name }}</a>
+                <span class="contents__leader" aria-hidden="true"></span>
+                <span class="contents__status">{{ conversation.updated_at | paris }}</span>
+            </div>
+            <p class="contents__meta">{{ conversation.book_title }} · {{ t.plural("teacherStudent.messages", conversation.messages | length) }}{% if conversation.blocked %} · <strong>{{ t("teacherStudent.blocked") }}</strong>{% endif %}</p>
+            <p>{{ conversation.opening }}</p>
         </li>
         {% endfor %}
     </ul>
+    {% else %}
+    <p>{{ t("teacherStudent.empty") }}</p>
+    {% endif %}
 </section>
-{% endfor %}
-{% else %}
-<p>{{ t("teacherStudent.empty") }}</p>
-{% endif %}
-<p><a href="/teacher/classes/{{ classroom.id }}/students/{{ student.id }}/delete-conversations">{{ t("teacherDelete.student") }}</a></p>
+<section aria-labelledby="manage">
+    <h2 id="manage">{{ t("teacherStudent.manage") }}</h2>
+    <form class="form" method="post" action="{{ address }}/rename">
+        {{ csrf_input() }}
+        <div class="field">
+            <label class="field__label" for="rename">{{ t("student.name") }}</label>
+            <input class="input" id="rename" name="name" type="text" value="{{ student.name }}" required />
+        </div>
+        <div class="form__actions">
+            <button class="button button--quiet" type="submit">{{ t("teacherClass.rename") }}</button>
+        </div>
+    </form>
+    <form class="form" method="post" action="{{ address }}/code">
+        {{ csrf_input() }}
+        <div class="form__actions">
+            <button class="button button--quiet" type="submit">{{ t("teacherClass.newStudentCode") }}</button>
+        </div>
+    </form>
+    <p class="inline-links">
+        {% if conversations %}
+        <a href="{{ address }}/delete-conversations">{{ t("teacherDelete.student") }}</a>
+        {% endif %}
+        <a href="{{ address }}/remove">{{ t("teacherDelete.remove", name=student.name) }}</a>
+    </p>
+</section>
 {% endblock %}

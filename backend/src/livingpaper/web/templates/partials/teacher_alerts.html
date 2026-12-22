@@ -1,0 +1,8 @@
+{#- What the kill switch stopped in the classes of a teacher. #}
+{% for item in alerts %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("teacherAlert.title") }}</strong>
+    <p>{{ item.alert.message }}</p>
+    <p><a href="{{ item.href }}">{{ t("teacherAlert.conversation") }}</a></p>
+</div>
+{% endfor %}

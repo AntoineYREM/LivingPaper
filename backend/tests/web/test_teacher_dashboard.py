@@ -143,8 +143,7 @@ def test_the_class_page_shows_online_paris_time_spend_and_chat_off(
     assert page.status_code == 200
     assert "Julie M." in text
     assert "Online" in text
-    assert "2026-06-15 14:00" in text
-    assert "USD spent this month" in text
+    assert "USD spent this month" in text_of(client.get(f"/teacher/classes/{class_id}/settings").text)
     assert f'href="{_student_url(class_id, student_id)}"' in page.text
 
     clock.advance(minutes=5)
@@ -157,7 +156,7 @@ def test_the_class_page_shows_online_paris_time_spend_and_chat_off(
     assert "closed" in closed.lower() or "off" in closed.lower()
 
 
-def test_the_student_page_groups_conversations_and_shows_the_full_text(
+def test_the_student_page_lists_conversations_by_their_first_words_and_the_text_is_one_click_away(
     platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
 ) -> None:
     client, app, secret, mailer = platform
@@ -179,11 +178,11 @@ def test_the_student_page_groups_conversations_and_shows_the_full_text(
 
     assert page.status_code == 200
     assert "Hello" in text
-    assert "Hello, reader." in text
+    assert "Hello, reader." not in text and "2 messages" in text
     assert "Other character" in text
     assert first_id in page.text and second_id in page.text
     assert detail.status_code == 200
-    assert "Hello" in text_of(detail.text)
+    assert "Hello, reader." in text_of(detail.text)
     assert "Summarize" in text_of(detail.text)
 
 

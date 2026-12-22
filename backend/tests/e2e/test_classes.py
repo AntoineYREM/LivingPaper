@@ -116,7 +116,7 @@ def test_a_teacher_creates_a_class_with_two_books_and_sees_its_code(
         page.get_by_label(SECOND_BOOK).check()
         page.locator("#class-informed").check()
         page.get_by_role("button", name="Create the class").click()
-        expect(page.get_by_text("4e B")).to_be_visible()
+        expect(page.locator("h1")).to_have_text("4e B")
         code = page.locator("[data-class-code]").inner_text()
         assert re.fullmatch(r"[A-HJ-NP-Z2-9]{6}", code.strip())
         expect(page.get_by_role("contentinfo").get_by_role("link", name="Privacy")).to_be_visible()

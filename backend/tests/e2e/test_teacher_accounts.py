@@ -57,7 +57,7 @@ def test_a_teacher_asks_is_approved_sets_a_password_and_is_signed_in(
     page.set_default_timeout(30_000)
     try:
         page.goto("/")
-        page.locator("#main").get_by_role("link", name="I am a teacher").click()
+        page.get_by_role("contentinfo").get_by_role("link", name="I am a teacher").click()
         page.locator("#teacher-name").fill("Ada Lovelace")
         page.locator("#teacher-email").fill(TEACHER_EMAIL)
         page.locator("#teacher-school").fill("West School")
@@ -84,9 +84,9 @@ def test_a_teacher_asks_is_approved_sets_a_password_and_is_signed_in(
         page.get_by_role("button", name="Save the password").click()
 
         page.goto("/teacher")
-        expect(page.locator("h1")).to_contain_text("Ada Lovelace")
+        expect(page.get_by_text("Ada Lovelace")).to_be_visible()
         expect(page.get_by_text("You have no class yet")).to_be_visible()
-        page.locator("#main").get_by_role("button", name="Sign out").click()
+        page.get_by_role("button", name="Sign out").click()
         page.goto("/teacher")
         expect(page).to_have_url(re.compile(r"/sign-in"))
     finally:

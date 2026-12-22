@@ -456,7 +456,7 @@ def test_removing_a_student_is_asked_first_and_a_refused_list_stays_in_the_field
 
     assert "Paul D.\nLea Bernard</textarea>" in refused.text
     assert nobody == ()
-    assert f'href="{address}/students/{paul.id}/remove"' in client.get(address).text
+    assert f'href="{address}/students/{paul.id}/remove"' in client.get(f"{address}/students/{paul.id}").text
     assert "Remove Paul D. from the class" in text_of(asked.text)
     assert app.state.students.get(paul.id) is not None
 

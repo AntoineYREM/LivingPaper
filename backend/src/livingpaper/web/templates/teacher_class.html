@@ -1,113 +1,61 @@
+{#- A class: its code, then the students, one line each. What changes the class is on its settings page. #}
 {% extends "layout.html" %}
 {% block title %}{{ classroom.name }}{% endblock %}
 {% block content %}
 <p class="crumb"><a href="/teacher">{{ t("teacherHome.title") }}</a></p>
 <h1>{{ classroom.name }}</h1>
-{% for item in alerts %}
-<div class="alert alert--error" role="alert">
-    <strong class="alert__title">{{ t("teacherAlert.title") }}</strong>
-    <p>{{ item.alert.message }}</p>
-    <p><a href="{{ item.href }}">{{ t("teacherAlert.conversation") }}</a></p>
-</div>
-{% endfor %}
-<p class="lead">{{ t("teacherClass.code") }} <span data-class-code>{{ classroom.code }}</span></p>
-<p>{{ t("teacherClass.spent", amount=spent) }}</p>
-{% if classroom.closed %}
-<p>{{ t("teacherHome.closed") }}</p>
-{% endif %}
-{% if not chat_on %}
-<div class="alert" role="status">
-    <p>{{ chat_text }}</p>
-</div>
-{% endif %}
+{% include "partials/teacher_alerts.html" %}
 {% if error %}
 <div class="alert alert--error" role="alert">
     <strong class="alert__title">{{ t("books.alert.error") }}</strong>
     <p>{{ error }}</p>
 </div>
 {% endif %}
-
-<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}">
-    {{ csrf_input() }}
-    <div class="field">
-        <label class="field__label" for="class-name">{{ t("teacherHome.name") }}</label>
-        <input class="input" id="class-name" name="name" type="text" value="{{ typed_name }}" required />
-    </div>
-    <fieldset class="field">
-        <legend class="field__label">{{ t("teacherHome.books") }}</legend>
-        {% for book in books %}
-        <label class="choice"><input type="checkbox" name="book" value="{{ book.id }}"{% if book.checked %} checked="checked"{% endif %} /> {{ book.title }}</label>
-        {% endfor %}
-    </fieldset>
-    <div class="form__actions">
-        <button class="button" type="submit">{{ t("teacherClass.save") }}</button>
-    </div>
-</form>
-
-{% if classroom.closed %}
-<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/reopen">
-    {{ csrf_input() }}
-    <div class="form__actions">
-        <button class="button" type="submit">{{ t("teacherClass.reopen") }}</button>
-    </div>
-</form>
-{% else %}
-<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/close">
-    {{ csrf_input() }}
-    <div class="form__actions">
-        <button class="button button--quiet" type="submit">{{ t("teacherClass.close") }}</button>
-    </div>
-</form>
+{% if not chat_on %}
+<div class="alert" role="status">
+    <p>{{ chat_text }}</p>
+</div>
 {% endif %}
-<form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/code">
-    {{ csrf_input() }}
-    <div class="form__actions">
-        <button class="button button--quiet" type="submit">{{ t("teacherClass.newCode") }}</button>
-    </div>
-</form>
+{% if not classroom.closed %}
+<p class="field__label">{{ t("teacherClass.code") }}</p>
+<p class="big-code" data-class-code>{{ classroom.code }}</p>
+<p>{{ t("teacherClass.code.how") }}</p>
+{% endif %}
+<p class="inline-links">
+    {% if students %}
+    <a href="/teacher/classes/{{ classroom.id }}/print">{{ t("teacherClass.print") }}</a>
+    {% endif %}
+    <a href="/teacher/classes/{{ classroom.id }}/settings">{{ t("teacherClass.settings") }}</a>
+</p>
 
 <section aria-labelledby="students">
-    <h2 id="students">{{ t("teacherClass.students") }}</h2>
-    <p><a href="/teacher/classes/{{ classroom.id }}/print">{{ t("teacherClass.print") }}</a></p>
+    <h2 id="students" class="cast-title">{{ t("teacherClass.students") }}</h2>
     {% if students %}
-    <ul class="contents">
+    <ul class="roll">
         {% for row in students %}
-        <li class="contents__item">
-            <p class="contents__title"><a href="{{ row.href }}">{{ row.student.name }}</a> — {{ t("teacherClass.studentCode") }} <span data-student-code>{{ row.student.code }}</span></p>
-            <p class="contents__meta">{% if row.online %}<span class="online">{{ t("teacherClass.online") }}</span> · {% endif %}{% if row.last %}{{ t("teacherClass.lastMessage", date=row.last) }}{% else %}{{ t("teacherClass.neverWrote") }}{% endif %}</p>
-            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/rename">
-                {{ csrf_input() }}
-                <div class="field">
-                    <label class="field__label" for="rename-{{ row.student.id }}">{{ t("teacherClass.rename") }}</label>
-                    <input class="input" id="rename-{{ row.student.id }}" name="name" type="text" value="{{ row.student.name }}" required />
-                </div>
-                <div class="form__actions">
-                    <button class="button button--quiet" type="submit">{{ t("teacherClass.rename") }}</button>
-                </div>
-            </form>
-            <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students/{{ row.student.id }}/code">
-                {{ csrf_input() }}
-                <div class="form__actions">
-                    <button class="button button--quiet" type="submit">{{ t("teacherClass.newStudentCode") }}</button>
-                </div>
-            </form>
-            <p><a href="{{ row.href }}/remove" aria-label="{{ t('teacherDelete.remove', name=row.student.name) }}">{{ t("teacherClass.remove") }}</a></p>
+        <li class="roll__line">
+            <a class="roll__name" href="{{ row.href }}">{{ row.student.name }}</a>
+            <span class="roll__when">{% if row.online %}<span class="online">{{ t("teacherClass.online") }}</span>{% elif row.student.last_message_at %}{{ t("teacherClass.lastMessage", date=row.student.last_message_at | paris) }}{% else %}{{ t("teacherClass.neverWrote") }}{% endif %}</span>
+            <span class="roll__code"><span class="visually-hidden">{{ t("teacherClass.studentCode") }}</span> <span data-student-code>{{ row.student.code }}</span></span>
         </li>
         {% endfor %}
     </ul>
     {% else %}
     <p>{{ t("teacherClass.students.empty") }}</p>
     {% endif %}
-    <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students">
-        {{ csrf_input() }}
-        <div class="field">
-            <label class="field__label" for="student-names">{{ t("teacherClass.createStudents") }}</label>
-            <textarea class="textarea" id="student-names" name="names" rows="6">{{ typed_names }}</textarea>
-            <p class="field__hint">{{ t("teacherClass.createStudents.hint") }}</p>
-        </div>
-        <div class="form__actions">
-            <button class="button" type="submit">{{ t("teacherClass.createStudents.submit") }}</button>
-        </div>
-    </form>
+    <details class="more"{% if typed_names %} open{% endif %}>
+        <summary>{{ t("teacherClass.createStudents") }}</summary>
+        <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students">
+            {{ csrf_input() }}
+            <div class="field">
+                <label class="field__label" for="student-names">{{ t("teacherClass.createStudents.names") }}</label>
+                <textarea class="textarea" id="student-names" name="names" rows="6">{{ typed_names }}</textarea>
+                <p class="field__hint">{{ t("teacherClass.createStudents.hint") }}</p>
+            </div>
+            <div class="form__actions">
+                <button class="button" type="submit">{{ t("teacherClass.createStudents.submit") }}</button>
+            </div>
+        </form>
+    </details>
 </section>
 {% endblock %}
