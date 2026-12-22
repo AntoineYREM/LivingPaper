@@ -473,11 +473,11 @@ def test_a_model_without_a_price_cannot_be_chosen_for_the_public(
     token = token_of(client, "/admin")
 
     refused = client.post(
-        "/admin?handler=Models",
+        "/admin/offer?handler=Models",
         data={"__RequestVerificationToken": token, "publicModel": PUBLIC_MODEL, "classModel": ""},
     )
     refused_class = client.post(
-        "/admin?handler=Models",
+        "/admin/offer?handler=Models",
         data={"__RequestVerificationToken": token, "publicModel": ADMIN_MODEL, "classModel": PUBLIC_MODEL},
     )
 

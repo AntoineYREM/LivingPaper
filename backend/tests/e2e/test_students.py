@@ -103,7 +103,7 @@ def test_julie_joins_chats_comes_back_and_the_teacher_sees_her(
     page.get_by_role("button", name="Connect and see the models").click()
     page.get_by_role("button", name="Keep fake-model").click()
     expect(page.get_by_text("fake-model was kept.")).to_be_visible()
-    page.goto("/admin")
+    page.goto("/admin/offer")
     page.locator("#class-model").select_option(label="fake-model")
     page.get_by_role("button", name="Save the models").click()
     page.get_by_role("button", name=f"Offer {BOOK} to classes").click()

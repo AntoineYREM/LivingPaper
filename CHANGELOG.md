@@ -138,6 +138,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The admin lands on a dashboard (PAPER-165): new alerts and waiting requests, a list of what is left to open the site, the spending of
+  the day and of the month, and a link to every page. The menu goes from ten entries to four. The offer page moves to `/admin/offer`.
 - The summary of a book and the short descriptions of its characters are shown in the language of the reader (PAPER-164). The three
   included books carry their French texts; the others are translated once, on a click on the page of the book, and the texts are kept
   with it, in its file and its exports. A text without a translation is shown in English. The personality profiles stay in English.

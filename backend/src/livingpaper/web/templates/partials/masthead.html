@@ -18,18 +18,12 @@
                 <li><a href="/class"{% if current == "/class" or current.startswith("/class/") %} aria-current="page"{% endif %}>{{ t("nav.class") }}</a></li>
                 <li><a href="/sign-in"{% if current == "/sign-in" %} aria-current="page"{% endif %}>{{ t("nav.signIn") }}</a></li>
                 {% else %}
+                {% if platform and admin_signed_in %}
+                <li><a href="/admin"{% if current == "/admin" or current.startswith("/admin/") %} aria-current="page"{% endif %}>{{ t("nav.dashboard") }}</a></li>
+                {% endif %}
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
                 <li><a href="/examples"{% if current == "/examples" or current.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
                 <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
-                {% if platform and admin_signed_in %}
-                <li><a href="/admin"{% if current == "/admin" %} aria-current="page"{% endif %}>{{ t("nav.admin") }}</a></li>
-                <li><a href="/admin/conversations"{% if current.startswith("/admin/conversations") %} aria-current="page"{% endif %}>{{ t("nav.conversations") }}</a></li>
-                <li><a href="/admin/alerts"{% if current.startswith("/admin/alerts") %} aria-current="page"{% endif %}>{{ t("nav.alerts") }}</a></li>
-                <li><a href="/admin/budgets"{% if current == "/admin/budgets" %} aria-current="page"{% endif %}>{{ t("nav.budgets") }}</a></li>
-                <li><a href="/admin/spending"{% if current == "/admin/spending" %} aria-current="page"{% endif %}>{{ t("nav.spending") }}</a></li>
-                <li><a href="/admin/teacher-requests"{% if current.startswith("/admin/teacher-requests") %} aria-current="page"{% endif %}>{{ t("nav.teacherRequests") }}</a></li>
-                <li><a href="/admin/teachers"{% if current.startswith("/admin/teachers") %} aria-current="page"{% endif %}>{{ t("nav.teachers") }}</a></li>
-                {% endif %}
                 {% endif %}
             </ul>
         </nav>

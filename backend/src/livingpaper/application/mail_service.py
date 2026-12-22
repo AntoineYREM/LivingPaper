@@ -7,7 +7,7 @@ from typing import Literal
 from urllib.parse import quote, urlsplit
 
 from livingpaper.application.clock import Clock
-from livingpaper.application.mail import ConsumeResult, EmailSender, LinkTokenStore, MailError, MailTexts, OutgoingMail
+from livingpaper.application.mail import ConsumeResult, EmailSender, LinkTokenStore, MailError, MailTexts, OffMailer, OutgoingMail
 from livingpaper.domain.accounts import email_is_valid, normalize_email
 from livingpaper.domain.mail import INVITATION, INVITATION_DAYS, RESET_HOURS, RESET_PURPOSE, header_is_safe
 from livingpaper.domain.template import Template
@@ -33,6 +33,10 @@ class MailService:
         self._texts = texts
         self._clock = clock
         self._public_url = public_url.rstrip("/")
+
+    @property
+    def is_on(self) -> bool:
+        return not isinstance(self._mailer, OffMailer)
 
     def send_teacher_invitation(self, *, to: str, name: str, language: str, person: str) -> str:
         self._require_address(to)

@@ -195,7 +195,7 @@ def test_without_an_openai_key_visitor_chat_is_off_and_the_admin_sees_a_warning(
     chat = client.get(f"/books/{book_id}/characters/1/chat")
     status, body, _ = send(client, app, "Hello")
     assert sign_in(client, secret, clock).status_code == 302
-    admin = client.get("/admin")
+    admin = client.get("/admin/offer")
 
     assert "not available" in text_of(chat.text).lower()
     assert status in {200, 409}

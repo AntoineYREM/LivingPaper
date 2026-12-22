@@ -283,7 +283,7 @@ def test_the_admin_keeps_the_library_and_the_settings(platform: tuple[TestClient
 
     home = client.get("/")
     settings = client.get("/settings")
-    admin = client.get("/admin")
+    admin = client.get("/admin/offer")
 
     assert home.status_code == 200
     assert "My library" in text_of(home.text)
@@ -299,10 +299,10 @@ def test_the_admin_page_refuses_to_feature_a_character_of_a_book_not_offered(
     ids = example_ids(app)
     assert sign_in(client, secret, clock).status_code == 302
     token = token_of(client, "/admin")
-    client.post("/admin?handler=Offer", data={FIELD_NAME: token, "id": ids[0], "public": "1"})
+    client.post("/admin/offer?handler=Offer", data={FIELD_NAME: token, "id": ids[0], "public": "1"})
 
     refused = client.post(
-        "/admin?handler=Feature",
+        "/admin/offer?handler=Feature",
         data={
             FIELD_NAME: token,
             "book1": ids[0],
@@ -330,7 +330,7 @@ def test_withdrawing_a_book_unfeatures_its_characters(platform: tuple[TestClient
     assert sign_in(client, secret, clock).status_code == 302
     token = token_of(client, "/admin")
 
-    client.post("/admin?handler=Offer", data={FIELD_NAME: token, "id": ids[1]})
+    client.post("/admin/offer?handler=Offer", data={FIELD_NAME: token, "id": ids[1]})
     client.cookies.clear()
     home = client.get("/")
 
@@ -355,9 +355,9 @@ def test_the_admin_offers_the_included_books_and_the_home_page_shows_their_famou
     client, app, secret = platform
     app.state.platform_offer.choose_public_model(PUBLIC_MODEL)
     assert sign_in(client, secret, clock).status_code == 302
-    before = client.get("/admin").text
-    posted = client.post("/admin?handler=Starters", data={FIELD_NAME: token_of(client, "/admin")})
-    after = client.get("/admin").text
+    before = client.get("/admin/offer").text
+    posted = client.post("/admin/offer?handler=Starters", data={FIELD_NAME: token_of(client, "/admin")})
+    after = client.get("/admin/offer").text
     client.cookies.clear()
     english = client.get("/")
     french = client.get("/", headers={"Accept-Language": "fr"})

@@ -18,13 +18,13 @@ from livingpaper.web.visitor import offer_of
 router = APIRouter()
 
 
-@router.get("/admin")
+@router.get("/admin/offer")
 def admin_page(request: Request) -> Response:
     _platform_only(request)
     return _render(request, None)
 
 
-@router.post("/admin")
+@router.post("/admin/offer")
 async def admin_post(request: Request, handler: str | None = None) -> Response:
     _platform_only(request)
     form = await request.form()
@@ -35,7 +35,7 @@ async def admin_post(request: Request, handler: str | None = None) -> Response:
         class_id = _blank(form.get("classModel"))
         if not offer.choose_public_model(public_id) or not offer.choose_class_model(class_id):
             return _render(request, t("admin.error.model"))
-        return RedirectResponse("/admin", status_code=302)
+        return RedirectResponse("/admin/offer", status_code=302)
     if is_handler(handler, "Offer"):
         book_id = str(form.get("id") or "")
         current = offer.current()
@@ -52,11 +52,11 @@ async def admin_post(request: Request, handler: str | None = None) -> Response:
             classes = book_id in current.class_book_ids
         if not offer.offer(book_id, public=public, classes=classes):
             raise HTTPException(status_code=404)
-        return RedirectResponse("/admin", status_code=302)
+        return RedirectResponse("/admin/offer", status_code=302)
     if is_handler(handler, "Starters"):
         if not offer.offer_starters():
             raise HTTPException(status_code=404)
-        return RedirectResponse("/admin", status_code=302)
+        return RedirectResponse("/admin/offer", status_code=302)
     if is_handler(handler, "Feature"):
         featured: list[FeaturedCharacter] = []
         for slot in range(1, FEATURED_COUNT + 1):
@@ -71,7 +71,7 @@ async def admin_post(request: Request, handler: str | None = None) -> Response:
             featured.append(FeaturedCharacter(book_id, int(position_text)))
         if not offer.set_featured(featured):
             return _render(request, t("admin.error.featured"))
-        return RedirectResponse("/admin", status_code=302)
+        return RedirectResponse("/admin/offer", status_code=302)
     raise HTTPException(status_code=400)
 
 
@@ -122,7 +122,7 @@ def _render(request: Request, error: str | None) -> Response:
     featured_values = list(current.featured) + [None] * FEATURED_COUNT
     return templates_of(request).response(
         request,
-        "admin.html",
+        "admin_offer.html",
         {
             "error": error,
             "starters": offer.starters_possible() and not offer.starters_offered(),

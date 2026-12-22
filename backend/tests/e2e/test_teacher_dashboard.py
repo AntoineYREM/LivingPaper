@@ -96,7 +96,7 @@ def _open_class(page: object, url: str, secret: str, mailer: RecordingMailer, ll
     page.get_by_role("button", name="Connect and see the models").click()  # type: ignore[attr-defined]
     page.get_by_role("button", name="Keep fake-model").click()  # type: ignore[attr-defined]
     expect(page.get_by_text("fake-model was kept.")).to_be_visible()  # type: ignore[attr-defined]
-    page.goto("/admin")  # type: ignore[attr-defined]
+    page.goto("/admin/offer")  # type: ignore[attr-defined]
     page.locator("#class-model").select_option(label="fake-model")  # type: ignore[attr-defined]
     page.get_by_role("button", name="Save the models").click()  # type: ignore[attr-defined]
     page.get_by_role("button", name=f"Offer {BOOK} to classes").click()  # type: ignore[attr-defined]

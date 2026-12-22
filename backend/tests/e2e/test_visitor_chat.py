@@ -85,7 +85,7 @@ def test_the_admin_offers_an_example_and_a_visitor_chats_until_the_budget(
         page.get_by_role("button", name="Keep fake-model").click()
         expect(page.get_by_text("fake-model was kept.")).to_be_visible()
 
-        page.goto("/admin")
+        page.goto("/admin/offer")
         expect(page.get_by_text("public-domain", exact=False)).to_be_visible()
         page.locator("#public-model").select_option(label="fake-model")
         page.get_by_role("button", name="Save the models").click()
@@ -201,7 +201,7 @@ def test_a_visitor_chats_with_the_content_security_policy_on(
         page.get_by_role("button", name="Keep fake-model").click()
         expect(page.get_by_text("fake-model was kept.")).to_be_visible()
 
-        page.goto("/admin")
+        page.goto("/admin/offer")
         expect(page.get_by_text("public-domain", exact=False)).to_be_visible()
         page.locator("#public-model").select_option(label="fake-model")
         page.get_by_role("button", name="Save the models").click()

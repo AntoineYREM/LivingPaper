@@ -158,7 +158,7 @@ def _platform_only(request: Request) -> None:
 def _after_sign_in(next_url: str | None) -> str:
     if next_url and is_local_url(next_url) and not next_url.startswith(("/sign-in", "/sign-out", "/teacher")):
         return next_url
-    return "/settings"
+    return "/admin"
 
 
 def _after_teacher_sign_in(next_url: str | None) -> str:

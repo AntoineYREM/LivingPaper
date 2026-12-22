@@ -90,7 +90,7 @@ def test_a_teacher_creates_a_class_with_two_books_and_sees_its_code(
         page.get_by_role("button", name="Sign in").click()
         page.locator("#sign-in-code").fill(totp_code(secret))
         page.get_by_role("button", name="Sign in").click()
-        page.goto("/admin")
+        page.goto("/admin/offer")
         page.get_by_role("button", name=f"Offer {FIRST_BOOK} to classes").click()
         page.get_by_role("button", name=f"Offer {SECOND_BOOK} to classes").click()
         page.goto("/admin/teacher-requests")

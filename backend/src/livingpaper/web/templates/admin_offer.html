@@ -1,12 +1,9 @@
 {% extends "layout.html" %}
 {% block title %}{{ t("admin.title") }}{% endblock %}
 {% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.back") }}</a></p>
 <h1>{{ t("admin.title") }}</h1>
 <p class="lead">{{ t("admin.lead") }}</p>
-<p><a href="/admin/conversations">{{ t("admin.conversations.title") }}</a></p>
-<p><a href="/admin/alerts">{{ t("admin.alerts.title") }}</a></p>
-<p><a href="/admin/teacher-requests">{{ t("admin.teacherRequests.title") }}</a></p>
-<p><a href="/admin/teachers">{{ t("admin.teachers.title") }}</a></p>
 {% if not moderation_ready %}
 <div class="alert alert--warning" role="status">
     <strong class="alert__title">{{ t("admin.moderation.missingTitle") }}</strong>
@@ -26,7 +23,7 @@
 <section aria-labelledby="starters">
     <h2 id="starters">{{ t("admin.starters.title") }}</h2>
     <p>{{ t("admin.starters.body") }}</p>
-    <form class="form" method="post" action="/admin?handler=Starters">
+    <form class="form" method="post" action="/admin/offer?handler=Starters">
         {{ csrf_input() }}
         <button class="button button--quiet" type="submit">{{ t("admin.starters.action") }}</button>
     </form>
@@ -35,7 +32,7 @@
 
 <section aria-labelledby="models">
     <h2 id="models">{{ t("admin.models.title") }}</h2>
-    <form class="form" method="post" action="/admin?handler=Models">
+    <form class="form" method="post" action="/admin/offer?handler=Models">
         {{ csrf_input() }}
         <div class="field">
             <label class="field__label" for="public-model">{{ t("admin.models.public") }}</label>
@@ -72,7 +69,7 @@
             </div>
             <p class="contents__meta">{% if row.public %}{{ t("admin.books.offeredPublic") }}{% endif %}{% if row.classes %} {{ t("admin.books.offeredClasses") }}{% endif %}</p>
             <div class="contents__actions">
-                <form class="form" method="post" action="/admin?handler=Offer">
+                <form class="form" method="post" action="/admin/offer?handler=Offer">
                     {{ csrf_input() }}
                     <input type="hidden" name="id" value="{{ row.book.id }}" />
                     <input type="hidden" name="audience" value="public" />
@@ -82,7 +79,7 @@
                     <button class="button button--small" type="submit" aria-label="{{ t('admin.books.offerPublic', title=row.book.title) }}">{{ t("admin.books.offerPublic", title=row.book.title) }}</button>
                     {% endif %}
                 </form>
-                <form class="form" method="post" action="/admin?handler=Offer">
+                <form class="form" method="post" action="/admin/offer?handler=Offer">
                     {{ csrf_input() }}
                     <input type="hidden" name="id" value="{{ row.book.id }}" />
                     <input type="hidden" name="audience" value="classes" />
@@ -103,7 +100,7 @@
 
 <section aria-labelledby="featured">
     <h2 id="featured">{{ t("admin.featured.title") }}</h2>
-    <form class="form" method="post" action="/admin?handler=Feature">
+    <form class="form" method="post" action="/admin/offer?handler=Feature">
         {{ csrf_input() }}
         {% for slot in slots %}
         <div class="field">
