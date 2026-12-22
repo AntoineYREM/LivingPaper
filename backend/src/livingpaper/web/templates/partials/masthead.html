@@ -16,7 +16,6 @@
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.home") }}</a></li>
                 <li><a href="/class"{% if current == "/class" or current.startswith("/class/") %} aria-current="page"{% endif %}>{{ t("nav.class") }}</a></li>
                 <li><a href="/sign-in"{% if current == "/sign-in" %} aria-current="page"{% endif %}>{{ t("nav.signIn") }}</a></li>
-                <li><a href="/teacher-request"{% if current == "/teacher-request" %} aria-current="page"{% endif %}>{{ t("teacherRequest.link") }}</a></li>
                 {% else %}
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
                 <li><a href="/examples"{% if current == "/examples" or current.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>

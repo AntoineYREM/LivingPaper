@@ -53,6 +53,10 @@ async def admin_post(request: Request, handler: str | None = None) -> Response:
         if not offer.offer(book_id, public=public, classes=classes):
             raise HTTPException(status_code=404)
         return RedirectResponse("/admin", status_code=302)
+    if is_handler(handler, "Starters"):
+        if not offer.offer_starters():
+            raise HTTPException(status_code=404)
+        return RedirectResponse("/admin", status_code=302)
     if is_handler(handler, "Feature"):
         featured: list[FeaturedCharacter] = []
         for slot in range(1, FEATURED_COUNT + 1):
@@ -121,6 +125,7 @@ def _render(request: Request, error: str | None) -> Response:
         "admin.html",
         {
             "error": error,
+            "starters": offer.starters_possible() and not offer.starters_offered(),
             "books": books,
             "characters": characters,
             "models": models,

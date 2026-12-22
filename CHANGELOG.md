@@ -138,6 +138,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The home page of a visitor is a choice of three characters (PAPER-159): one click on Emma Bovary, Cyrano or Alice and the chat
+  opens. The admin offers the three included books in one click; with no character chosen, the page picks them itself. The menu of
+  a visitor holds three links.
 - One sign-in page for the admin and the teachers (PAPER-158): an e-mail and a password. The admin then gives the authenticator
   code, or a recovery code, on a second page. `/teacher/sign-in` leads there. A teacher whose session ended comes back to the page
   they wanted.

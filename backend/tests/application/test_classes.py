@@ -29,6 +29,9 @@ class Books:
     def has_character(self, book_id: str, position: int) -> bool:
         return self.exists_done(book_id) and position == 1
 
+    def positions(self, book_id: str) -> tuple[int, ...]:
+        return (1,) if self.exists_done(book_id) else ()
+
 
 class Teachers:
     def __init__(self) -> None:

@@ -22,6 +22,17 @@
 </div>
 {% endif %}
 
+{% if starters %}
+<section aria-labelledby="starters">
+    <h2 id="starters">{{ t("admin.starters.title") }}</h2>
+    <p>{{ t("admin.starters.body") }}</p>
+    <form class="form" method="post" action="/admin?handler=Starters">
+        {{ csrf_input() }}
+        <button class="button button--quiet" type="submit">{{ t("admin.starters.action") }}</button>
+    </form>
+</section>
+{% endif %}
+
 <section aria-labelledby="models">
     <h2 id="models">{{ t("admin.models.title") }}</h2>
     <form class="form" method="post" action="/admin?handler=Models">

@@ -9,7 +9,7 @@ from livingpaper.application.settings import SettingsFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.domain.book import BookId, BookStatus
 from livingpaper.domain.costs import priced
-from livingpaper.domain.offer import FEATURED_COUNT, FeaturedCharacter, PlatformOffer
+from livingpaper.domain.offer import FEATURED_COUNT, STARTERS, FeaturedCharacter, PlatformOffer
 from livingpaper.domain.providers import KeptModel, LlmProvider, ModelUse, model_fits
 
 
@@ -23,6 +23,8 @@ class OfferBooks(Protocol):
     def exists_done(self, book_id: str) -> bool: ...
 
     def has_character(self, book_id: str, position: int) -> bool: ...
+
+    def positions(self, book_id: str) -> tuple[int, ...]: ...
 
 
 class MemoryOfferStore:
@@ -52,6 +54,37 @@ class OfferService:
 
     def featured(self) -> tuple[FeaturedCharacter, ...]:
         return self.current().featured
+
+    def home_characters(self) -> tuple[FeaturedCharacter, ...]:
+        """The characters of the home page: those the admin chose, then, for the places left, the first character of each offered
+        book, then the second, and so on. The home page is never without a choice while a book is offered."""
+        offer = self.current()
+        chosen = list(offer.featured)
+        taken = {item.book_id for item in chosen}
+        # A book with no character chosen comes first.
+        books = sorted(offer.public_book_ids, key=lambda book_id: book_id in taken)
+        positions = {book_id: self.books.positions(book_id) for book_id in books}
+        for rank in range(FEATURED_COUNT):
+            for book_id in books:
+                if rank < len(positions[book_id]):
+                    item = FeaturedCharacter(book_id, positions[book_id][rank])
+                    if item not in chosen:
+                        chosen.append(item)
+        return tuple(chosen[:FEATURED_COUNT])
+
+    def starters_offered(self) -> bool:
+        return self.current().featured == STARTERS
+
+    def starters_possible(self) -> bool:
+        return all(self.books.has_character(item.book_id, item.position) for item in STARTERS)
+
+    def offer_starters(self) -> bool:
+        """The books shipped with the application, for the public and for classes, and their three characters at the front."""
+        if not self.starters_possible():
+            return False
+        for item in STARTERS:
+            self.offer(item.book_id, public=True, classes=True)
+        return self.set_featured(list(STARTERS))
 
     def is_offered_to_public(self, book_id: str) -> bool:
         return book_id in self.current().public_book_ids
@@ -182,11 +215,14 @@ class LibraryOfferBooks:
         return found is not None and found.book.status == BookStatus.DONE
 
     def has_character(self, book_id: str, position: int) -> bool:
+        return position in self.positions(book_id)
+
+    def positions(self, book_id: str) -> tuple[int, ...]:
         parsed = BookId.try_parse(book_id)
         found = None if parsed is None else self.library.find(parsed)
         if found is None or found.book.status != BookStatus.DONE:
-            return False
-        return any(character.position == position for character in found.book.characters)
+            return ()
+        return tuple(sorted(character.position for character in found.book.characters))
 
 
 def _with(ids: tuple[str, ...], book_id: str, present: bool) -> tuple[str, ...]:

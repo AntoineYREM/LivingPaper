@@ -347,3 +347,33 @@ def test_personal_mode_home_stays_the_library(client: TestClient) -> None:
     assert page.status_code == 200
     assert "<title>My library</title>" in page.text
     assert client.get("/admin").status_code == 404
+
+
+def test_the_admin_offers_the_included_books_and_the_home_page_shows_their_famous_lines(
+    platform: tuple[TestClient, FastAPI, str], clock: FrozenClock
+) -> None:
+    client, app, secret = platform
+    app.state.platform_offer.choose_public_model(PUBLIC_MODEL)
+    assert sign_in(client, secret, clock).status_code == 302
+    before = client.get("/admin").text
+    posted = client.post("/admin?handler=Starters", data={FIELD_NAME: token_of(client, "/admin")})
+    after = client.get("/admin").text
+    client.cookies.clear()
+    english = client.get("/")
+    french = client.get("/", headers={"Accept-Language": "fr"})
+
+    assert posted.status_code == 302
+    assert "handler=Starters" in before and "handler=Starters" not in after
+    assert english.text.count('class="plate"') == 3
+    assert 'href="/books/madame-bovary/characters/1/chat"' in english.text
+    assert "Curiouser and curiouser!" in text_of(english.text)
+    assert "me suis-je mariée" in text_of(french.text)
+
+
+def test_with_no_model_the_characters_lead_to_their_profile(platform: tuple[TestClient, FastAPI, str]) -> None:
+    client, app, _ = platform
+    offer_examples(app, example_ids(app)[0])
+
+    home = client.get("/").text
+
+    assert home.count('class="plate"') == 3 and "/chat" not in home

@@ -11,6 +11,14 @@ class FeaturedCharacter:
     position: int
 
 
+# The three books shipped with the application, each with its best known character: what the home page offers by default.
+STARTERS = (
+    FeaturedCharacter("madame-bovary", 1),
+    FeaturedCharacter("cyrano-de-bergerac", 1),
+    FeaturedCharacter("alice-s-adventures-in-wonderland", 1),
+)
+
+
 @dataclass(frozen=True)
 class PlatformOffer:
     public_model_id: str | None = None

@@ -1,7 +1,6 @@
 {#- The folio at the foot of a page: the name of the application and its version. #}
 <footer class="folio">
-    {% if visitor %}
-    <p><a href="/sign-in">{{ t("nav.signIn") }}</a></p>
+    {% if visitor and not teacher_signed_in %}
     <p><a href="/teacher-request">{{ t("teacherRequest.link") }}</a></p>
     {% endif %}
     {% if platform %}

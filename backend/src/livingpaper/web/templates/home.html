@@ -1,11 +1,9 @@
+{#- The home page of a visitor: choose a character, and the chat opens. The whole plate is one link. #}
 {% extends "layout.html" %}
 {% block title %}{{ t("public.home.title") }}{% endblock %}
 {% block content %}
-<h1>{{ t("public.home.title") }}</h1>
-<p class="lead">{{ t("home.tagline") }}</p>
-<p><a href="/class">{{ t("nav.class") }}</a></p>
-<p><a href="/sign-in">{{ t("nav.signIn") }}</a></p>
-<p><a href="/teacher-request">{{ t("teacherRequest.link") }}</a></p>
+<h1 class="choose__title">{{ t("public.home.title") }}</h1>
+<p class="lead">{{ t("public.home.lead") }}</p>
 
 {% if not chat_available %}
 <div class="alert alert--warning" role="status">
@@ -14,28 +12,27 @@
 </div>
 {% endif %}
 
-<section aria-labelledby="featured">
-    <h2 id="featured">{{ t("public.featured.title") }}</h2>
-    {% if featured %}
-    <ul class="cast">
-        {% for item in featured %}
-        <li class="cast__entry">
-            <h3 class="cast__name">{{ item.character.name }}</h3>
-            <p class="cast__note" lang="en">{{ item.character.short_description }}</p>
-            <p class="contents__meta">{{ item.book.title }}</p>
-            <div class="cast__actions">
-                {% if chat_available %}
-                <a class="button button--small" href="/books/{{ item.book.id }}/characters/{{ item.character.position }}/chat" aria-label="{{ t('chat.start', name=item.character.name) }}">{{ t("chat.cast") }}</a>
-                {% endif %}
-                <a class="cast__link" href="/books/{{ item.book.id }}/characters/{{ item.character.position }}">{{ t("book.cast.profile") }}</a>
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p>{{ t("public.featured.empty") }}</p>
-    {% endif %}
-</section>
+{% if choices %}
+<ul class="choose">
+    {% for item in choices %}
+    {% set sheet = "/books/" ~ item.book.id ~ "/characters/" ~ item.character.position %}
+    {% set action = t("chat.start", name=item.character.name) if chat_available else t("book.cast.profileLabel", name=item.character.name) %}
+    <li class="choose__item">
+        <a class="plate" href="{{ sheet }}{{ "/chat" if chat_available }}" aria-label="{{ action }}" aria-describedby="choice-{{ loop.index }}">
+            <span class="plate__letter" aria-hidden="true">{{ item.character.name[0] }}</span>
+            <span class="plate__name">{{ item.character.name }}</span>
+            <span class="plate__book">{{ item.book.title }}</span>
+            {% if item.line %}
+            <q class="plate__line" id="choice-{{ loop.index }}">{{ item.line }}</q>
+            {% else %}
+            <span class="plate__line plate__line--told" id="choice-{{ loop.index }}" lang="en">{{ item.character.short_description }}</span>
+            {% endif %}
+            <span class="plate__action">{{ t("chat.cast") if chat_available else t("book.cast.profile") }}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
 
 <section aria-labelledby="offered">
     <h2 id="offered">{{ t("public.books.title") }}</h2>
@@ -45,6 +42,8 @@
         <li class="contents__item">
             <div class="contents__row">
                 <a class="contents__title" href="/books/{{ book.id }}">{{ book.title }}</a>
+                <span class="contents__leader" aria-hidden="true"></span>
+                <span class="contents__status">{{ t.plural("public.books.characters", book.characters | length) }}</span>
             </div>
         </li>
         {% endfor %}

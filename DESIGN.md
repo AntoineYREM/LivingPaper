@@ -241,6 +241,9 @@ In the running head, at the right of the brand: one small-capital button per lan
 ### Cast (list of characters)
 - Set like a play: three columns (name in bold small capitals up to 12rem, italic soft note, action button), 1px ink rule on top, hairlines between. Stacks under 40rem.
 
+### Choosing a character (`.choose`, `.plate`, PAPER-159)
+- The home page of a visitor: three plates of a novel side by side, asked for by the owner ("choose one, like a starter, and the chat opens"). A plate is one link: a double ink rule, the opening letter of the name in display size, the name in bold small capitals, the book, a line of the character in italic (its short description, in English, for a character with no known line), "Chat". Under the pointer it prints in reverse, like a button. It is the only framed block of the site: do not make cards of anything else. Under 40rem the plates lie down, letter on the left, so the three hold on a phone screen.
+
 ### Settings (PAPER-111)
 - One page. "Who does what" (`.roles`): one line per use, set like a line of contents (name, dotted leader, the model in bold over its provider in faint italic), a note of what it needs, and a quiet button at the end of the line that unfolds the list to choose from (`.picker`, a native `<details>`: one button per model, so it works without script; `settings.js` adds a search, the arrows and Escape). An empty use that matters says so in ochre, in words. Under 40rem the leader goes and the model falls under the name.
 - "Providers" (`.providers`): name, address and state of the key, "Browse models", the kept models (`.kept`) with a small-capitals tag per use and a "Remove" button, then "Replace the key" and "Delete the provider", both confirming disclosures. Connecting one: the presets as links side by side (`.presets`, the current one framed in ink), then only the fields it needs. One ink button per screen.

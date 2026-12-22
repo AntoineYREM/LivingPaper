@@ -2,7 +2,7 @@
 
 from livingpaper.application.platform_offer import MemoryOfferStore, OfferService
 from livingpaper.domain.book import BookId
-from livingpaper.domain.offer import FEATURED_COUNT, FeaturedCharacter
+from livingpaper.domain.offer import FEATURED_COUNT, STARTERS, FeaturedCharacter
 
 
 class Books:
@@ -15,6 +15,9 @@ class Books:
 
     def has_character(self, book_id: str, position: int) -> bool:
         return position in self.characters.get(book_id, set())
+
+    def positions(self, book_id: str) -> tuple[int, ...]:
+        return tuple(sorted(self.characters.get(book_id, set())))
 
 
 def service(*ids: str) -> OfferService:
@@ -76,3 +79,37 @@ def test_only_a_finished_book_can_be_offered() -> None:
     assert offer.offer("missing", public=True, classes=False) is False
     assert offer.is_offered_to_public("missing") is False
     assert BookId.try_parse("alice") is not None
+
+
+def _at(*places: tuple[str, int]) -> tuple[FeaturedCharacter, ...]:
+    return tuple(FeaturedCharacter(book_id, position) for book_id, position in places)
+
+
+def test_the_home_page_chooses_characters_itself_when_the_admin_chose_none() -> None:
+    offer = service("alice", "cyrano")
+    nothing = offer.home_characters()
+    for book_id in ("alice", "cyrano"):
+        offer.offer(book_id, public=True, classes=False)
+
+    assert nothing == ()
+    assert offer.home_characters() == _at(("alice", 1), ("cyrano", 1), ("alice", 2))
+    assert offer.featured() == ()
+
+
+def test_the_characters_the_admin_chose_come_first_and_the_places_left_are_filled() -> None:
+    offer = service("alice", "cyrano", "bovary")
+    for book_id in ("alice", "cyrano", "bovary"):
+        offer.offer(book_id, public=True, classes=False)
+    offer.set_featured(list(_at(("alice", 2), ("alice", 3), ("bovary", 1))))
+    offer.offer("bovary", public=False, classes=False)
+
+    assert offer.home_characters() == _at(("alice", 2), ("alice", 3), ("cyrano", 1))
+
+
+def test_the_three_shipped_books_are_offered_in_one_go() -> None:
+    offer = service(*(item.book_id for item in STARTERS))
+
+    assert offer.offer_starters() is True
+    assert offer.home_characters() == STARTERS and offer.starters_offered()
+    assert offer.is_offered_to_classes("madame-bovary") and offer.is_offered_to_public("madame-bovary")
+    assert service("madame-bovary").offer_starters() is False
