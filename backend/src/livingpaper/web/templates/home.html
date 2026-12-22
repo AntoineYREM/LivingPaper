@@ -25,7 +25,8 @@
             {% if item.line %}
             <q class="plate__line" id="choice-{{ loop.index }}">{{ item.line }}</q>
             {% else %}
-            <span class="plate__line plate__line--told" id="choice-{{ loop.index }}" lang="en">{{ item.character.short_description }}</span>
+            {% set told = item.book.description_in(item.character, language) %}
+            <span class="plate__line plate__line--told" id="choice-{{ loop.index }}" lang="{{ told.language }}">{{ told.text }}</span>
             {% endif %}
             <span class="plate__action">{{ t("chat.cast") if chat_available else t("book.cast.profile") }}</span>
         </a>

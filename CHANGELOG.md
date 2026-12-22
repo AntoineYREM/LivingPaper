@@ -138,6 +138,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The summary of a book and the short descriptions of its characters are shown in the language of the reader (PAPER-164). The three
+  included books carry their French texts; the others are translated once, on a click on the page of the book, and the texts are kept
+  with it, in its file and its exports. A text without a translation is shown in English. The personality profiles stay in English.
 - An alert is marked as handled, by the admin and by the teacher, each for themselves (PAPER-163): only the new ones are red at the
   top of their pages; the handled ones stay readable.
 - A teacher deletes a class, and the admin the account of a teacher, each after a page that says what goes: students, codes,

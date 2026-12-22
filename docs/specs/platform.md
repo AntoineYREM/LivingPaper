@@ -349,8 +349,8 @@ These points of this specification are decided and not in the code:
   legal notice page. The privacy page states what the application keeps; it does not name who runs the site, because that address
   is not in the configuration.
 - **Version 1.0.0:** the owner decided to keep the current version number, with no tag and no release date.
-- **French texts of the analyses (section 2.2):** a kept French translation of the book summary and the character sheets is not
-  made. The interface is French and English; the analysis still writes English.
+- **Personality profiles in French (section 2.2):** the summary of a book and the short descriptions of its characters have a French
+  text (PAPER-164); the long personality profile, which the chat uses, is still shown in English.
 - **SQL Server driver:** the online site still uses `pymssql`, not `mssql-python`.
 - **Public visitor accounts:** after this epic, a visitor account that finds past conversations. No invitation is shown.
 - **Database of personal mode:** a SQLite file is created when the application starts, including in personal mode, because the

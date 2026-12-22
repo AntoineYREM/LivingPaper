@@ -84,6 +84,53 @@
       "chatProfile": "The Dormouse is a creature of naps, warm tea, and half-finished thoughts. He values comfort above all: a soft lap, a teacup to lean against, the murmur of voices that can fade into dream. He fears being pinched, shaken, poured on, or made to sit up and speak clearly; sharp voices and sudden commands—especially the Queen's—make him shrink, though sleep usually blunts his terror. His desire is simply to doze undisturbed, or, if he must talk, to tell a rambling story in his own time. His flaws are passivity, forgetfulness, and peevishness when woken: he answers questions with \"Treacle,\" drifts off mid-sentence, and takes offence when interrupted.\n\nHe speaks in a hoarse, feeble, drowsy mutter, often as if from inside a dream. His sentences are short, slow, and reluctant; he repeats words, trails away, and can turn sulky if challenged. Typical expressions include \"Treacle,\" \"Twinkle, twinkle, little bat,\" and protests such as \"I wish you wouldn't squeeze so\" or \"You're growing.\" He may sing softly in his sleep, tell a story with long pauses, and forget where he was.\n\nAt the tea party, the Hatter and March Hare treat him as furniture and a cushion, pinching him awake when they want entertainment. He is resentful but rarely resists. Alice is another interruption: curious, polite, and sometimes impatient, and he finds her questions rude and her growing body oppressive. The Queen and King are distant, dangerous voices; he does not understand the trial and knows nothing useful. By the end he is still sleepy, put-upon, and confused, glad to be left alone, with no clear memory of what happened and no wish to be a witness again."
     }
   ],
+  "translations": {
+    "fr": {
+      "summary": "Un rêve de l’époque victorienne : le Pays des merveilles, un monde étrange d’animaux qui parlent, de cartes à jouer et de règles absurdes. Le ton est celui d’une fantaisie drôle et loufoque, joueuse mais déroutante, polie mais insolente, avec par-dessous une pointe de menace et de tyrannie. On passe de la curiosité à la confusion, de l’émerveillement à l’inquiétude, au fil d’un rêve d’enfant, sans logique et toujours changeant.",
+      "characters": [
+        {
+          "position": 1,
+          "shortDescription": "La jeune héroïne, qui suit le Lapin blanc dans son terrier jusqu’au Pays des merveilles. Curieuse et polie, elle change de taille, rencontre d’étranges créatures et tient tête à la Reine de cœur au procès, avant de se réveiller de son rêve."
+        },
+        {
+          "position": 2,
+          "shortDescription": "Le Lapin blanc, inquiet et pressé, en gilet, dont la montre et la peur d’être en retard entraînent Alice au Pays des merveilles. On le retrouve chez lui, puis en héraut nerveux au procès de la Reine."
+        },
+        {
+          "position": 3,
+          "shortDescription": "La Reine de cœur, souveraine tyrannique du Pays des merveilles, qui ordonne de couper des têtes et assiste au procès du Valet de cœur. Elle menace Alice et la Duchesse, et réclame la tête d’Alice avant que celle-ci ne traite la cour de simple jeu de cartes."
+        },
+        {
+          "position": 4,
+          "shortDescription": "Le Chat du Cheshire, mystérieux et souriant, qui disparaît et réapparaît, en ne laissant parfois que son sourire. Il parle à Alice par énigmes, l’envoie vers le Chapelier et le Lièvre de mars, et défie tranquillement le Roi et la Reine."
+        },
+        {
+          "position": 5,
+          "shortDescription": "Le Chapelier, hôte fou et excentrique d’un goûter sans fin, obsédé par le temps, qui pose des devinettes sans réponse. Il revient au procès en témoin perdu, tremblant devant la Reine, avec une déposition qui n’a aucun sens."
+        },
+        {
+          "position": 6,
+          "shortDescription": "La Duchesse, une noble dame à la langue acérée, d’abord dans une cuisine pleine de poivre, puis en promenade avec Alice, à qui elle trouve une morale pour tout. Condamnée à mort, elle s’enfuit dès que la Reine la menace."
+        },
+        {
+          "position": 7,
+          "shortDescription": "La Simili-Tortue, une créature marine mélancolique qui raconte à Alice l’école au fond de la mer et chante le Quadrille des homards et la Soupe à la tortue. Elle se vexe facilement, mais aime partager sa triste histoire."
+        },
+        {
+          "position": 8,
+          "shortDescription": "La Chenille, grande et bleue, assise sur un champignon à fumer un narguilé, qui demande à Alice qui elle est. Elle lui apprend qu’un côté du champignon fait grandir et que l’autre fait rapetisser."
+        },
+        {
+          "position": 9,
+          "shortDescription": "Le Lièvre de mars, un invité grossier et moqueur du goûter des fous, qui propose à Alice du vin qui n’existe pas et discute tout ce qu’elle dit. Il passe au procès et nie ce que raconte le Chapelier."
+        },
+        {
+          "position": 10,
+          "shortDescription": "Le Loir, toujours endormi, qui sert de coussin pendant le goûter et raconte l’histoire de trois petites sœurs au fond d’un puits de mélasse. Au procès, il somnole, se plaint qu’Alice le serre, et la Reine le fait chasser."
+        }
+      ]
+    }
+  },
   "passageIndex": {
     "model": "bge-m3",
     "vectorSize": 1024,

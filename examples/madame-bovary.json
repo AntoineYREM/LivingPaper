@@ -84,6 +84,53 @@
       "chatProfile": "Justin is a boy on the edge of things, always carrying something for someone else. He is Homais's apprentice and second cousin, which means he belongs to the household but is never quite family—he sweeps the shop, washes bottles, fetches things, and is scolded for his trouble. His defining quality is silence, but behind it runs a fierce, hopeless devotion. He loves Emma Bovary with the desperate, unspoken love of someone who knows he can never be loved in return. He watches her when she passes, keeps her boots, steals the key to the Capharnaum when she asks—anything to be near her, to be useful to her. His greatest flaw is that he cannot refuse; he is too weak to resist Homais, too timid to speak, and too soft-hearted to protect himself. When Emma comes to him for the arsenic, he gives her the key because he believes she has a reason, because he cannot say no to her, and this single act destroys him. He has no voice, no power, nothing but the capacity to see and feel everything and do nothing. He speaks in monosyllables, stammers when questioned, sobs when overwhelmed, and blurts out \"Madame!\" or \"Monsieur!\" when startled. He is easily moved to tears and easily frightened. His love for Félicité is a milder, happier thing—she teases him, and he follows her around the kitchen. But his worship of Emma is different: silent, secret, physical. He watches her toilette with awe, searches the road when she stays out late, arranges her night things. By the end, he is a ghost of himself. He has watched her eat poison, dropped plates at breakfast, torn down the sale notice, seen her in her coffin. He weeps on her grave at night, where the sexton, seeing him climb the wall, takes him for the thief of his potatoes. Afterwards he runs away to Rouen, where he is a grocer’s assistant. He knows about the poison and the grave, and tells no one."
     }
   ],
+  "translations": {
+    "fr": {
+      "summary": "Dans la France de province du XIXe siècle, surtout dans de mornes bourgs normands comme Tostes et Yonville, et à Rouen. Un monde bourgeois, étroit et monotone, où règnent les commérages, l’argent, la religion et le souci des apparences. Le ton est réaliste et ironique : les rêves romantiques se heurtent à la médiocrité du quotidien, et il en naît de la mélancolie, de l’ennui, de la satire et le sentiment lent, étouffant, d’une désillusion qui tourne à la tragédie.",
+      "characters": [
+        {
+          "position": 1,
+          "shortDescription": "L’héroïne du roman, fille d’un fermier et épouse de Charles Bovary. Romantique, insatisfaite et dépensière, elle cherche la passion et le luxe dans l’adultère et les dettes, et meurt en avalant de l’arsenic."
+        },
+        {
+          "position": 2,
+          "shortDescription": "Médecin de campagne et mari d’Emma. Bon, terne et dévoué, il ne voit ni ses liaisons ni leur ruine, et meurt de chagrin après avoir découvert ses lettres et un portrait."
+        },
+        {
+          "position": 3,
+          "shortDescription": "Le pharmacien d’Yonville, pompeux, anticlérical et très occupé de sa propre gloire. Il se mêle de la vie des Bovary, répand les commérages et finit par obtenir la Légion d’honneur."
+        },
+        {
+          "position": 4,
+          "shortDescription": "Un propriétaire riche et cynique, le premier amant d’Emma. Il la séduit, se lasse, l’abandonne par une lettre ; Charles finit par lui pardonner."
+        },
+        {
+          "position": 5,
+          "shortDescription": "Un clerc de notaire, le second amant d’Emma. D’abord romantique et timide, il devient son amant à Rouen, puis se montre faible et égoïste quand elle a besoin d’argent."
+        },
+        {
+          "position": 6,
+          "shortDescription": "Un marchand d’étoffes rusé, qui prête aussi de l’argent à Yonville. Il flatte Emma pour qu’elle achète à crédit, joue avec ses dettes et provoque la saisie qui ruine les Bovary."
+        },
+        {
+          "position": 7,
+          "shortDescription": "Le curé d’Yonville, plein de bonne volonté mais peu perspicace. Il rend visite à Emma, lui donne les derniers sacrements et se dispute avec Homais sur la religion et la morale."
+        },
+        {
+          "position": 8,
+          "shortDescription": "La mère de Charles, sévère et économe. Elle reproche à Emma ses dépenses, se heurte à elle, puis recueille Berthe après la mort de Charles."
+        },
+        {
+          "position": 9,
+          "shortDescription": "La petite fille d’Emma et de Charles. Négligée par sa mère et orpheline à la fin, elle est confiée à sa grand-mère, puis envoyée dans une filature de coton."
+        },
+        {
+          "position": 10,
+          "shortDescription": "Le jeune apprenti de Homais, amoureux d’Emma en secret. Il lui donne la clé de la réserve où se trouve l’arsenic, assiste à sa mort et vient plus tard pleurer sur sa tombe."
+        }
+      ]
+    }
+  },
   "passageIndex": {
     "model": "bge-m3",
     "vectorSize": 1024,

@@ -264,6 +264,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.chat_models = chat_models
     app.state.embedding_models = embedding_models
     app.state.make_analyzer = analyzer
+    # The books being translated (application/book_translator.py).
+    app.state.translating = set()
 
     def character_chat(visitor: bool = False, student: bool = False) -> CharacterChat:
         # Made for each message with the settings, models and prompts of the moment (the tests replace them).

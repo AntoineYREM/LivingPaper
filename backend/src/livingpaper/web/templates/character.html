@@ -32,7 +32,8 @@
 {% include "partials/chat_off.html" %}
 {% endif %}
 
-<p class="lead" lang="en">{{ character.short_description }}</p>
+{% set told = book.description_in(character, language) %}
+<p class="lead" lang="{{ told.language }}">{{ told.text }}</p>
 
 <section aria-labelledby="profile">
     <h2 id="profile">{{ t("character.profile.title") }}</h2>

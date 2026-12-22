@@ -8,6 +8,13 @@
 {% include "partials/spoilers.html" %}
 {% endif %}
 
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
 {% if notice is not none %}
 <div class="alert alert--success" role="status">
     <strong class="alert__title">{{ t("books.alert.done") }}</strong>
@@ -34,7 +41,8 @@
         {% for character in characters %}
         <li class="cast__entry">
             <h3 class="cast__name">{{ character.name }}</h3>
-            <p class="cast__note" lang="en">{{ character.short_description }}</p>
+            {% set told = book.description_in(character, language) %}
+            <p class="cast__note" lang="{{ told.language }}">{{ told.text }}</p>
             <div class="cast__actions">
                 {% set talk = talks.get(character.position) %}
                 {% if chat_available and talk %}
@@ -54,9 +62,20 @@
 
 <section aria-labelledby="about">
     <h2 id="about">{{ t("book.about.title") }}</h2>
-    {% if book.summary %}
-    <p class="lead" lang="en">{{ book.summary }}</p>
+    {% set told = book.summary_in(language) %}
+    {% if told %}
+    <p class="lead" lang="{{ told.language }}">{{ told.text }}</p>
     {% endif %}
+    {% for item in translate_into %}
+    <form class="form" method="post" action="/books/{{ book.id }}?handler=Translate">
+        {{ csrf_input() }}
+        <input type="hidden" name="language" value="{{ item.code }}" />
+        <p class="field__hint">{{ t("book.translate.hint") }}</p>
+        <div class="form__actions">
+            <button class="button button--small button--quiet" type="submit">{{ t("book.translate.action", language=item.native_name) }}</button>
+        </div>
+    </form>
+    {% endfor %}
     <dl class="entry__facts">
         {% for label, value in facts %}
         <dt>{{ label }}</dt><dd>{{ value }}</dd>

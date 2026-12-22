@@ -456,6 +456,7 @@ class _AnalysisRun:
                 for index, character in enumerate(chosen)
             ]
             book.summary = state["summary"]
+            book.translations = {}
             book.story_summary = story
             book.story_summary_partial = notes_of.has_gaps(parts) or story is None
             book.plot_summary = plot

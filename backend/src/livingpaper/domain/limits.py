@@ -13,6 +13,7 @@ class BookLimits:
     MODEL_NAME = 200
     # The merge prompt asks for 10 characters by default ({maxCharacters}); this is only a safety net.
     MAX_CHARACTERS = 50
+    MAX_TRANSLATIONS = 10
 
 
 class CharacterLimits:
@@ -20,6 +21,9 @@ class CharacterLimits:
     SHORT_DESCRIPTION = 600
     SUMMARY = 500
     CHAT_PROFILE = 4000
+    # The same texts in another language, often longer than in English.
+    TRANSLATED_SUMMARY = 800
+    TRANSLATED_DESCRIPTION = 900
     # The story of the book, scene by scene: at most 3000 words (about 7 letters a word with the names and spaces), with room.
     STORY_SUMMARY = 24000
     # The short summary of the plot: about 500 words, with room to spare.

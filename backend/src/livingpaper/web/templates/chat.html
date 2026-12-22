@@ -40,7 +40,8 @@
         {#- What an empty conversation says. The script hides it at the first message; an opening is sent as soon as it is chosen. #}
         <div class="chat__intro" id="chat-intro"{% if history_messages %} hidden{% endif %}>
             {% include "partials/spoilers.html" %}
-            <p class="chat__description">{{ character.short_description }}</p>
+            {% set told = book.description_in(character, language) %}
+            <p class="chat__description" lang="{{ told.language }}">{{ told.text }}</p>
             <div class="chat__starters">
                 <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.who") }}</button>
                 <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.want") }}</button>
