@@ -66,15 +66,12 @@ async def summarize_conversation(request: Request, class_id: str, student_id: st
 @router.get("/teacher/classes/{class_id}/students/{student_id}/conversations/{conversation_id}/delete")
 def confirm_delete_conversation(request: Request, class_id: str, student_id: str, conversation_id: str) -> Response:
     teacher = _dashboard_teacher(request)
-    classroom, student, conversation = _owned_conversation(request, teacher, class_id, student_id, conversation_id)
+    _owned_conversation(request, teacher, class_id, student_id, conversation_id)
     t = localizer_of(request)
     return templates_of(request).response(
         request,
-        "teacher_confirm_delete.html",
+        "confirm_delete.html",
         {
-            "classroom": classroom,
-            "student": student,
-            "conversation": conversation,
             "title": t("teacherDelete.conversation"),
             "lead": t("teacherDelete.conversation.lead"),
             "action": (f"/teacher/classes/{class_id}/students/{student_id}/conversations/{conversation_id}/delete"),
@@ -94,15 +91,12 @@ def delete_conversation(request: Request, class_id: str, student_id: str, conver
 @router.get("/teacher/classes/{class_id}/students/{student_id}/delete-conversations")
 def confirm_delete_all(request: Request, class_id: str, student_id: str) -> Response:
     teacher = _dashboard_teacher(request)
-    classroom, student = _owned_student(request, teacher, class_id, student_id)
+    _owned_student(request, teacher, class_id, student_id)
     t = localizer_of(request)
     return templates_of(request).response(
         request,
-        "teacher_confirm_delete.html",
+        "confirm_delete.html",
         {
-            "classroom": classroom,
-            "student": student,
-            "conversation": None,
             "title": t("teacherDelete.student"),
             "lead": t("teacherDelete.student.lead"),
             "action": f"/teacher/classes/{class_id}/students/{student_id}/delete-conversations",
@@ -114,15 +108,12 @@ def confirm_delete_all(request: Request, class_id: str, student_id: str) -> Resp
 @router.get("/teacher/classes/{class_id}/students/{student_id}/remove")
 def confirm_remove_student(request: Request, class_id: str, student_id: str) -> Response:
     teacher = _dashboard_teacher(request)
-    classroom, student = _owned_student(request, teacher, class_id, student_id)
+    _, student = _owned_student(request, teacher, class_id, student_id)
     t = localizer_of(request)
     return templates_of(request).response(
         request,
-        "teacher_confirm_delete.html",
+        "confirm_delete.html",
         {
-            "classroom": classroom,
-            "student": student,
-            "conversation": None,
             "title": t("teacherDelete.remove", name=student.name),
             "lead": t("teacherDelete.remove.lead"),
             "action": f"/teacher/classes/{class_id}/students/{student_id}/remove",

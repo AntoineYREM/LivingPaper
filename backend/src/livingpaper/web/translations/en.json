@@ -625,7 +625,7 @@
   "privacy.admin": "The admin account (e-mail, password hash, authenticator secret, recovery codes) is kept while it exists and is deleted by a command.",
   "privacy.teacherRequest": "A teacher request (name, e-mail, school) is kept until the admin decides. It is deleted at once if refused, and becomes the account if approved. The admin reads it.",
   "privacy.teacher": "A teacher account (name, e-mail, school, password hash) is kept while it exists. A disabled account is kept. The admin deletes it on request. The admin reads it.",
-  "privacy.class": "A class (name, books, code, budget, state, date the teacher ticked that the students were informed) is kept while it exists, open or closed, and is deleted with the teacher account. The teacher and the admin read it.",
+  "privacy.class": "A class (name, books, code, budget, state, date the teacher ticked that the students were informed) is kept while it exists, open or closed. The teacher deletes it with its students and their conversations; it is also deleted with the teacher account. The teacher and the admin read it.",
   "privacy.student": "A student (name in the class, 4-digit code) is kept 1 year after their last message, then deleted automatically, or earlier by the teacher. The teacher and the admin read it.",
   "privacy.studentChat": "A student conversation (book, character, messages, dates) is kept 1 year after its last message, then deleted automatically, or earlier by the teacher. The student, the teacher of the class and the admin read it.",
   "privacy.summary": "A summary of a conversation is kept with its conversation and deleted with it. The teacher and the admin read it.",
@@ -737,5 +737,13 @@
   "teacherDelete.remove.lead": "The student, their code and all their conversations will be deleted. This cannot be undone.",
   "teacherDelete.confirm": "Delete",
   "teacherDelete.cancel": "Cancel",
+  "teacherDelete.class.title": "Delete the class",
+  "teacherDelete.class.body": "At the end of the year, for example. To stop the chat for a while, close the class instead.",
+  "teacherDelete.class": "Delete the class {name}",
+  "teacherDelete.class.lead": "The class, its students, their codes and all their conversations will be deleted. This cannot be undone.",
+  "admin.teachers.delete": "Delete",
+  "admin.teachers.deleteTitle": "Delete the account of {name}",
+  "admin.teachers.deleteLead.one": "The account and its {count} class, with the students and their conversations, will be deleted. This cannot be undone.",
+  "admin.teachers.deleteLead.other": "The account and its {count} classes, with the students and their conversations, will be deleted. This cannot be undone.",
   "chat.kept.student": "Conversations are kept. Your teacher and the admin may read them."
 }

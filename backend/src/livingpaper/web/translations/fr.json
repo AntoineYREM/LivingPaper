@@ -625,7 +625,7 @@
   "privacy.admin": "Le compte admin (e-mail, empreinte du mot de passe, secret de l’authentificateur, codes de secours) est gardé tant qu’il existe et se supprime par une commande.",
   "privacy.teacherRequest": "Une demande d’enseignant (nom, e-mail, établissement) est gardée jusqu’à la décision de l’admin. Elle est supprimée tout de suite si elle est refusée, et devient le compte si elle est acceptée. L’admin la lit.",
   "privacy.teacher": "Un compte enseignant (nom, e-mail, établissement, empreinte du mot de passe) est gardé tant qu’il existe. Un compte désactivé est gardé. L’admin le supprime sur demande. L’admin le lit.",
-  "privacy.class": "Une classe (nom, livres, code, budget, état, date où l’enseignant a coché que les élèves étaient informés) est gardée tant qu’elle existe, ouverte ou fermée, et se supprime avec le compte enseignant. L’enseignant et l’admin la lisent.",
+  "privacy.class": "Une classe (nom, livres, code, budget, état, date où l’enseignant a coché que les élèves étaient informés) est gardée tant qu’elle existe, ouverte ou fermée. L’enseignant la supprime avec ses élèves et leurs conversations ; elle se supprime aussi avec le compte enseignant. L’enseignant et l’admin la lisent.",
   "privacy.student": "Un élève (nom dans la classe, code à 4 chiffres) est gardé 1 an après son dernier message, puis supprimé automatiquement, ou plus tôt par l’enseignant. L’enseignant et l’admin le lisent.",
   "privacy.studentChat": "Une conversation d’élève (livre, personnage, messages, dates) est gardée 1 an après son dernier message, puis supprimée automatiquement, ou plus tôt par l’enseignant. L’élève, l’enseignant de la classe et l’admin la lisent.",
   "privacy.summary": "Le résumé d’une conversation est gardé avec elle et supprimé avec elle. L’enseignant et l’admin le lisent.",
@@ -737,5 +737,13 @@
   "teacherDelete.remove.lead": "L’élève, son code et toutes ses conversations seront supprimés. On ne peut pas revenir en arrière.",
   "teacherDelete.confirm": "Supprimer",
   "teacherDelete.cancel": "Annuler",
+  "teacherDelete.class.title": "Supprimer la classe",
+  "teacherDelete.class.body": "À la fin de l’année, par exemple. Pour arrêter les discussions un moment, fermez plutôt la classe.",
+  "teacherDelete.class": "Supprimer la classe {name}",
+  "teacherDelete.class.lead": "La classe, ses élèves, leurs codes et toutes leurs conversations seront supprimés. On ne peut pas revenir en arrière.",
+  "admin.teachers.delete": "Supprimer",
+  "admin.teachers.deleteTitle": "Supprimer le compte de {name}",
+  "admin.teachers.deleteLead.one": "Le compte et sa classe ({count}), avec les élèves et leurs conversations, seront supprimés. On ne peut pas revenir en arrière.",
+  "admin.teachers.deleteLead.other": "Le compte et ses {count} classes, avec les élèves et leurs conversations, seront supprimés. On ne peut pas revenir en arrière.",
   "chat.kept.student": "Les conversations sont conservées. Votre enseignant et l’administrateur peuvent les lire."
 }

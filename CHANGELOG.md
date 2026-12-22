@@ -138,6 +138,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A teacher deletes a class, and the admin the account of a teacher, each after a page that says what goes: students, codes,
+  conversations and alerts (PAPER-162). The lines of cost stay.
 - The page of a class shows its code and the students, one line each; its name, books, code and closing are on a settings page, and
   what concerns a student is on the page of the student, where conversations are listed by their first words (PAPER-161). Creating
   a class opens it.

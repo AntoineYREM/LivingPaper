@@ -56,6 +56,9 @@ class MemoryTeacherStore:
     def replace_account(self, account: TeacherAccount) -> None:
         self.accounts[account.id] = account
 
+    def delete_account(self, teacher_id: str) -> None:
+        self.accounts.pop(teacher_id, None)
+
     def create_session(self, session: TeacherSession) -> None:
         self.sessions[session.id_hash] = session
 

@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
 
 from livingpaper.application.classes import Classroom
+from livingpaper.application.removal import remove_class
 from livingpaper.application.teacher_account import teacher_session_is_valid
 from livingpaper.application.teachers import TeacherAccount
 from livingpaper.domain.book import BookId
@@ -80,6 +81,39 @@ async def edit_class(request: Request, class_id: str) -> Response:
         t = localizer_of(request)
         return _settings(request, classroom, t("teacherClass.error.edit"), typed_name=name, typed_books=books)
     return RedirectResponse(f"/teacher/classes/{class_id}", status_code=302)
+
+
+@router.get("/teacher/classes/{class_id}/delete")
+def confirm_delete_class(request: Request, class_id: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request)
+    classroom = request.app.state.classes.owned(teacher.id, class_id)
+    if classroom is None:
+        raise HTTPException(status_code=404)
+    t = localizer_of(request)
+    return templates_of(request).response(
+        request,
+        "confirm_delete.html",
+        {
+            "title": t("teacherDelete.class", name=classroom.name),
+            "lead": t("teacherDelete.class.lead"),
+            "action": f"/teacher/classes/{class_id}/delete",
+            "cancel": f"/teacher/classes/{class_id}/settings",
+        },
+    )
+
+
+@router.post("/teacher/classes/{class_id}/delete")
+def delete_class(request: Request, class_id: str) -> Response:
+    teacher = _teacher(request)
+    if teacher is None:
+        return _unsigned(request, mutating=True)
+    state = request.app.state
+    if state.classes.owned(teacher.id, class_id) is None:
+        raise HTTPException(status_code=404)
+    remove_class(state.classes.store, state.conversations, class_id)
+    return RedirectResponse("/teacher", status_code=302)
 
 
 @router.post("/teacher/classes/{class_id}/close")

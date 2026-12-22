@@ -101,6 +101,11 @@ class SqlClassStore:
             _write_books(session, classroom)
             session.commit()
 
+    def delete(self, class_id: str) -> None:
+        with self._sessions() as session:
+            session.execute(text("DELETE FROM classroom WHERE id = :id"), {"id": class_id})
+            session.commit()
+
     def code_taken(self, code: str) -> bool:
         with self._sessions() as session:
             row = session.execute(text("SELECT id FROM classroom WHERE code = :code"), {"code": code}).first()

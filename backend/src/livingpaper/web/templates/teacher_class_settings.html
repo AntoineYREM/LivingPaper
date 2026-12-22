@@ -59,4 +59,10 @@
     </form>
     {% endif %}
 </section>
+
+<section aria-labelledby="deleting">
+    <h2 id="deleting">{{ t("teacherDelete.class.title") }}</h2>
+    <p>{{ t("teacherDelete.class.body") }}</p>
+    <p><a class="button button--danger" href="/teacher/classes/{{ classroom.id }}/delete">{{ t("teacherDelete.class.title") }}</a></p>
+</section>
 {% endblock %}

@@ -53,6 +53,8 @@ class ConversationStore(Protocol):
 
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]: ...
 
+    def ids_of_class(self, class_id: str) -> tuple[str, ...]: ...
+
     def student_ids_before(self, cutoff: datetime) -> tuple[str, ...]:
         """The ids of the student conversations with no message since that date."""
         ...
@@ -74,6 +76,9 @@ class MemoryConversationStore:
 
     def of_student(self, student_id: str) -> tuple[StoredConversation, ...]:
         return tuple(item for item in self.list_newest() if item.student_id == student_id)
+
+    def ids_of_class(self, class_id: str) -> tuple[str, ...]:
+        return tuple(item.id for item in self._items.values() if item.class_id == class_id)
 
     def student_ids_before(self, cutoff: datetime) -> tuple[str, ...]:
         return tuple(item.id for item in self._items.values() if item.student_id is not None and item.updated_at <= cutoff)
@@ -107,6 +112,10 @@ class ConversationService:
 
     def delete(self, conversation_id: str) -> bool:
         return self.store.delete(conversation_id)
+
+    def delete_of_class(self, class_id: str) -> None:
+        for conversation_id in self.store.ids_of_class(class_id):
+            self.store.delete(conversation_id)
 
     def save_summary(self, conversation_id: str, summary: str, message_count: int) -> StoredConversation | None:
         found = self.store.get(conversation_id)

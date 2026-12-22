@@ -82,6 +82,11 @@ class SqlConversationStore:
             )
         return tuple(_conversation(row, tuple(messages.get(str(row[0]), ()))) for row in rows)
 
+    def ids_of_class(self, class_id: str) -> tuple[str, ...]:
+        with self._sessions() as session:
+            rows = session.execute(text("SELECT id FROM conversation WHERE class_id = :class_id"), {"class_id": class_id})
+            return tuple(str(row[0]) for row in rows)
+
     def student_ids_before(self, cutoff: datetime) -> tuple[str, ...]:
         with self._sessions() as session:
             rows = session.execute(

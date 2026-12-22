@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
 
+from livingpaper.application.removal import remove_teacher
 from livingpaper.application.teacher_account import (
     approve_request,
     disable_teacher,
@@ -43,6 +44,36 @@ def refuse(request: Request, request_id: str) -> Response:
 def teacher_list(request: Request, notice: str | None = None) -> Response:
     _platform_only(request)
     return _teachers(request, notice)
+
+
+@router.get("/admin/teachers/{teacher_id}/delete")
+def confirm_delete(request: Request, teacher_id: str) -> Response:
+    _platform_only(request)
+    account = request.app.state.teachers.get_account(teacher_id)
+    if account is None:
+        raise HTTPException(status_code=404)
+    t = localizer_of(request)
+    classes = len(request.app.state.classes.of_teacher(teacher_id))
+    return templates_of(request).response(
+        request,
+        "confirm_delete.html",
+        {
+            "title": t("admin.teachers.deleteTitle", name=account.name),
+            "lead": t.plural("admin.teachers.deleteLead", classes),
+            "action": f"/admin/teachers/{teacher_id}/delete",
+            "cancel": "/admin/teachers",
+        },
+    )
+
+
+@router.post("/admin/teachers/{teacher_id}/delete")
+def delete(request: Request, teacher_id: str) -> Response:
+    _platform_only(request)
+    state = request.app.state
+    if state.teachers.get_account(teacher_id) is None:
+        raise HTTPException(status_code=404)
+    remove_teacher(state.teachers, state.classes.store, state.conversations, teacher_id)
+    return RedirectResponse("/admin/teachers", status_code=302)
 
 
 @router.post("/admin/teachers/{teacher_id}/disable")

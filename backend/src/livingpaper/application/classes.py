@@ -56,6 +56,10 @@ class ClassStore(Protocol):
 
     def replace(self, classroom: Classroom) -> None: ...
 
+    def delete(self, class_id: str) -> None:
+        """The class, with its books, its students and their sessions."""
+        ...
+
     def code_taken(self, code: str) -> bool: ...
 
 
@@ -98,6 +102,10 @@ class MemoryClassStore:
         with self._lock:
             if classroom.id in self._classes:
                 self._classes[classroom.id] = classroom
+
+    def delete(self, class_id: str) -> None:
+        with self._lock:
+            self._classes.pop(class_id, None)
 
     def code_taken(self, code: str) -> bool:
         return any(item.code == code for item in self._classes.values())

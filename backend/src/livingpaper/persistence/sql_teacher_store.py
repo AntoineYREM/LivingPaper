@@ -115,6 +115,11 @@ class SqlTeacherStore(SqlSignInLocks):
             )
             session.commit()
 
+    def delete_account(self, teacher_id: str) -> None:
+        with self._sessions() as session:
+            session.execute(text("DELETE FROM teacher_account WHERE id = :id"), {"id": teacher_id})
+            session.commit()
+
     def create_session(self, teacher_session: TeacherSession) -> None:
         with self._sessions() as session:
             session.execute(

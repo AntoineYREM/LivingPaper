@@ -38,6 +38,7 @@
                 <button class="button button--small button--quiet" type="submit">{{ t("admin.teachers.reset") }}</button>
             </form>
             {% endif %}
+            <a class="button button--small button--danger" href="/admin/teachers/{{ item.id }}/delete" aria-label="{{ t('admin.teachers.deleteTitle', name=item.name) }}">{{ t("admin.teachers.delete") }}</a>
         </div>
     </li>
     {% endfor %}
