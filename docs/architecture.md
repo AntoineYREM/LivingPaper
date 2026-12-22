@@ -3,6 +3,7 @@
 LivingPaper is a **modular monolith** in the style of **ports and adapters** (hexagonal), in one Python package, `livingpaper`
 (`backend/src/livingpaper`). The business rules know nothing of the web, the files or the AI provider; those are adapters,
 plugged in at one place. How this version compares with the .NET one (up to 0.8.0): [python-backend.md](python-backend.md).
+`MODE` chooses **personal** (the default, no sign-in) or **platform** (the online site). Production deployment is not done.
 
 ```text
                         ┌────────────────────────────────────────────┐
@@ -59,6 +60,16 @@ A port is a `typing.Protocol` of `application`; an adapter is any class with the
 | `SettingsRepository`, `PromptProvider` | `data/settings.json` (providers, kept models, choices), `data/prompts.json` | persistence |
 | `PassageIndex` | The passages of the books and their vectors in `data/rag.db` (SQLite and the sqlite-vec extension) | persistence |
 | `ExampleCatalog`, `BookArchive` | `examples/*.json`, export and import of a book | persistence |
+| `AdminStore`, `PasswordHasher` | The admin account, recovery codes, sessions and sign-in locks in the database (`SqlAdminStore`); Argon2id hashes (`Argon2Passwords`) | persistence, infrastructure |
+| `OfferStore` | The public offer of platform mode: chat models, books offered, featured characters (`SqlOfferStore`) | persistence |
+| `ConversationStore` | The stored conversations of platform mode: visitor, book, character, messages, dates, summary (`SqlConversationStore`) | persistence |
+| `BudgetStore`, `Turnstile`, `IpHasher` | Cost lines, budgets and the rate limit (`SqlCostStore`); Turnstile checked with Cloudflare; IP addresses as HMAC | persistence, infrastructure |
+| `Moderator`, `AlertStore` | OpenAI moderation (`POST /v1/moderations`, no redirect, timeout); kill switch alerts in the database | infrastructure, persistence |
+| `EmailSender`, `LinkTokenStore`, `MailTexts` | SMTP (`SmtpMailer`, TLS, timeout); hashed single-use link tokens (`SqlLinkTokens`); the translation files | infrastructure, persistence, web |
+| `TeacherStore` | Teacher requests, accounts and sessions (`SqlTeacherStore`) | persistence |
+| `ClassStore` | The classes of teachers, their books and codes (`SqlClassStore`) | persistence |
+| `StudentStore` | Students, their sessions and entry locks (`SqlStudentStore`) | persistence |
+| `Clock` | `SystemClock`; the tests of the 12-hour session replace it | application |
 | `AnalysisQueue` | `AnalysisWorker`, started with the application: one book at a time | web |
 
 Every port is faked in the tests: **no test calls a real AI provider.**
@@ -74,12 +85,35 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   for vectorization, the parts are read as numbered passages (`PassageCutter`), the passages are saved with their scenes
   (`PassageIndex`) and turned into vectors (`BookIndexer`, `EmbeddingModel`). The same queue indexes a book again when its page asks.
   At the end the stored text is deleted.
-- **Chat** (`CharacterChat`): the browser sends the conversation (nothing is stored), the server checks it and runs a small
+- **Chat** (`CharacterChat`): the browser sends the conversation, the server checks it and runs a small
   LangGraph graph: search the passages, then stream the reply back as NDJSON. The prompt is built from the saved sheet and the
   story of the book (`chat.story`). For an indexed book, `PassageRetriever` vectorizes the recent messages and the last one (or a
   query the chat model writes, `RAG_QUERY_MODE=rewrite`) and takes the closest passages, which replace the story
   (`chat.passages`, with the short plot); with `RAG_QUERY_MODE=tool`, the chat model gets a tool and searches when it needs to. Any
-  failure falls back, with a notice.
+  failure falls back, with a notice. In personal mode nothing is stored. In platform mode a visitor chats with the model chosen
+  for the public (`OfferService.public_chat_provider`), never with the chat model of the settings page; with no public model the
+  chat is off. Each visitor message and reply are stored (`ConversationService`); the owner can reopen the conversation
+  (`?conversation=` on the chat page) and continue it. Another visitor cannot read or write it.
+  The cost of the call is stored (PAPER-147); a spent budget or rate limit answers with a calm message in the chat.
+  In platform mode the visitor message is judged first (`Moderator`, PAPER-148): a blocking category closes the conversation,
+  stores an alert, and the character does not answer. A stored conversation judges only the new message; a history that is
+  not stored yet is judged in one call. The judgement is free. A failed call lets the message through.
+- **Public offer** (`OfferService`, PAPER-145): the admin chooses the chat models, the books offered to the public and to
+  classes, and the 3 featured characters. A visitor sees only the books offered to the public; any other book answers 404.
+- **Classes** (`ClassService`, `ClassChat`, PAPER-153): a teacher owns classes with a unique code and books checked against
+  the offer. `ClassChat.state` says whether the chat of a class is on before a student message (PAPER-154). Class costs carry
+  a class id and stay out of the site and visitor budgets.
+- **Students** (`StudentService`, PAPER-154): a name in a class with a 4-digit code, a session that ends with the browser,
+  conversations owned by the student, and deletion 1 year after the last message. A student is not a visitor.
+- **Teacher dashboard** (`SummaryService`, PAPER-155): a teacher reads the conversations of their students, asks a summary
+  (one AI call on that click, kept with the conversation), sees kill switch alerts of their classes, and deletes a
+  conversation or all of a student's. The cost of a summary counts in the class budget.
+- **Deletions** (`removal.py`, PAPER-162): a class goes with its students, conversations and alerts; the account of a teacher with its
+  classes. The cost lines stay, without any text.
+- **A teacher tries a book** (PAPER-166): `?class=<id>` on the pages of a book, checked against the classes of the teacher
+  (`web/visitor.py`). The reply uses the model, moderation and budget of the class; no conversation and no alert is stored.
+- **Texts in the language of the reader** (`BookTranslator`, PAPER-164): `translations` in the file of a book, optional, holds the
+  summary and the short descriptions, written once by the analysis model on a click.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,
@@ -91,8 +125,40 @@ Every port is faked in the tests: **no test calls a real AI provider.**
 ## Where the data lives
 
 Everything is in the `data/` directory (the `/data` volume in Docker): `books/`, `uploads/` (the text of a book until its analysis
-ends), `settings.json`, `keys/`, `prompts.json`, `analysis.db` (the steps of the analyses under way) and `rag.db` once passages of
-books are kept. The shipped examples are in `examples/`. See [ADR 0001](decisions/0001-json-files-instead-of-a-database.md).
+ends), `settings.json`, `keys/`, `prompts.json`, `analysis.db` (the steps of the analyses under way), `livingpaper.db` (the database, below)
+and `rag.db` once passages of books are kept. The shipped examples are in `examples/`. See [ADR 0001](decisions/0001-json-files-instead-of-a-database.md).
+
+### The database
+
+The books stay JSON files. The data of platform mode (accounts, conversations, costs, classes) goes into a database,
+reached with **SQLAlchemy** (2.x, typed) from `persistence` only:
+
+- **Personal mode** (the default): a SQLite file, `data/livingpaper.db`, made by itself at the first start. Nothing to install.
+- **The online site**: SQL Server, given by `DATABASE_URL` (`mssql+pymssql://user:password@host:1433/livingpaper`), through the
+  **pymssql** driver: FreeTDS is inside its wheels (amd64, arm64, Windows), so neither the computer nor the Docker image needs
+  Microsoft's ODBC driver, whose license is proprietary (it is what pyodbc and Microsoft's mssql-python use). pymssql is LGPL-2.1.
+  The database itself must exist (an empty one); the application makes its tables.
+
+Its tables are made and changed by the **Alembic** migrations of `persistence/migrations/versions/`, run at each start before the
+application serves a page (`migrate`, in the lifespan of `web/app.py`): a database that cannot be reached or migrated stops the
+start. The first migration only makes `schema_info`, which says which application owns the database. The second adds the
+admin account, its recovery codes, its sessions and the sign-in locks (PAPER-144). The third adds the public offer:
+the chat models of the public and of classes, the books offered, and the 3 featured characters (PAPER-145). The fourth adds
+the stored conversations of visitors and their messages (PAPER-146); costs of PAPER-147 do not live on those rows, so
+deleting a conversation does not delete a cost. The fifth (`0005`) adds the cost lines, the budgets, the rate hits and the
+IP hashes (PAPER-147). The seventh (`0007`, down from `0005`) adds the blocked flag of a conversation and the kill switch
+alerts (PAPER-148). The eighth (`0008`, down from `0007`) holds the hashed single-use e-mail link tokens (PAPER-151). The ninth
+(`0009`, down from `0008`) holds teacher requests, teacher accounts and teacher sessions (PAPER-152). The tenth
+(`0010`, down from `0009`) holds the classes of teachers, their books, and a class id on cost lines (PAPER-153). The eleventh
+(`0011`, down from `0010`) holds students, their sessions, entry locks, and the student of a conversation (PAPER-154). The twelfth
+(`0012`, down from `0011`) holds the summary of a conversation (PAPER-155). The thirteenth (`0013`) dates the locks, so old
+ones can be deleted, and adds the indexes of the budgets. The fourteenth (`0014`) dates when the admin and the teacher handled an
+alert (PAPER-163). A new migration is a file
+`000N_what.py` with `revision = "000N"` and `down_revision` the one before; `uv run alembic revision --rev-id 000N -m "what"` from
+`backend/` writes its skeleton (`alembic.ini`). Every migration has a `downgrade`. The tests of `tests/persistence/test_database.py` and
+`test_sql_stores.py` run on SQLite,
+and in CI on a SQL Server container too (`TEST_DATABASE_URL`). `data/rag.db` and `data/analysis.db` are SQLite files of their own,
+left out of this database.
 
 ## Decisions
 

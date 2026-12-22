@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.conversations") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.conversations") }}</h1>
+{% if conversations %}
+{% include "partials/talks.html" %}
+{% else %}
+<p>{{ t("student.conversations.empty") }}</p>
+{% endif %}
+{% endblock %}

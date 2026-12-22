@@ -326,6 +326,23 @@
   font-style: italic;
 }
 
+.online {
+  color: var(--color-success);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.online::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-end: 0.35em;
+  border-radius: 50%;
+  background: var(--color-success);
+  vertical-align: 0.05em;
+}
+
 .contents__actions {
   display: flex;
   flex-wrap: wrap;
@@ -426,13 +443,219 @@
   gap: var(--space-4);
 }
 
+/* ---- Choosing a character on the home page (PAPER-159): three plates of a novel, side by side. A plate is one link: it prints
+   in reverse under the pointer, as a button does ---- */
+
+.choose__title {
+  margin-block-start: var(--space-7);
+}
+
+.choose {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  max-width: none;
+  margin: var(--space-6) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choose__item {
+  display: flex;
+  margin: 0;
+}
+
+.plate {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border: var(--rule-thick) double var(--color-ink);
+  border-radius: var(--radius);
+  color: var(--color-ink);
+  text-align: center;
+  text-decoration: none;
+  hyphens: manual;
+  transition: background-color var(--duration-quick) var(--ease-out), color var(--duration-quick) var(--ease-out);
+}
+
+.plate__letter {
+  font-size: 5.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.plate__name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-ui);
+}
+
+.plate__book {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+.plate__line {
+  margin-block: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-ui);
+}
+
+/* A description, not a line of the character: it can be long. */
+.plate__line--told {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.plate__action {
+  margin-block-start: auto;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-caps);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.plate:hover,
+.plate:hover .plate__book {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
 /* The characters come right after the title: the large space above a heading would push them off a phone. */
 .cast-title {
   margin-block-start: var(--space-5);
 }
 
+/* What can be done about an alert, at its foot. */
+.alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  margin-block-start: var(--space-3);
+}
+
+/* The students of a class (PAPER-161): one line each, so forty hold in two screens. */
+.roll {
+  max-width: none;
+  margin: var(--space-4) 0;
+  padding: 0;
+  border-block-start: var(--rule-width) solid var(--color-ink);
+  list-style: none;
+}
+
+.roll__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4rem;
+  gap: var(--space-4);
+  align-items: baseline;
+  margin: 0;
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.roll__name {
+  padding-block: var(--space-2);
+  font-weight: 600;
+}
+
+.roll__when {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.roll__code {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
+}
+
+.inline-links {
+  margin-block-start: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* The code of a student, or of a class: read from the back of the room, copied by hand (PAPER-160). */
+.big-code {
+  display: inline-block;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-5);
+  border: var(--rule-thick) double var(--color-ink);
+  font-size: var(--text-display);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.15em;
+  line-height: 1;
+}
+
+/* The slips of the printed list (PAPER-167): cut along the broken lines. */
+.slips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  max-width: none;
+  margin: var(--space-6) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slip {
+  break-inside: avoid;
+  margin: 0 calc(-1 * var(--rule-width)) calc(-1 * var(--rule-width)) 0;
+  padding: var(--space-4);
+  border: var(--rule-width) dashed var(--color-ink-faint);
+}
+
+.slip p {
+  margin: 0;
+}
+
+.slip__name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.slip__class {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.slip__code {
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.09em;
+}
+
+@media print {
+  .masthead,
+  .folio,
+  .skip-link,
+  .screen-only {
+    display: none;
+  }
+
+  .slips {
+    margin-block: 0;
+  }
+}
+
 /* The button that starts a chat, set a little apart from the description under it. */
 .start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-block-end: var(--space-5);
 }
 
@@ -985,6 +1208,64 @@
     flex-basis: 100%;
   }
 
+  /* The languages beside the name of the site, the links under them: two lines of a phone, not three. */
+  .masthead__inner > nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .masthead__inner {
+    column-gap: 0;
+    align-items: center;
+    padding-block: var(--space-3);
+  }
+
+  .roll__line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-4);
+    padding-block-end: var(--space-2);
+  }
+
+  .roll__when {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  /* On a phone, a plate lies down: the letter beside the words, so the three are seen at once. */
+  .choose {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block: var(--space-5);
+  }
+
+  .choose__title {
+    margin-block-start: var(--space-5);
+  }
+
+  .plate {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0 var(--space-3);
+    align-items: start;
+    padding: var(--space-3);
+    text-align: start;
+  }
+
+  .plate__letter {
+    grid-row: 1 / span 4;
+    align-self: center;
+    font-size: 4rem;
+    text-align: center;
+  }
+
+  .plate__line {
+    margin-block: var(--space-2);
+  }
+
+  .plate__line--told {
+    -webkit-line-clamp: 3;
+  }
+
   /* On a phone: the name, the description, then what can be done. */
   .cast__entry {
     grid-template-columns: minmax(0, 1fr);
@@ -1074,6 +1355,21 @@
   margin-block-start: var(--space-3);
   padding-inline-start: var(--space-4);
   border-inline-start: var(--rule-thick) solid var(--color-error);
+}
+
+/* ---- What few people need: a line of text that unfolds (.more) ---- */
+
+.more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.more[open] > summary {
+  margin-block-end: var(--space-3);
 }
 
 /* ---- A book in the list: what is wrong with it, and what can be done ---- */

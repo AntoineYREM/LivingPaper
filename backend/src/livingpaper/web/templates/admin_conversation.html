@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.conversation.title", name=conversation.character_name) }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin/conversations">{{ t("admin.conversations.back") }}</a></p>
+<h1>{{ t("admin.conversation.title", name=conversation.character_name) }}</h1>
+<p class="lead">{{ t("admin.conversations.meta", book=conversation.book_title, character=conversation.character_name, date=conversation.updated_at | paris) }}</p>
+<ol class="chat__log">
+    {% for message in conversation.messages %}
+    <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
+        <span class="message__who">{% if message.role == "user" %}{{ t("chat.you") }}{% else %}{{ conversation.character_name }}{% endif %}</span>
+        <div class="message__text">
+            {% for line in message.content.split("\n") if line.strip() %}
+            <p>{{ line }}</p>
+            {% endfor %}
+        </div>
+    </li>
+    {% endfor %}
+</ol>
+<form class="form" method="post" action="/admin/conversations/{{ conversation.id }}?handler=Delete">
+    {{ csrf_input() }}
+    <div class="form__actions">
+        <button class="button button--danger" type="submit">{{ t("admin.conversation.delete") }}</button>
+    </div>
+</form>
+{% endblock %}

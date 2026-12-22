@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from livingpaper.application.chat_models import ChatMessage, ChatModelFactory, EmbeddingModelFactory
+from livingpaper.application.chat_models import ChatBill, ChatMessage, ChatModelFactory, EmbeddingModelFactory
 from livingpaper.application.chat_options import ChatNotice, QueryMode, RagOptions
 from livingpaper.application.passages import BookKey, FoundPassage, PassageIndex, PassageIndexUnusableError, same_embedding_model
 from livingpaper.application.prompts import PromptKeys, PromptProvider, PromptVariables
@@ -93,7 +93,13 @@ class PassageRetriever:
         return SearchableBook(key, chosen)
 
     async def find(
-        self, book: Book, key: BookKey, character: Character, conversation: Sequence[ChatMessage], chat: LlmProvider
+        self,
+        book: Book,
+        key: BookKey,
+        character: Character,
+        conversation: Sequence[ChatMessage],
+        chat: LlmProvider,
+        bill: ChatBill | None = None,
     ) -> Retrieval | None:
         """The passages for the last message, by the mode of the options (the tool mode searches as the recent one here)."""
         if not conversation:
@@ -105,7 +111,7 @@ class PassageRetriever:
         mode = QueryMode.RECENT if self.options.mode == QueryMode.TOOL else self.options.mode
         query: str | None = None
         if mode == QueryMode.REWRITE:
-            query = await self._rewrite(book, character, conversation, chat)
+            query = await self._rewrite(book, character, conversation, chat, bill)
             if query is None:
                 notices.append(ChatNotice.REWRITE_FAILED)
                 mode = QueryMode.RECENT
@@ -115,18 +121,20 @@ class PassageRetriever:
         if query is None and mode == QueryMode.RECENT and len(conversation) > 1 and self.count > 1:
             recent = "\n".join(clip(message.content, _MESSAGE_LETTERS) for message in conversation[-_RECENT_MESSAGES:])
             queries.insert(0, clip(recent, QUERY_LETTERS))
-        passages = await self.search(found, queries)
+        passages = await self.search(found, queries, bill)
         if passages:
             return Retrieval(passages, notices)
         return Retrieval(None, [*notices, ChatNotice.SEARCH_FAILED])
 
-    async def search(self, book: SearchableBook, queries: list[str]) -> list[FoundPassage]:
+    async def search(self, book: SearchableBook, queries: list[str], bill: ChatBill | None = None) -> list[FoundPassage]:
         """The passages for one query (count of them), or for two (the closest of the first, then those of the second). Empty when
         the search failed or found nothing. One try, within the time limit: the reply can be written from the story."""
         try:
             async with asyncio.timeout(self.options.search_timeout):
                 model = self.embeddings.create(book.provider, retry_passing_failures=False)
-                vectors = await model.embed(queries)
+                if bill is not None:
+                    bill.embedding_model_id = book.provider.id
+                vectors = await model.embed(queries, None if bill is None else bill.embedding)
                 first = await asyncio.to_thread(self.index.search, book.key, vectors[0], self.count if len(queries) == 1 else 1)
                 if len(queries) == 1:
                     return first
@@ -138,7 +146,12 @@ class PassageRetriever:
             return []
 
     async def _rewrite(
-        self, book: Book, character: Character, conversation: Sequence[ChatMessage], chat: LlmProvider
+        self,
+        book: Book,
+        character: Character,
+        conversation: Sequence[ChatMessage],
+        chat: LlmProvider,
+        bill: ChatBill | None = None,
     ) -> str | None:
         """The query written by the chat model, on one line; None when it could not be written."""
         try:
@@ -152,7 +165,8 @@ class PassageRetriever:
                     for message in conversation[-_RECENT_MESSAGES:]
                 )
                 reply = await self.models.create(chat, retry_passing_failures=False).complete(
-                    [ChatMessage("system", system), ChatMessage("user", transcript)]
+                    [ChatMessage("system", system), ChatMessage("user", transcript)],
+                    None if bill is None else bill.search,
                 )
         except Exception as error:
             logger.warning("The search query could not be written: %s.", type(error).__name__)

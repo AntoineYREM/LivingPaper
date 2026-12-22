@@ -1,0 +1,25 @@
+{#- The codes of a class on paper: one slip for each student, to cut and hand out (PAPER-167). The menu and the notes stay on the
+    screen (.screen-only). #}
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherClass.print") }}{% endblock %}
+{% block content %}
+<div class="screen-only">
+    <p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
+    <h1>{{ t("teacherClass.print") }}</h1>
+    <p>{{ t("teacherClass.print.lead") }}</p>
+    <p><button class="button js-only" type="button" id="print">{{ t("teacherClass.print.action") }}</button></p>
+</div>
+<ul class="slips">
+    {% for student in students %}
+    <li class="slip">
+        <p class="slip__name">{{ student.name }} <span class="slip__class">{{ classroom.name }}</span></p>
+        <p>{{ t("teacherClass.print.address") }} <strong>{{ address }}</strong></p>
+        <p>{{ t("teacherClass.code") }} <strong class="slip__code">{{ classroom.code }}</strong></p>
+        <p>{{ t("teacherClass.print.code") }} <strong class="slip__code">{{ student.code }}</strong></p>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}
+{% block scripts %}
+    <script src="{{ asset('js/print.js') }}" defer></script>
+{% endblock %}

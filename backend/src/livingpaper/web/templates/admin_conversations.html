@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.conversations.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.back") }}</a></p>
+<h1>{{ t("admin.conversations.title") }}</h1>
+<p class="lead">{{ t("admin.conversations.lead") }}</p>
+{% if conversations %}
+<ul class="contents">
+    {% for item in conversations %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/admin/conversations/{{ item.id }}">{{ item.character_name }} — {{ item.book_title }}</a>
+        </div>
+        <p class="contents__meta">{{ t("admin.conversations.meta", book=item.book_title, character=item.character_name, date=item.updated_at | paris) }}</p>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("admin.conversations.empty") }}</p>
+{% endif %}
+{% if newer or older %}
+<nav class="inline-links" aria-label="{{ t("pages.label") }}">
+    {% if newer %}
+    <a href="/admin/conversations?page={{ newer }}" rel="prev">{{ t("pages.newer") }}</a>
+    {% endif %}
+    {% if older %}
+    <a href="/admin/conversations?page={{ older }}" rel="next">{{ t("pages.older") }}</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

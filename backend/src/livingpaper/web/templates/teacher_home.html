@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("teacherHome.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("teacherHome.title") }}</h1>
+<p class="lead">{{ teacher.name }}</p>
+{% if not classes %}
+<p>{{ t("teacherHome.lead") }}</p>
+{% endif %}
+{% include "partials/teacher_alerts.html" %}
+{% if all_off %}
+<div class="alert" role="status">
+    <p>{{ t("classChat.allClassesBudget") }}</p>
+</div>
+{% endif %}
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
+{% if classes %}
+<ul class="contents">
+    {% for row in classes %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/teacher/classes/{{ row.classroom.id }}">{{ row.classroom.name }}</a>
+            <span class="contents__leader" aria-hidden="true"></span>
+            <span class="contents__status">{% if row.classroom.closed %}{{ t("teacherHome.closed") }}{% else %}{{ t("teacherHome.code") }} <strong data-class-code>{{ row.classroom.code }}</strong>{% endif %}</span>
+        </div>
+        <p class="contents__meta">{{ t.plural("teacherHome.students", row.students) }}{% if row.online %} · <span class="online">{{ t("teacherHome.online", count=row.online) }}</span>{% endif %}</p>
+        {% if not row.chat_on and not row.classroom.closed %}
+        <p class="entry__warning">{{ row.chat_text }}</p>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("teacherHome.empty") }}</p>
+{% endif %}
+
+{#- With classes, the form is folded: a teacher comes back for the classes, not to create one. #}
+<details class="more"{% if not classes or error %} open{% endif %}>
+    <summary>{{ t("teacherHome.create") }}</summary>
+    <p>{{ t("teacherHome.limit", limit=limit) }}</p>
+    <form class="form" method="post" action="/teacher/classes">
+        {{ csrf_input() }}
+        <div class="field">
+            <label class="field__label" for="class-name">{{ t("teacherHome.name") }}</label>
+            <input class="input" id="class-name" name="name" type="text" value="{{ typed_name }}" required />
+        </div>
+        <fieldset class="field">
+            <legend class="field__label">{{ t("teacherHome.books") }}</legend>
+            {% if books %}
+            {% for book in books %}
+            <div class="choice"><label class="choice"><input type="checkbox" name="book" value="{{ book.id }}"{% if book.checked %} checked="checked"{% endif %} /> {{ book.title }}</label> <a href="/books/{{ book.id }}" target="_blank" rel="noopener" aria-label="{{ t('teacherHome.seeBook.label', title=book.title) }}">{{ t("teacherHome.seeBook") }}</a></div>
+            {% endfor %}
+            {% else %}
+            <p>{{ t("teacherHome.noBooks") }}</p>
+            {% endif %}
+        </fieldset>
+        <div class="field">
+            <label class="choice" for="class-informed"><input id="class-informed" type="checkbox" name="informed" value="1"{% if typed_informed %} checked="checked"{% endif %} /> {{ t("teacherHome.informed") }}</label>
+            <p class="field__hint"><a href="/privacy">{{ t("teacherHome.privacy") }}</a></p>
+        </div>
+        <div class="form__actions">
+            <button class="button" type="submit">{{ t("teacherHome.submit") }}</button>
+        </div>
+    </form>
+</details>
+{% endblock %}

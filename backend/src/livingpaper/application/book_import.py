@@ -22,6 +22,10 @@ def check_imported(book: Book) -> tuple[bool, str | None] | None:
     for name, text in (("summary", book.summary), ("storySummary", book.story_summary), ("plotSummary", book.plot_summary)):
         if any(is_control(character) and character not in "\n\r\t" for character in text or ""):
             return True, name
+    for language, texts in book.translations.items():
+        for text in (texts.summary or "", *texts.descriptions.values()):
+            if any(is_control(character) and character not in "\n\r\t" for character in text):
+                return True, f"translations.{language}"
     if len({character.position for character in book.characters}) != len(book.characters):
         return True, "characters: two have the same position"
     for index, character in enumerate(book.characters):

@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import Callable
+from typing import Any
 from unittest.mock import patch
 
 import httpx2
@@ -225,6 +226,63 @@ def test_a_reply_comes_piece_by_piece_with_its_tokens() -> None:
 
     assert stream(answer, meter) == (["Bon", "jour."], None)
     assert (meter.input_tokens, meter.output_tokens) == (7, 2)
+
+
+def test_usage_sent_in_two_chunks_is_counted_once() -> None:
+    """Groq sends the same usage in two chunks of the stream: the tokens must not be doubled."""
+    meter = UsageMeter()
+    usage = {"prompt_tokens": 7, "completion_tokens": 2, "total_tokens": 9}
+    answer = events(piece("Bonjour."), piece(finish="stop"), piece(usage=usage), piece(usage=usage))
+
+    assert stream(answer, meter) == (["Bonjour."], None)
+    assert (meter.input_tokens, meter.output_tokens) == (7, 2)
+
+
+def test_a_stream_without_usage_estimates_the_tokens_from_the_text() -> None:
+    meter = UsageMeter()
+    answer = events(piece("Bonjour."), piece(finish="stop"))
+
+    assert stream(answer, meter) == (["Bonjour."], None)
+    assert meter.input_tokens == 2  # "Hello?" is 6 letters
+    assert meter.output_tokens == 2  # "Bonjour." is 8 letters
+
+
+def test_a_complete_call_without_usage_estimates_the_tokens_from_the_text() -> None:
+    meter = UsageMeter()
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        body = {
+            "id": "c1",
+            "object": "chat.completion",
+            "created": 1,
+            "model": "gpt-test",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": "pong"}, "finish_reason": "stop"}],
+        }
+        return httpx2.Response(200, json=body)
+
+    with served(handle):  # type: ignore[attr-defined]
+        asyncio.run(LangChainChatModel(PROVIDER).complete([ChatMessage("user", "ping")], meter))
+
+    assert meter.input_tokens == 1
+    assert meter.output_tokens == 1
+
+
+def test_an_aborted_stream_still_counts_an_estimate_when_usage_never_arrived() -> None:
+    meter = UsageMeter()
+    answer = events(piece("Bon"), piece("jour."), piece(finish="stop"), done=False)
+    pieces: list[str] = []
+
+    async def read() -> None:
+        stream_reply: Any = LangChainChatModel(PROVIDER).stream([ChatMessage("user", "Hello?")], meter)
+        pieces.append(await stream_reply.__anext__())
+        await stream_reply.aclose()
+
+    with served(lambda request: answer):  # type: ignore[attr-defined]
+        asyncio.run(read())
+
+    assert pieces == ["Bon"]
+    assert meter.input_tokens == 2
+    assert meter.output_tokens == 1
 
 
 @pytest.mark.parametrize(

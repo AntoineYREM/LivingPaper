@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.ask.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.ask.title") }}</h1>
+<p class="lead">{{ t("student.ask.lead", name=name) }}</p>
+<p>{{ t("student.ask.hint") }}</p>
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/class/code">
+    {{ csrf_input() }}
+    <input type="hidden" name="class_code" value="{{ class_code }}" />
+    <input type="hidden" name="name" value="{{ name }}" />
+    <div class="field">
+        <label class="field__label" for="student-code">{{ t("student.code") }}</label>
+        <input class="input" id="student-code" name="student_code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" required />
+    </div>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("student.ask.submit") }}</button>
+    </div>
+</form>
+{% endblock %}

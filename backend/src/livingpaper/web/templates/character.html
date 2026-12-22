@@ -3,7 +3,7 @@
 {% block title %}{{ character.name }}{% endblock %}
 {% macro described(id, error) %}{{ id }}-hint{% if error %} {{ id }}-error{% endif %}{% endmacro %}
 {% block content %}
-<p class="crumb"><a href="/books/{{ book.id }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
+<p class="crumb"><a href="/books/{{ book.id }}{{ "?" ~ trial_query if trial }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
 <h1>{{ character.name }}</h1>
 {% include "partials/spoilers.html" %}
 {% if summary %}
@@ -19,12 +19,21 @@
 
 {#- The chat is offered before the long texts, and again, quietly, once the profile is read (PAPER-100). #}
 {% if chat_available %}
-<p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+{% if talk %}
+<p class="start">
+    <a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat?conversation={{ talk.id }}">{{ t("chat.continue") }}</a>
+    <a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.new") }}</a>
+</p>
+<p class="contents__meta start">{{ talk.updated_at | paris }} — {{ talk.opening }}</p>
+{% else %}
+<p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.start", name=character.name) }}</a></p>
+{% endif %}
 {% else %}
 {% include "partials/chat_off.html" %}
 {% endif %}
 
-<p class="lead" lang="en">{{ character.short_description }}</p>
+{% set told = book.description_in(character, language) %}
+<p class="lead" lang="{{ told.language }}">{{ told.text }}</p>
 
 <section aria-labelledby="profile">
     <h2 id="profile">{{ t("character.profile.title") }}</h2>
@@ -35,17 +44,19 @@
     </div>
 </section>
 
-{% if chat_available %}
-<p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.start", name=character.name) }}</a></p>
+{% if chat_available and not talk %}
+<p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.start", name=character.name) }}</a></p>
 {% endif %}
 
 <hr class="ornament" />
 
-{% if is_example %}
+{% if is_example or guest %}
+{% if is_example and not guest %}
 <div class="alert" role="note">
     <strong class="alert__title">{{ t("book.example.tag") }}</strong>
     <p>{{ t("character.example.note") }}</p>
 </div>
+{% endif %}
 {% else %}
 <section aria-labelledby="edit">
     <h2 id="edit">{{ t("character.edit.title") }}</h2>

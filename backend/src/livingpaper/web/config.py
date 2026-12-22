@@ -21,10 +21,15 @@ class Settings(BaseSettings):
 
     # Everything the application stores (prompts, books, settings) lives in this one directory: a Docker volume in production.
     data_directory: Path = Path("data")
-    # The languages of the interface besides English ("en,fr" brings French and the language switch back).
-    languages: str = ""
+    # The database of the accounts, conversations and costs. Empty: a SQLite file of the data directory (livingpaper.db), made by
+    # itself. The online site gives its SQL Server: mssql+pymssql://user:password@host:1433/livingpaper.
+    database_url: str | None = None
+    # The languages of the interface: French and English with the language switch by default; "en" alone hides the switch.
+    languages: str = "en,fr"
     # development reads .env and shows the details of errors.
     environment: Literal["development", "production"] = "production"
+    # personal (the default): no sign-in. platform: the online site, with the admin created by livingpaper create-admin.
+    mode: str = "personal"
     # The style sheets, scripts, fonts and pictures, and the texts of the interface: files of the package.
     static_directory: Path = WEB / "static"
     translations_directory: Path = WEB / "translations"
@@ -32,6 +37,9 @@ class Settings(BaseSettings):
     examples_directory: Path = REPOSITORY_ROOT / "examples"
     # The prompts shipped with the application, copied to data/prompts.json at the first start.
     default_prompts_file: Path = PACKAGE / "persistence" / "prompts.default.json"
+    # Cloudflare Turnstile, platform mode: both keys, or no check (personal mode, tests, a local platform).
+    turnstile_site_key: str | None = None
+    turnstile_secret_key: str | None = None
 
 
 def load_settings() -> Settings:

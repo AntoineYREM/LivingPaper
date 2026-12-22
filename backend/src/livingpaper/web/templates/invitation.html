@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("invitation.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("invitation.title") }}</h1>
+{% if status == "used" %}
+<div class="alert alert--warning" role="status">
+    <p>{{ t("passwordLink.used") }}</p>
+</div>
+{% elif status == "expired" %}
+<div class="alert alert--warning" role="status">
+    <p>{{ t("passwordLink.expired") }}</p>
+</div>
+{% elif status != "ok" %}
+<div class="alert alert--warning" role="status">
+    <p>{{ t("passwordLink.unknown") }}</p>
+</div>
+{% else %}
+<p class="lead">{{ t("invitation.lead") }}</p>
+{% if error %}
+<div class="alert alert--warning" role="alert">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/invitation?token={{ token }}">
+    {{ csrf_input() }}
+    <input type="hidden" name="token" value="{{ token }}" />
+    <div class="field">
+        <label class="field__label" for="set-password">{{ t("passwordLink.password") }}</label>
+        <input class="input" id="set-password" name="password" type="password" autocomplete="new-password" required />
+        <p class="field__hint">{{ t("passwordLink.hint") }}</p>
+    </div>
+    <div class="field">
+        <label class="field__label" for="set-password-confirm">{{ t("passwordLink.confirm") }}</label>
+        <input class="input" id="set-password-confirm" name="password_confirm" type="password" autocomplete="new-password" required />
+    </div>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("passwordLink.submit") }}</button>
+    </div>
+</form>
+{% endif %}
+{% endblock %}

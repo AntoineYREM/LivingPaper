@@ -3,14 +3,16 @@
 import re
 import unicodedata
 import uuid
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 
 from livingpaper.domain.limits import BookLimits, CharacterLimits, text_length
 
 _SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+# The analysis writes in English, whatever the language of the book.
+SOURCE_LANGUAGE = "en"
 _OLD_IDENTIFIER = re.compile(r"[0-9a-f]{32}")
 
 
@@ -101,6 +103,22 @@ class Character:
     chat_profile: str
 
 
+@dataclass(frozen=True)
+class BookTexts:
+    """The summary of a book and the short descriptions of its characters (by position) in a language other than English."""
+
+    summary: str | None
+    descriptions: Mapping[int, str]
+
+
+@dataclass(frozen=True)
+class Told:
+    """A text as a reader gets it, and the language it is in: English when it has no translation."""
+
+    text: str
+    language: str
+
+
 @dataclass
 class Book:
     id: BookId
@@ -152,10 +170,39 @@ class Book:
     updated_at: datetime | None = None
     finished_at: datetime | None = None
     characters: list[Character] = field(default_factory=list)
+    # The texts shown on the pages, by language ("fr"). English stays the source: the characters chat with the English texts.
+    translations: dict[str, BookTexts] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.updated_at is None:
             self.updated_at = self.sent_at
+
+    def summary_in(self, language: str) -> Told | None:
+        translated = self.translations.get(language)
+        if translated is not None and translated.summary:
+            return Told(translated.summary, language)
+        return Told(self.summary, SOURCE_LANGUAGE) if self.summary else None
+
+    def description_in(self, character: Character, language: str) -> Told:
+        translated = self.translations.get(language)
+        text = None if translated is None else translated.descriptions.get(character.position)
+        return Told(text, language) if text else Told(character.short_description, SOURCE_LANGUAGE)
+
+    def is_told_in(self, language: str) -> bool:
+        """Nothing falls back to English."""
+        if language == SOURCE_LANGUAGE:
+            return True
+        summary = self.summary_in(language)
+        return (summary is None or summary.language == language) and all(
+            self.description_in(character, language).language == language for character in self.characters
+        )
+
+    def forget_description(self, position: int) -> None:
+        """The English text changed: its translations say something else now."""
+        self.translations = {
+            language: replace(texts, descriptions={key: text for key, text in texts.descriptions.items() if key != position})
+            for language, texts in self.translations.items()
+        }
 
     def find_limit_violations(self) -> list[str]:
         """The fields whose text is longer than allowed, named as in the JSON file. Empty when the book is acceptable."""
@@ -180,4 +227,10 @@ class Book:
             check(f"characters[{index}].name", character.name, CharacterLimits.NAME)
             check(f"characters[{index}].shortDescription", character.short_description, CharacterLimits.SHORT_DESCRIPTION)
             check(f"characters[{index}].chatProfile", character.chat_profile, CharacterLimits.CHAT_PROFILE)
+        if len(self.translations) > BookLimits.MAX_TRANSLATIONS:
+            violations.append("translations")
+        for language, texts in self.translations.items():
+            check(f"translations.{language}.summary", texts.summary, CharacterLimits.TRANSLATED_SUMMARY)
+            for position, text in texts.descriptions.items():
+                check(f"translations.{language}.characters[{position}]", text, CharacterLimits.TRANSLATED_DESCRIPTION)
         return violations

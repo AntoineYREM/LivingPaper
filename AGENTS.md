@@ -5,15 +5,16 @@
 LivingPaper is an open-source web app. The user adds a book (EPUB or PDF), an AI reads it and extracts the main
 characters with a personality profile, then the user can **chat with a character** as if texting them.
 
-The user brings their own OpenAI API key. Single-user, self-hosted, no accounts.
+The user brings their own OpenAI API key. Single-user, self-hosted, no accounts: this is the **personal mode**, the default.
+**Platform mode** (`MODE=platform`) is for the owner's online site, with accounts (epic PAPER-141, specification
+`docs/specs/platform.md`). The current version number stays; 1.0.0 is not set.
 
 This file is for AI coding agents (and humans) working on the repository. Keep it short, factual and free of
 personal data, secrets or private URLs.
 
 ## Status
 
-Version 0 is under construction. Commands below marked *(planned)* do not exist yet; update this file as the
-project grows. Docs for humans: `README.md`, `docs/how-to-run.md`, `docs/how-to-test.md`, `docs/architecture.md` and the
+Docs for humans: `README.md`, `docs/how-to-run.md`, `docs/how-to-test.md`, `docs/architecture.md` and the
 decision records in `docs/decisions/`.
 
 Since 0.9.0 the server is written in **Python** (epic PAPER-116, decision record 0013); the versions up to 0.8.0 were .NET.
@@ -44,14 +45,36 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   after a check with one passage, and an example is indexed on demand.
 - "My library" page (books the user analyzed) and "Examples" page (read-only, public-domain books shipped
   already analyzed: they can be read without a key, chatting with their characters needs an LLM chosen for the chat).
-- Chat with a character: first person, short SMS-like replies, streamed. Conversations are not stored. For a book indexed
+- **Platform mode** (`MODE=platform`, PAPER-144 to PAPER-148): the admin signs in, lands on a dashboard (`/admin`), then on **Public offer** (`/admin/offer`) chooses
+  the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
+  and the 3 featured characters. A visitor with no session lands on a choice of those characters (one click opens the chat)
+  and the other offered books, with a Class tab and a Sign in link (one page for the admin and the teachers); "My library" and the settings are hidden. Visitors chat with the model for
+  the public only, within a daily budget (1 USD for the site, 0.05 USD per visitor), a rate limit, one reply at a time per
+  visitor and, when Turnstile is configured, a check before the first message. The cost of each call is stored without the
+  text. A model without a price
+  cannot be the model for the public or for classes. A book not offered answers 404. Each visitor message is judged by OpenAI
+  moderation (PAPER-148) before the character answers; a seriously harmful message closes the conversation and stores an alert
+  (`/admin/alerts`). Without an OpenAI provider on the settings page, visitor chat is off. Personal mode is unchanged: `/` stays "My library".
+- Chat with a character: first person, short SMS-like replies, streamed. The default chat prompt asks the character to stay
+  appropriate for a young audience. In personal mode conversations are not stored. In
+  platform mode a visitor conversation is stored (visitor id, book, character, messages, dates) and the admin can read and
+  delete it; a line under the chat says so. For a book indexed
   with the chosen model for vectorization, the passages that answer the message replace the story, with fallbacks and a short
   notice (see `docs/specs/rag.md`). `RAG_QUERY_MODE=tool` gives the chat model a tool to search the passages itself.
-- UI in **English only** for now. The translation mechanism (JSON translation files) and `fr.json` are kept in reserve:
-  the language switch is hidden and the available languages come from the configuration (`en` alone by default).
+- UI in **French and English** with a visible language switch (JSON translation files; English is the source and the fallback).
+  The offered languages come from the configuration (`en,fr` by default; `en` alone hides the switch).
 
-**Out of V0** (planned for later): portraits, group image, video, daily budget, user accounts or site password, in-app reading,
-OCR for scanned PDFs, saved conversations.
+Two modes, chosen by `MODE` (epic PAPER-141, decision record 0014, specification `docs/specs/platform.md`). **Personal**
+(the default): no sign-in, conversations not stored. **Platform**: one admin created by a command, signing in with a second
+factor; visitors chat with the books the admin offers (public-domain only) without a key, from a home page of 3 featured
+characters, within budgets (1 USD a day for the site, 0.05 USD a day per visitor, a rate limit and Turnstile); stored
+conversations the admin can read; a safety rule in the chat prompt (every mode) and a kill switch (OpenAI moderation);
+teachers, classes with a code, students with a first name and initial and a 4-digit code, and a teacher dashboard. New data
+(accounts, conversations, costs) go to a database through SQLAlchemy and Alembic: a SQLite file by default, SQL Server when
+`DATABASE_URL` is set. Books stay JSON files. PAPER-150 (production) is not done. Public visitor accounts are next.
+
+**Out of scope** (planned for later or not planned): portraits, group image, video, in-app reading, OCR for scanned PDFs, saved
+conversations in personal mode, a spoiler-free mode, a paid version.
 
 ## Stack and architecture
 
@@ -104,10 +127,11 @@ OCR for scanned PDFs, saved conversations.
 - **Language of data:** everything the analysis writes into JSON (book summary, character descriptions,
   personality profiles) is in **English**, whatever the book's language, so files are portable and examples are
   shared. The chat prompt tells the LLM to answer the user **in the user's own language** (the language they write
-  in). Prompts sent to the LLM are written in English.
+  in). Prompts sent to the LLM are written in English. A book may also carry `translations` (summary and short descriptions, made
+  once on a click, PAPER-164), shown in the language of the interface; the personality profiles stay in English.
 - **Prompts:** no prompt is hard-coded. All prompts (read a part, merge characters, character profile, book
   summary, story of the book, passage ranges, plot summary, chat system prompt, chat story section, chat passages section,
-  search query, search tool, connection test) live in `data/prompts.json`, which users can read and edit by
+  search query, search tool, connection test, teacher summary, book translation) live in `data/prompts.json`, which users can read and edit by
   hand. Defaults are versioned in the repository (`backend/src/livingpaper/persistence/prompts.default.json`) and copied in full
   to `data/` on first start. Prompts are re-read on every analysis and chat message (no restart needed). On update, missing keys
   are added, and a prompt that is still exactly an earlier shipped default (hash kept in `replaced_defaults.py`) is replaced by the
@@ -135,6 +159,7 @@ All from `backend/`, except Docker:
 ```bash
 uv sync                                       # install Python 3.12 if needed, and the dependencies
 uv run livingpaper                            # start it (http://127.0.0.1:8080); ENVIRONMENT=development reads .env
+uv run livingpaper create-admin               # platform mode: create the one admin, or reset its password
 uv run pytest                                 # run all tests (the browser tests install Chromium the first time)
 uv run ruff check && uv run ruff format --check && uv run mypy   # style, layout, types (strict)
 uv run python ../.github/scripts/check-licenses.py               # check the licenses of the dependencies
@@ -143,7 +168,24 @@ docker compose up --build                     # run the app in a container (http
 ```
 
 Configuration comes from environment variables. Copy `.env.example` to `.env` for local development; `.env` is
-never committed.
+never committed. `MODE` is `personal` (the default) or `platform`. Platform e-mails use `SMTP_*` and `PUBLIC_URL` (PAPER-151);
+without them the platform starts with e-mails off. Teacher accounts: a public request form, admin approval, invitation and
+password, teacher sign-in without a second factor, forgotten password, and admin pages of requests and teachers. Classes: a
+signed-in teacher creates up to 10 classes, chooses books offered to classes, gets a 6-character code, closes or reopens a
+class and asks for a new code. Creating a class needs the tick "I informed my students", with a link to `/privacy`. Class
+chat budgets are 2 USD per class and 20 USD for all classes per calendar month (Europe/Paris), editable by the admin with
+the limits. A signed-in teacher stays a visitor for the public chat. Students: the Class tab takes the class code and a
+first name with an initial. A new name gets a 4-digit code shown once; a known name asks for the code. The student session
+cookie ends with the browser; the server also refuses a session older than 12 hours. Failed class codes and student codes
+are counted per IP in a 15-minute window, and a success does not reset that count. A student sees only the books of their
+class and their own conversations. The teacher lists students and codes, creates students in advance, and can give a new
+code, rename or remove a student. Students and their conversations are deleted 1 year after the last message. Teacher
+dashboard: the class page shows who is online and the last message time (Europe/Paris). The teacher reads a student's
+conversations, asks a summary on a click (class model, cost in the class budget), sees kill switch alerts of their classes,
+and deletes a conversation or all of a student's. An alert is marked as handled by the admin and by the teacher, each for
+themselves. A teacher deletes a class, and the admin a teacher account, with all they hold except cost lines. A teacher tries
+a book from a class (`?class=<id>`): class model, moderation and budget, nothing stored. Dates and amounts of the pages go
+through the Jinja filters `paris`, `day` and `money`.
 
 ## Security rules
 
@@ -160,9 +202,14 @@ never committed.
   only by extension, and enforce a size limit (20 MB). There is no page limit.
 - Use the ORM or parameterized queries only; never concatenate user input into a query.
 - Forms use antiforgery protection (a token in a cookie and in the form, checked on every POST: `web/csrf.py`).
-- V0 has **no authentication**. Anyone who can reach the app can use the saved LLM keys. The README must warn
-  that the app is for personal use and must not be exposed to the Internet without a protecting reverse proxy.
-  Do not add accounts or a password without a validated ticket.
+- **Personal mode** (the default) has **no authentication**. Anyone who can reach the app can use the saved LLM keys. The
+  README must warn that this mode is for personal use and must not be exposed to the Internet without a protecting reverse
+  proxy. It must keep working with no sign-in and no external service.
+- **Platform mode** has accounts, allowed by epic PAPER-141 (decision record 0014). Its rules are in `docs/specs/platform.md`:
+  the first admin is created by a command, never by a web page; passwords hashed with Argon2; sessions on the server in
+  `HttpOnly`, `Secure`, `SameSite=Lax` cookies; rate limits on sign-in, student codes and public forms; single-use, expiring
+  e-mail links; each role sees only what the specification gives it. Do not add roles or accounts beyond that specification
+  without a validated ticket.
 
 ## Code rules
 
@@ -181,7 +228,9 @@ never committed.
   `TestClient`.
 - Tests never call a real AI provider (fake servers on `httpx2.MockTransport`, or a fake HTTP server).
 - The critical end-to-end scenarios run in a real browser with **Playwright for Python** against a fake LLM server, in CI
-  (`tests/e2e`): add an LLM, add a book and analyze it, chat with a character, the settings, the pages on a phone.
+  (`tests/e2e`): add an LLM, add a book and analyze it, chat with a character, the settings, the pages on a phone, and in
+  platform mode, on desktop and on a phone, the visitor home and budget, admin sign-in with TOTP, a teacher request, a
+  class, a student who comes back with the code, and the dashboard with "online" and an alert in red. Fake mail only.
 - Cover nominal cases, invalid input, empty results and transient AI errors.
 - Run `uv run pytest` (and ruff and mypy) before declaring work done and report failures honestly.
 
@@ -198,8 +247,8 @@ never committed.
 - Every form field has a visible label; keyboard navigation is preserved; errors are shown in the interface.
 - Every user-facing string lives in JSON translation files (`web/translations/en.json`, `fr.json`: flat
   `key: text` pairs, `{name}` placeholders), loaded by a small localizer (`web/localization/`) with English as fallback.
-  Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source and the
-  only language offered for now; `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
+  Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source; French is
+  offered too, and `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
   it and adding the language to the configured list.
 - No decorative animation; respect `prefers-reduced-motion`. The one motion (an analysis at work on the page of a book) is
   described in `DESIGN.md`; a test refuses any other.

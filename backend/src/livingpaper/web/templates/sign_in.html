@@ -1,0 +1,30 @@
+{#- The same page for the admin and the teachers. The admin is asked for a code on the next one (sign_in_code.html). #}
+{% extends "layout.html" %}
+{% block title %}{{ t("signIn.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("signIn.title") }}</h1>
+<p class="lead">{{ t("signIn.lead") }}</p>
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/sign-in">
+    {{ csrf_input() }}
+    <input type="hidden" name="next" value="{{ next_url }}" />
+    <div class="field">
+        <label class="field__label" for="sign-in-email">{{ t("signIn.email") }}</label>
+        <input class="input" id="sign-in-email" name="email" type="email" autocomplete="username" value="{{ typed_email }}" required />
+    </div>
+    <div class="field">
+        <label class="field__label" for="sign-in-password">{{ t("signIn.password") }}</label>
+        <input class="input" id="sign-in-password" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("signIn.submit") }}</button>
+    </div>
+</form>
+<p><a href="/teacher/forgot-password">{{ t("teacherForgot.title") }}</a></p>
+<p>{{ t("signIn.student") }} <a href="/class">{{ t("signIn.studentLink") }}</a></p>
+<p>{{ t("signIn.noAccount") }} <a href="/teacher-request">{{ t("signIn.noAccountLink") }}</a></p>
+{% endblock %}

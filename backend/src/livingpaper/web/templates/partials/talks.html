@@ -1,0 +1,13 @@
+{#- The conversations of a student, the newest first: who, about which book, when, and how it began. #}
+<ul class="contents">
+    {% for item in conversations %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <a class="contents__title" href="/books/{{ item.book_id }}/characters/{{ item.character_position }}/chat?conversation={{ item.id }}">{{ item.character_name }}</a>
+            <span class="contents__leader" aria-hidden="true"></span>
+            <span class="contents__status">{{ item.updated_at | paris }}</span>
+        </div>
+        <p class="contents__meta">{{ item.book_title }}{% if item.blocked %} — {{ t("student.conversations.blocked") }}{% elif item.opening %} — {{ item.opening }}{% endif %}</p>
+    </li>
+    {% endfor %}
+</ul>

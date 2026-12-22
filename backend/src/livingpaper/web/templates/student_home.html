@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.home") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.home") }}</h1>
+<p class="lead">{{ t("student.home.lead", name=student.name) }}</p>
+{% if classroom %}
+<p>{{ classroom.name }}</p>
+{% endif %}
+{% if chat_text %}
+<div class="alert" role="status">
+    <p>{{ chat_text }}</p>
+</div>
+{% endif %}
+{% if conversations %}
+<section aria-labelledby="class-talks">
+    <h2 id="class-talks" class="cast-title">{{ t("student.recent") }}</h2>
+    {% include "partials/talks.html" %}
+    {% if more_conversations %}
+    <p><a href="/class/conversations">{{ t("student.recent.all") }}</a></p>
+    {% endif %}
+</section>
+{% endif %}
+<section aria-labelledby="class-books">
+    <h2 id="class-books"{% if not conversations %} class="cast-title"{% endif %}>{{ t("student.books") }}</h2>
+    {% if books %}
+    <ul class="contents">
+        {% for book in books %}
+        <li class="contents__item">
+            <div class="contents__row">
+                <a class="contents__title" href="/books/{{ book.id }}">{{ book.title }}</a>
+                <span class="contents__leader" aria-hidden="true"></span>
+                <span class="contents__status">{{ t.plural("public.books.characters", book.characters | length) }}</span>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("student.books.empty") }}</p>
+    {% endif %}
+</section>
+{% endblock %}

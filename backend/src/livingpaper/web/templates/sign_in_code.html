@@ -1,0 +1,32 @@
+{#- The second step of the admin: the password was right. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("signIn.codeTitle") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/sign-in">{{ t("signIn.back") }}</a></p>
+<h1>{{ t("signIn.codeTitle") }}</h1>
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+<form class="form" method="post" action="/sign-in/code">
+    {{ csrf_input() }}
+    <input type="hidden" name="next" value="{{ next_url }}" />
+    <div class="field">
+        <label class="field__label" for="sign-in-code">{{ t("signIn.code") }}</label>
+        <input class="input" id="sign-in-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="sign-in-code-hint" autofocus />
+        <p class="field__hint" id="sign-in-code-hint">{{ t("signIn.codeHint") }}</p>
+    </div>
+    <details class="more">
+        <summary>{{ t("signIn.recoveryAsk") }}</summary>
+        <div class="field">
+            <label class="field__label" for="sign-in-recovery">{{ t("signIn.recovery") }}</label>
+            <input class="input" id="sign-in-recovery" name="recovery" type="text" autocomplete="off" aria-describedby="sign-in-recovery-hint" />
+            <p class="field__hint" id="sign-in-recovery-hint">{{ t("signIn.recoveryHint") }}</p>
+        </div>
+    </details>
+    <div class="form__actions">
+        <button class="button" type="submit">{{ t("signIn.submit") }}</button>
+    </div>
+</form>
+{% endblock %}

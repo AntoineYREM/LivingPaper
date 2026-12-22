@@ -13,7 +13,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
-from livingpaper.domain.book import Book, BookId, BookStatus, Character
+from livingpaper.domain.book import SOURCE_LANGUAGE, Book, BookId, BookStatus, BookTexts, Character
 
 # 2 added the story of the book (storySummary). 3: the id is a slug of the title instead of 32 hexadecimal characters. 4 added the
 # short summary of the plot (plotSummary), and the passages in the file of an export or an example (passageIndex).
@@ -22,6 +22,8 @@ OLDEST_SCHEMA_VERSION = 1
 
 # A whole number as .NET reads it (Int32): a bigger one is not a number of ours.
 Int32 = Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
+
+_LANGUAGE = re.compile(r"[a-z]{2}")
 
 
 class _Shape(BaseModel):
@@ -34,6 +36,16 @@ class _CharacterShape(_Shape):
     name: str | None = None
     short_description: str | None = None
     chat_profile: str | None = None
+
+
+class _TranslatedCharacterShape(_Shape):
+    position: Int32 = 0
+    short_description: str | None = None
+
+
+class _TranslationShape(_Shape):
+    summary: str | None = None
+    characters: list[_TranslatedCharacterShape] | None = None
 
 
 class _SceneShape(_Shape):
@@ -88,6 +100,7 @@ class _BookShape(_Shape):
     updated_at: str | None = None
     finished_at: str | None = None
     characters: list[_CharacterShape | None] | None = None
+    translations: dict[str, _TranslationShape] | None = None
     passage_index: _PassageIndexShape | None = None
 
 
@@ -239,10 +252,36 @@ def _to_book(shape: _BookShape, moments: list[datetime | None], expected_id: Boo
             Character(c.position, c.name or "", c.short_description or "", c.chat_profile or "") for c in shape.characters if c
         ],
     )
+    book.translations = _translations(shape, book)
     violations = book.find_limit_violations()
     if violations:
         raise BookFileError(f"text longer than allowed: {', '.join(violations)}")
     return book
+
+
+def _translations(shape: _BookShape, book: Book) -> dict[str, BookTexts]:
+    positions = {character.position for character in book.characters}
+    translations: dict[str, BookTexts] = {}
+    for language, texts in (shape.translations or {}).items():
+        if not _LANGUAGE.fullmatch(language) or language == SOURCE_LANGUAGE:
+            raise BookFileError("translations: unknown language")
+        descriptions = {item.position: item.short_description for item in texts.characters or [] if item.short_description}
+        if not descriptions.keys() <= positions:
+            raise BookFileError("translations: a character that is not in the book")
+        translations[language] = BookTexts(texts.summary or None, descriptions)
+    return translations
+
+
+def _translations_document(book: Book) -> dict[str, Any] | None:
+    return {
+        language: {
+            **({"summary": texts.summary} if texts.summary else {}),
+            "characters": [
+                {"position": position, "shortDescription": text} for position, text in sorted(texts.descriptions.items())
+            ],
+        }
+        for language, texts in book.translations.items()
+    } or None
 
 
 def book_to_document(book: Book, passage_index: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -288,6 +327,7 @@ def book_to_document(book: Book, passage_index: dict[str, Any] | None = None) ->
                 for c in book.characters
             ],
         ),
+        ("translations", _translations_document(book)),
         ("passageIndex", passage_index),
     ]
     return {name: value for name, value in fields if value is not None}

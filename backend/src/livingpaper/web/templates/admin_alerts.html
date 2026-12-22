@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.alerts.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.back") }}</a></p>
+<h1>{{ t("admin.alerts.title") }}</h1>
+<p class="lead">{{ t("admin.alerts.lead") }}</p>
+{% for item in alerts %}
+<div class="alert alert--error">
+    <strong class="alert__title">{{ t("teacherAlert.title") }}</strong>
+    <p>{{ item.message }}</p>
+    <p class="contents__meta">{{ t("admin.alerts.meta", categories=item.categories | join(", "), date=item.created_at | paris) }}</p>
+    <form class="alert__actions" method="post" action="/admin/alerts/{{ item.id }}/handled">
+        {{ csrf_input() }}
+        <a href="/admin/conversations/{{ item.conversation_id }}">{{ t("admin.alerts.conversation") }}</a>
+        <button class="button button--small button--quiet" type="submit">{{ t("alert.handled") }}</button>
+    </form>
+</div>
+{% else %}
+<p>{{ t("admin.alerts.none") if handled else t("admin.alerts.empty") }}</p>
+{% endfor %}
+{% if handled %}
+<section aria-labelledby="handled">
+    <h2 id="handled">{{ t("alert.handledTitle") }}</h2>
+    <ul class="contents">
+        {% for item in handled %}
+        <li class="contents__item">
+            <p>{{ item.message }}</p>
+            <p class="contents__meta">{{ t("admin.alerts.meta", categories=item.categories | join(", "), date=item.created_at | paris) }} · <a href="/admin/conversations/{{ item.conversation_id }}">{{ t("admin.alerts.conversation") }}</a></p>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

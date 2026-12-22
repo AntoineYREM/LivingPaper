@@ -4,6 +4,7 @@ Every template gets, without the page having to pass them:
 - t: the texts in the language of the request, {{ t("key") }} and {{ t.plural("key", count) }};
 - csrf_input(): the hidden field of a form (see csrf.py);
 - asset(path): the address of a file of static/ with its version;
+- the filters paris (a stored date, at the hour of Paris), day (a day of the costs) and money (an amount in dollars);
 - app_version: the version shown in the footer;
 - path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
 Autoescaping is on: a value is always written as text, never as HTML.
@@ -19,8 +20,11 @@ from starlette.responses import Response
 
 from livingpaper.web.assets import AssetVersions
 from livingpaper.web.csrf import csrf_input
+from livingpaper.web.dates import day_filter, paris_filter
 from livingpaper.web.localization.middleware import localizer_of
+from livingpaper.web.money import money_filter
 from livingpaper.web.version import app_version
+from livingpaper.web.visitor import reads_as_guest, trial_class
 
 TEMPLATES_DIRECTORY = Path(__file__).parent / "templates"
 
@@ -34,6 +38,9 @@ class Templates:
             trim_blocks=True,
             lstrip_blocks=True,
         )
+        self.env.filters["paris"] = paris_filter
+        self.env.filters["day"] = day_filter
+        self.env.filters["money"] = money_filter
         self.env.globals["asset"] = assets.url
         self.env.globals["app_version"] = app_version()
         self._jinja = Jinja2Templates(env=self.env, context_processors=[self.context_for])
@@ -51,6 +58,18 @@ class Templates:
             # After a form was posted the address carries a handler (?handler=Add) that a plain visit cannot use: the page only.
             "return_url": f"{path}?{query}" if request.method == "GET" and query else path,
             "offered": request.app.state.offered_languages,
+            "platform": request.app.state.settings.mode == "platform",
+            "admin_signed_in": bool(getattr(request.state, "admin_signed_in", False)),
+            "teacher_signed_in": bool(getattr(request.state, "teacher_signed_in", False)),
+            "student_signed_in": getattr(request.state, "student", None) is not None,
+            # Who only reads and chats, a visitor or a student: the page of a book hides from them what changes it.
+            "guest": reads_as_guest(request),
+            # A teacher trying a book for a class: the links between the pages of the book keep the class.
+            "trial": trial_class(request),
+            "trial_query": "" if trial_class(request) is None else f"class={request.state.trial.id}",
+            "visitor": request.app.state.settings.mode == "platform"
+            and not bool(getattr(request.state, "admin_signed_in", False))
+            and getattr(request.state, "student", None) is None,
         }
 
     def response(self, request: Request, name: str, context: dict[str, Any] | None = None, status_code: int = 200) -> Response:

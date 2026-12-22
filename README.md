@@ -46,7 +46,9 @@ On a phone, the same pages fit the screen:
 - **Export and import** a book as a JSON file, to move it or share it. With passages kept (see below), the file holds the text of
   the book.
 - **Read and edit every prompt** in `data/prompts.json`.
-- **English** interface. French is translated and kept in reserve: add it to the `LANGUAGES` setting to bring it back.
+- Interface in **French and English**, with a switch at the top of every page. The summary of a book and the short
+  descriptions of its characters can be translated once and kept; the personality profiles stay in English. Characters answer in
+  the language you write in.
 - **Your data stays with you**: plain JSON files in a folder, API keys encrypted at rest, book text deleted after the analysis
   (its passages are kept only if you choose a model for vectorization).
 
@@ -166,11 +168,31 @@ your last message and with the ones before it: it can then give details that a s
 With passages, the chat model needs a context of **at least 8,192 tokens**. Some local servers start with less: Ollama uses
 4,096 on a 4 GB graphics card, set `OLLAMA_CONTEXT_LENGTH=8192`.
 
+## Platform mode
+
+The default is **personal mode**: one person, no sign-in, conversations not stored. For an online site, set `MODE=platform`,
+create the admin with `livingpaper create-admin`, and sign in with the e-mail, the password and a code from an authenticator
+app. The settings, adding a book and every other change then need that session.
+
+The admin lands on a dashboard (`/admin`). On **Public offer** (`/admin/offer`) the admin chooses the chat model for the public and for classes, which public-domain books
+are offered, and the 3 featured characters. A visitor lands on that home page, chats without a key, and never sees the
+library or the settings. Visitor conversations are kept and the admin can read them at `/admin/conversations`. The public
+chat stays within daily budgets (1 USD for the site, 0.05 USD per visitor), a rate limit and, when Turnstile is configured,
+a check before the first message. Each visitor or student message is judged by OpenAI moderation; a seriously harmful
+message closes the conversation.
+
+A teacher asks for an account, the admin approves it, and the teacher creates classes with a code. A student enters by the
+**Class** tab with the class code, a first name and initial, and a 4-digit code, and can come back to continue a
+conversation. The teacher sees who is online, reads conversations, asks a summary, sees kill switch alerts in red,
+prints the codes of the students, and tries a book in the budget of the class.
+See [docs/how-to-run.md](docs/how-to-run.md#platform-mode) and [docs/specs/platform.md](docs/specs/platform.md).
+
 ## Warnings
 
-- **LivingPaper has no authentication.** Anyone who can reach it can use the API keys you saved. It is made for personal use on
-  your own computer or network. **Do not expose it to the Internet** without a reverse proxy that requires a sign-in. Docker
-  publishes the port on `127.0.0.1` only, on purpose. See [SECURITY.md](SECURITY.md).
+- **In personal mode, LivingPaper has no authentication.** Anyone who can reach it can use the API keys you saved. It is made
+  for personal use on your own computer or network. **Do not expose it to the Internet** without a reverse proxy that requires a
+  sign-in. Docker publishes the port on `127.0.0.1` only, on purpose. See [SECURITY.md](SECURITY.md). Platform mode is described
+  [above](#platform-mode).
 - **Spoilers.** Character sheets and the chat cover the **whole book**: a character may reveal the ending.
 - **Costs.** Analyzing a book calls your provider many times (one play, with a small model, used about 110,000 input and 75,000 output
   tokens). The tokens used are shown at the end of each analysis. A local model costs nothing.

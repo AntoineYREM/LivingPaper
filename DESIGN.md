@@ -215,7 +215,7 @@ Square corners. The single radius is 2px, which only softens the edge of a contr
 
 ### Language switcher
 
-Hidden while the site offers a single language (the `LANGUAGES` setting, English alone by default). What follows applies when two or more are offered.
+Shown on every page while the site offers two or more languages (the `LANGUAGES` setting: English and French by default); hidden when it offers one.
 
 In the running head, at the right of the brand: one small-capital button per language (`EN`, `FR`, then any language added), each carrying its own name as its accessible label ("Français", never translated) and its own `lang`. The current one is underlined and has `aria-current="true"`; the others underline on hover. It is a form that posts to `/Language` (antiforgery token, works without JavaScript) and returns the visitor to the page they were on. Targets are at least 2.75rem. Added with PAPER-13; a row of page links (`.nav`, the current page marked `aria-current="page"`) sits between the brand and the switcher; Settings is there (PAPER-5), the library and examples will join it when those pages exist.
 
@@ -240,6 +240,12 @@ In the running head, at the right of the brand: one small-capital button per lan
 
 ### Cast (list of characters)
 - Set like a play: three columns (name in bold small capitals up to 12rem, italic soft note, action button), 1px ink rule on top, hairlines between. Stacks under 40rem.
+
+### Choosing a character (`.choose`, `.plate`, PAPER-159)
+- The home page of a visitor: three plates of a novel side by side, asked for by the owner ("choose one, like a starter, and the chat opens"). A plate is one link: a double ink rule, the opening letter of the name in display size, the name in bold small capitals, the book, a line of the character in italic (its short description, in English, for a character with no known line), "Chat". Under the pointer it prints in reverse, like a button. It is the only framed block of the site: do not make cards of anything else. Under 40rem the plates lie down, letter on the left, so the three hold on a phone screen.
+
+### A class (`.roll`, `.big-code`, PAPER-160, PAPER-161)
+- A code to copy by hand (a class, a student) stands in a double ink rule, in display size with lining figures (`.big-code`). The students are a roll (`.roll`): one line each, the name, when they last wrote (or "online" in green), the code; under 40rem the second fact goes under the name. What few people need unfolds from a line of text (`.more`, a native `<details>`).
 
 ### Settings (PAPER-111)
 - One page. "Who does what" (`.roles`): one line per use, set like a line of contents (name, dotted leader, the model in bold over its provider in faint italic), a note of what it needs, and a quiet button at the end of the line that unfolds the list to choose from (`.picker`, a native `<details>`: one button per model, so it works without script; `settings.js` adds a search, the arrows and Escape). An empty use that matters says so in ochre, in words. Under 40rem the leader goes and the model falls under the name.

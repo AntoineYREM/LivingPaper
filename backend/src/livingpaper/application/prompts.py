@@ -19,6 +19,8 @@ class PromptVariables:
     PLOT_SUMMARY = "plotSummary"
     PASSAGES = "passages"
     STORY = "story"
+    LANGUAGE = "language"
+    STUDENT_NAME = "studentName"
 
 
 class PromptKeys:
@@ -46,6 +48,10 @@ class PromptKeys:
     SEARCH_TOOL = "chat.searchTool"
     TOOL_STORY = "chat.toolStory"
     CONNECTION_TEST = "llm.connectionTest"
+    # The summary a teacher asks of a student conversation (PAPER-155). The conversation is the user message, as data.
+    TEACHER_SUMMARY = "teacher.summary"
+    # The summary of a book and the descriptions of its characters in another language (PAPER-164), sent as data.
+    BOOK_TRANSLATION = "book.translation"
 
 
 _V = PromptVariables
@@ -65,6 +71,8 @@ _VARIABLES: dict[str, tuple[str, ...]] = {
     PromptKeys.SEARCH_TOOL: (_V.BOOK_TITLE, _V.CHARACTER_NAME),
     PromptKeys.TOOL_STORY: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.PLOT_SUMMARY),
     PromptKeys.CONNECTION_TEST: (),
+    PromptKeys.TEACHER_SUMMARY: (_V.LANGUAGE, _V.STUDENT_NAME, _V.BOOK_TITLE, _V.CHARACTER_NAME),
+    PromptKeys.BOOK_TRANSLATION: (_V.LANGUAGE, _V.BOOK_TITLE),
 }
 
 ALL_PROMPT_KEYS: tuple[str, ...] = tuple(_VARIABLES)

@@ -1,6 +1,16 @@
-{#- No usable model is chosen to chat: said once, with the way to the settings, where a chat would be offered (PAPER-100). #}
+{#- No usable model is chosen to chat: said once, with the way to the settings, where a chat would be offered (PAPER-100).
+    A visitor or a student never sees the settings: the public chat is simply not available. #}
 <div class="alert alert--warning" role="status">
+    {% if teacher_signed_in and not trial %}
+    <strong class="alert__title">{{ t("chat.trial.title") }}</strong>
+    <p>{{ t("chat.trial.fromClass") }}</p>
+    <p><a href="/teacher">{{ t("teacherHome.title") }}</a></p>
+    {% elif guest %}
+    <strong class="alert__title">{{ t("public.chatOff.title") }}</strong>
+    <p>{{ t("public.chatOff.body") }}</p>
+    {% else %}
     <strong class="alert__title">{{ t("chat.off.title") }}</strong>
     <p>{{ t("chat.off.body") }}</p>
     <p><a href="/settings">{{ t("home.analysisOff.link") }}</a></p>
+    {% endif %}
 </div>

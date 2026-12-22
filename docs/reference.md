@@ -29,7 +29,9 @@ The default prompts and the exact variables of each one are in
 [`backend/src/livingpaper/persistence/prompts.default.json`](../backend/src/livingpaper/persistence/prompts.default.json).
 
 Prompts are written in English: everything the analysis writes (book summary, character descriptions and profiles) is
-in English whatever the language of the book, and the chat prompt tells the AI to answer in the language you write in.
+in English whatever the language of the book, and the chat prompt tells the AI to answer in the language you write in. The prompt
+`book.translation` writes the summary and the short descriptions once in another language of the interface, on a click on the page of
+the book.
 
 ## Language models and your API keys
 
@@ -205,8 +207,10 @@ more precise question, rather than make one up. The reply is shown as it is writ
 in the window and your message goes back into the field. A reply far too long is stopped in the same way (the limits are
 those of the analysis, above).
 
-- **Nothing is stored.** The conversation lives in the page and disappears when you leave it. The browser sends the whole
-  conversation with each message; only the last 20 messages go to the model.
+- **Personal mode: nothing is stored.** The conversation lives in the page and disappears when you leave it. The browser sends
+  the whole conversation with each message; only the last 20 messages go to the model.
+- **Platform mode:** a visitor conversation is stored (no time limit). A line under the chat says conversations are kept and
+  may be read by the admin. The owner can reopen it and continue. The admin lists conversations at `/admin/conversations`.
 - **Limits**, checked on the server (a request that breaks them is refused with 400): at most 100 messages, 4,000 characters a
   message, roles `user` and `assistant` only, the last message being yours.
 - **The prompt** is `chat.system` in `data/prompts.json` (in English, with the book, the name and the profile of the character

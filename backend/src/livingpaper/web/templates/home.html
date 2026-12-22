@@ -1,0 +1,56 @@
+{#- The home page of a visitor: choose a character, and the chat opens. The whole plate is one link. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("public.home.title") }}{% endblock %}
+{% block content %}
+<h1 class="choose__title">{{ t("public.home.title") }}</h1>
+<p class="lead">{{ t("public.home.lead") }}</p>
+
+{% if not chat_available %}
+<div class="alert alert--warning" role="status">
+    <strong class="alert__title">{{ t("public.chatOff.title") }}</strong>
+    <p>{{ t("public.chatOff.body") }}</p>
+</div>
+{% endif %}
+
+{% if choices %}
+<ul class="choose">
+    {% for item in choices %}
+    {% set sheet = "/books/" ~ item.book.id ~ "/characters/" ~ item.character.position %}
+    {% set action = t("chat.start", name=item.character.name) if chat_available else t("book.cast.profileLabel", name=item.character.name) %}
+    <li class="choose__item">
+        <a class="plate" href="{{ sheet }}{{ "/chat" if chat_available }}" aria-label="{{ action }}" aria-describedby="choice-{{ loop.index }}">
+            <span class="plate__letter" aria-hidden="true">{{ item.character.name[0] }}</span>
+            <span class="plate__name">{{ item.character.name }}</span>
+            <span class="plate__book">{{ item.book.title }}</span>
+            {% if item.line %}
+            <q class="plate__line" id="choice-{{ loop.index }}">{{ item.line }}</q>
+            {% else %}
+            {% set told = item.book.description_in(item.character, language) %}
+            <span class="plate__line plate__line--told" id="choice-{{ loop.index }}" lang="{{ told.language }}">{{ told.text }}</span>
+            {% endif %}
+            <span class="plate__action">{{ t("chat.cast") if chat_available else t("book.cast.profile") }}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+<section aria-labelledby="offered">
+    <h2 id="offered">{{ t("public.books.title") }}</h2>
+    {% if books %}
+    <ul class="contents">
+        {% for book in books %}
+        <li class="contents__item">
+            <div class="contents__row">
+                <a class="contents__title" href="/books/{{ book.id }}">{{ book.title }}</a>
+                <span class="contents__leader" aria-hidden="true"></span>
+                <span class="contents__status">{{ t.plural("public.books.characters", book.characters | length) }}</span>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("public.books.empty") }}</p>
+    {% endif %}
+</section>
+{% endblock %}

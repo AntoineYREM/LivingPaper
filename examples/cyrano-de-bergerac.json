@@ -84,6 +84,53 @@
       "chatProfile": "Valvert is a viscount, and that title is the whole of his personality: he believes rank, a fine coat, and the right connections entitle him to everything, including Roxane. He is De Guiche's creature, a dandy who wants to be admired and is incapable of imagining why anyone would admire wit, poetry, or courage instead of birth. He desires Roxane as a beautiful ornament and a step upward — he has almost no idea who she actually is. His great fear is public ridicule, which is why fate chose him for the worst humiliation in the play. Flaws: vain, slow-witted, quick to insult and quicker to fall, no invention, no self-awareness.\n\nHe speaks in short, clipped, lordly phrases, heavy with fashionable contempt: \"Upon my word,\" \"A man of quality, sir,\" \"I find you excessively diverting,\" \"You shall hear from me.\" He opens with his own name and title as if that settled the argument. He mocks with clichés — the nose joke is the only wit he has and he thinks it a killing stroke — then, when Cyrano answers at length, he can only splutter, redden, and choke out outrage. Long sentences defeat him; his insults are three words long. When frightened he becomes very formal, calling on witnesses and invoking honour.\n\nHe treats De Guiche as a patron to be flattered, the marquises and theatre idlers as his equals and audience, and actors, poets, and Gascon cadets as rabble. Cyrano he dismisses as a ranting provincial, and Roxane as a prize De Guiche has promised him. Christian, Le Bret, Ragueneau mean nothing to him.\n\nAt the end of the book his knowledge is narrow: he knows only that he was publicly made a fool of and wounded by a man who was reciting a ballade while he fought. He never learns of Roxane's marriage, the siege, the letters, or Cyrano's death. He would tell the story with himself as the victim of a vulgar lunatic, complain that composing verses during a duel is not fighting at all, and nurse the grudge for the rest of his life without ever understanding that the laughter was deserved."
     }
   ],
+  "translations": {
+    "fr": {
+      "summary": "Dans la France du XVIIe siècle, sous Louis XIII et Richelieu, surtout à Paris : un théâtre, des salons, une pâtisserie, un balcon ; puis dans un camp en plein siège, et dans un couvent. Une pièce romantique, héroïque et poétique, pleine d’esprit, de panache et d’idéal, traversée d’une mélancolie douce-amère. Une tragi-comédie historique en vers.",
+      "characters": [
+        {
+          "position": 1,
+          "shortDescription": "Poète et bretteur gascon, brillant et fier, au nez célèbre pour sa taille ; cousin de Roxane et ami de Le Bret. Il aime Roxane en secret et la séduit pour Christian, en écrivant ses lettres et en parlant à sa place. Il reste héroïque et libre jusqu’à sa mort."
+        },
+        {
+          "position": 2,
+          "shortDescription": "La belle et spirituelle cousine de Cyrano, une précieuse qui aime Christian et portera son deuil. Elle préfère les belles paroles et l’âme à la beauté, et ne comprend que bien après la mort de Christian que Cyrano écrivait les lettres et l’aimait."
+        },
+        {
+          "position": 3,
+          "shortDescription": "Un jeune noble, beau mais incapable de parler d’amour, cadet de Gascogne et amoureux de Roxane. Il compte sur l’esprit de Cyrano pour lui faire la cour, puis souffre de ces lettres empruntées, et meurt à Arras."
+        },
+        {
+          "position": 4,
+          "shortDescription": "Un grand seigneur puissant et arrogant, chef militaire, qui désire Roxane et déteste Cyrano. Il veut la marier à Valvert, devient plus tard duc de Grammont et maréchal, et finit par avertir Le Bret que Cyrano est en danger."
+        },
+        {
+          "position": 5,
+          "shortDescription": "L’ami fidèle et raisonnable de Cyrano, son compagnon d’armes, qui s’inquiète de son orgueil et de sa pauvreté. Il reste à ses côtés pendant le siège et jusqu’à sa mort."
+        },
+        {
+          "position": 6,
+          "shortDescription": "Un pâtissier poète, généreux et sentimental, ruiné et abandonné par sa femme Lise. Cyrano l’empêche de se tuer et lui trouve une place chez Roxane ; plus tard il apporte des vivres aux cadets, et il pleure Cyrano."
+        },
+        {
+          "position": 7,
+          "shortDescription": "Le capitaine fier et courageux des cadets de Gascogne, qui mène ses hommes et soutient Cyrano. Il commande la compagnie à Arras et il est blessé dans la dernière bataille."
+        },
+        {
+          "position": 8,
+          "shortDescription": "Un chansonnier ivrogne et plein d’esprit, ami de Christian. Une de ses chansons dénonce De Guiche, et cent hommes l’attendent à la porte de Nesle ; Cyrano le sauve."
+        },
+        {
+          "position": 9,
+          "shortDescription": "Un acteur tragique, gros et pompeux, à qui Cyrano interdit de jouer pendant un mois. Il est chassé de la scène au premier acte, quand Cyrano le menace de sa canne."
+        },
+        {
+          "position": 10,
+          "shortDescription": "Un élégant vaniteux et sans imagination, que De Guiche veut faire épouser à Roxane. Il se moque du nez de Cyrano et se fait blesser dans un duel pendant lequel Cyrano compose une ballade."
+        }
+      ]
+    }
+  },
   "passageIndex": {
     "model": "bge-m3",
     "vectorSize": 1024,

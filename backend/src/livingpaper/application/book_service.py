@@ -45,7 +45,7 @@ from livingpaper.application.passages import (
     PassagesState,
     PassagesView,
 )
-from livingpaper.domain.book import Book, BookId, BookStatus, Character
+from livingpaper.domain.book import Book, BookId, BookStatus, BookTexts, Character
 from livingpaper.domain.character_validation import CharacterDraft, validate_character
 from livingpaper.domain.errors import FieldError
 from livingpaper.domain.limits import BookLimits, clip
@@ -196,9 +196,21 @@ class BookService:
                 short_description=normalized.short_description or "",
                 chat_profile=normalized.chat_profile or "",
             )
+            if changed.short_description != book.characters[index].short_description:
+                book.forget_description(position)
             book.characters[index] = changed
             self.books.save(book)
             return UpdateCharacterResult(CharacterUpdateOutcome.SAVED, character=changed)
+
+    def save_translation(self, source: Book, language: str, texts: BookTexts) -> bool:
+        """Keeps the texts of a book in another language. False when the book is gone, or its English texts changed meanwhile."""
+        with self._lock, self._write_lock:
+            book = self.books.get(source.id)
+            if book is None or book.status != BookStatus.DONE or _english(book) != _english(source):
+                return False
+            book.translations = {**book.translations, language: texts}
+            self.books.save(book)
+            return True
 
     # ---- The passages ----
 
@@ -566,3 +578,7 @@ def _without_extension(file_name: str) -> str:
     """The name without what follows its last dot, as .NET's Path.GetFileNameWithoutExtension: ".epub" gives nothing."""
     dot = file_name.rfind(".")
     return file_name[:dot] if dot >= 0 else file_name
+
+
+def _english(book: Book) -> tuple[object, ...]:
+    return book.summary, [(character.position, character.short_description) for character in book.characters]

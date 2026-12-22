@@ -59,6 +59,10 @@ class FakeLlm:
         self.release()
         self._server.shutdown()
         self._server.server_close()
+        self._thread.join(timeout=5)
+        sock = getattr(self._server, "socket", None)
+        if sock is not None:
+            sock.close()
 
     # ---- What the handler calls ----
 
@@ -105,7 +109,14 @@ def _handler(llm: FakeLlm) -> type[BaseHTTPRequestHandler]:
             else:
                 models = {
                     "object": "list",
-                    "data": [{"id": "other-model", "object": "model"}, {"id": "fake-model", "object": "model"}],
+                    "data": [
+                        {"id": "other-model", "object": "model"},
+                        {
+                            "id": "fake-model",
+                            "object": "model",
+                            "pricing": {"prompt": "0.00000015", "completion": "0.00000015"},
+                        },
+                    ],
                 }
                 self._send(200, json.dumps(models).encode())
 
@@ -222,6 +233,8 @@ def _chunk(content: str | None, finish: str | None = None) -> str:
 def _answer(body: str) -> str:
     if "Reply with the single word" in body:
         return "pong"
+    if "Summarize this conversation" in body:
+        return "Talked about the play and the doctors."
     if "You are reading an excerpt" in body:
         together = ["Marguerite Voss", "Captain Alder"]
         return json.dumps(

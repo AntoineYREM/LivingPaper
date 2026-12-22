@@ -1,0 +1,73 @@
+{#- A class: its code, then the students, one line each. What changes the class is on its settings page. #}
+{% extends "layout.html" %}
+{% block title %}{{ classroom.name }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/teacher">{{ t("teacherHome.title") }}</a></p>
+<h1>{{ classroom.name }}</h1>
+{% include "partials/teacher_alerts.html" %}
+{% if error %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+{% if not chat_on %}
+<div class="alert" role="status">
+    <p>{{ chat_text }}</p>
+</div>
+{% endif %}
+{% if not classroom.closed %}
+<p class="field__label">{{ t("teacherClass.code") }}</p>
+<p class="big-code" data-class-code>{{ classroom.code }}</p>
+<p>{{ t("teacherClass.code.how") }}</p>
+{% endif %}
+<p class="inline-links">
+    {% if students %}
+    <a href="/teacher/classes/{{ classroom.id }}/print">{{ t("teacherClass.print") }}</a>
+    {% endif %}
+    <a href="/teacher/classes/{{ classroom.id }}/settings">{{ t("teacherClass.settings") }}</a>
+</p>
+
+<section aria-labelledby="students">
+    <h2 id="students" class="cast-title">{{ t("teacherClass.students") }}</h2>
+    {% if students %}
+    <ul class="roll">
+        {% for row in students %}
+        <li class="roll__line">
+            <a class="roll__name" href="{{ row.href }}">{{ row.student.name }}</a>
+            <span class="roll__when">{% if row.online %}<span class="online">{{ t("teacherClass.online") }}</span>{% elif row.student.last_message_at %}{{ t("teacherClass.lastMessage", date=row.student.last_message_at | paris) }}{% else %}{{ t("teacherClass.neverWrote") }}{% endif %}</span>
+            <span class="roll__code"><span class="visually-hidden">{{ t("teacherClass.studentCode") }}</span> <span data-student-code>{{ row.student.code }}</span></span>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>{{ t("teacherClass.students.empty") }}</p>
+    {% endif %}
+    <details class="more"{% if typed_names %} open{% endif %}>
+        <summary>{{ t("teacherClass.createStudents") }}</summary>
+        <form class="form" method="post" action="/teacher/classes/{{ classroom.id }}/students">
+            {{ csrf_input() }}
+            <div class="field">
+                <label class="field__label" for="student-names">{{ t("teacherClass.createStudents.names") }}</label>
+                <textarea class="textarea" id="student-names" name="names" rows="6">{{ typed_names }}</textarea>
+                <p class="field__hint">{{ t("teacherClass.createStudents.hint") }}</p>
+            </div>
+            <div class="form__actions">
+                <button class="button" type="submit">{{ t("teacherClass.createStudents.submit") }}</button>
+            </div>
+        </form>
+    </details>
+</section>
+
+{% if books %}
+<section aria-labelledby="books">
+    <h2 id="books">{{ t("teacherClass.books") }}</h2>
+    <p>{{ t("teacherClass.books.try") }}</p>
+    <ul class="contents">
+        {% for book in books %}
+        <li class="contents__item"><a class="contents__title" href="/books/{{ book.id }}?class={{ classroom.id }}">{{ book.title }}</a></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

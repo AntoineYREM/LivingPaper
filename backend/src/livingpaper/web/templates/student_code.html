@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("student.code.title") }}{% endblock %}
+{% block content %}
+<h1>{{ t("student.code.title") }}</h1>
+<p class="lead">{{ t("student.code.lead", name=name) }}</p>
+<p class="big-code" data-student-code>{{ code }}</p>
+<p>{{ t("student.code.write") }}</p>
+<p><a class="button" href="/">{{ t("student.code.continue") }}</a></p>
+{% endblock %}

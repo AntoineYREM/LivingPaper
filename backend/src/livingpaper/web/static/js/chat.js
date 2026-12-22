@@ -18,12 +18,20 @@
   const field = document.getElementById('chat-message');
   const sendButton = document.getElementById('chat-send');
   const jump = document.getElementById('chat-jump');
+  if (!form || !field || !sendButton) {
+    return;
+  }
   const errorBox = document.getElementById('chat-error');
   const errorText = document.getElementById('chat-error-text');
   const token = root.querySelector('input[name="__RequestVerificationToken"]').value;
   const messages = [];
-  // Names this conversation for the traces of the server (32 hex digits): nothing is stored, the id only lives as long as the page.
-  const conversationId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const historyNode = document.getElementById('chat-history');
+  const history = historyNode ? JSON.parse(historyNode.textContent) : [];
+  // Names this conversation for the traces of the server (32 hex digits). In platform mode the server stores it and the page keeps it.
+  let conversationId = root.dataset.conversationId || Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const kept = root.dataset.kept === '1';
+  // A student finds the conversation again on the site: leaving loses nothing, so nothing is asked.
+  const foundAgain = root.dataset.foundAgain === '1';
   let busy = false;
 
   const errorTitle = errorBox.querySelector('.alert__title');
@@ -134,7 +142,7 @@
 
   back.addEventListener('click', (event) => {
     // A click that opens the link elsewhere (new tab or window) leaves this page, and its conversation, as they are.
-    if (empty() || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+    if (foundAgain || leaving || empty() || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
 
@@ -157,7 +165,7 @@
     leaving = false;
   });
   window.addEventListener('beforeunload', (event) => {
-    if (!leaving && !empty()) {
+    if (!foundAgain && !leaving && !empty()) {
       event.preventDefault();
       event.returnValue = ''; // Older browsers ask only when this is set.
     }
@@ -202,6 +210,11 @@
     }
   };
 
+  const turnstileToken = () => {
+    const field = document.querySelector('[name="cf-turnstile-response"]');
+    return field && 'value' in field ? field.value : '';
+  };
+
   const send = async (text) => {
     busy = true;
     follow = true; // Sending is going back to the talk.
@@ -213,19 +226,25 @@
     let reply = '';
     let failure = null;
     let complete = false;
+    let blocked = false;
+    let calm = false;
     const notices = [];
 
     try {
       const response = await fetch(root.dataset.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', RequestVerificationToken: token },
-        body: JSON.stringify({ messages, conversationId }),
+        body: JSON.stringify({ messages, conversationId, turnstileToken: turnstileToken() }),
       });
       if (!response.ok || !response.body) {
         failure = response.status === 404 ? 'notFound' : response.status === 409 ? 'noModel' : 'refused';
       } else {
         await readLines(response.body, (event) => {
-          if (event.type === 'text') {
+          if (event.type === 'calm') {
+            calm = true;
+          } else if (event.type === 'text' && calm) {
+            reply += event.text;
+          } else if (event.type === 'text') {
             reply += event.text;
             theirs.item.classList.remove('message--pending');
             setText(theirs.box, reply.trimStart());
@@ -236,6 +255,15 @@
             failure = event.code;
           } else if (event.type === 'done') {
             complete = true;
+          } else if (event.type === 'blocked') {
+            blocked = true;
+          } else if (event.type === 'conversation' && event.id) {
+            conversationId = event.id;
+            if (kept) {
+              const url = new URL(window.location.href);
+              url.searchParams.set('conversation', conversationId);
+              window.history.replaceState({}, '', url);
+            }
           }
         });
       }
@@ -247,7 +275,23 @@
       failure = complete ? 'invalidReply' : 'network';
     }
 
-    if (failure) {
+    if (calm && !failure) {
+      // The site speaks (a limit, a budget, the robot check), not the character: the message was not taken, so it goes back to
+      // the field and out of what is sent next.
+      messages.pop();
+      theirs.item.remove();
+      mine.item.remove();
+      showIntro();
+      if (field.value.trim() === '') {
+        write(text);
+      }
+
+      if (window.turnstile) {
+        window.turnstile.reset(); // A check serves once.
+      }
+
+      showError(reply.trim(), texts.calmTitle);
+    } else if (failure) {
       // The message did not get a whole answer: it leaves what is sent with the next one, so the conversation stays
       // consistent, and goes back to the field to be sent again. A part of a reply that was received stays on the page,
       // said to be interrupted (PAPER-101); with nothing received, there is nothing to keep.
@@ -279,7 +323,16 @@
     }
 
     // One more exchange would go past the limit of the conversation: it is over.
-    if (messages.length + 2 > texts.maxMessages) {
+    if (blocked || messages.length + 2 > texts.maxMessages) {
+      document.getElementById('chat-new').hidden = false;
+      leaving = true;
+      reveal();
+    }
+
+    if (blocked) {
+      field.disabled = true;
+      sendButton.disabled = true;
+    } else if (messages.length + 2 > texts.maxMessages) {
       field.disabled = true;
       sendButton.disabled = true;
       showError(texts.limit, texts.limitTitle);
@@ -311,4 +364,13 @@
       form.requestSubmit();
     }
   });
+
+  for (const message of history) {
+    messages.push({ role: message.role, content: message.content });
+    // The page may already hold the stored messages; the script only fills what is missing.
+    if (log.childElementCount < messages.length) {
+      addMessage(message.role === 'user' ? texts.you : texts.name, message.content, message.role === 'user' ? 'user' : 'character', false);
+    }
+  }
+  showIntro();
 })();

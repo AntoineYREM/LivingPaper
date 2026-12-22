@@ -20,6 +20,7 @@ DELETED = "deleted"
 RETRIED = "retried"
 INDEXING = "indexing"
 CHARACTER_SAVED = "characterSaved"
+TRANSLATED = "translated"
 EXAMPLE_ADDED = "exampleAdded"
 IMPORTED = "imported"
 IMPORTED_REPLACED = "importedReplaced"
@@ -57,6 +58,7 @@ def read_notice(request: Request, t: Localizer) -> str | None:
         RETRIED: lambda: t("books.notice.retried", title=title),
         INDEXING: lambda: t("books.notice.indexing", title=title),
         CHARACTER_SAVED: lambda: t("books.notice.characterSaved", title=title),
+        TRANSLATED: lambda: t("books.notice.translated", title=title),
         EXAMPLE_ADDED: lambda: t("books.notice.exampleAdded", title=title),
         IMPORTED: lambda: t("books.notice.imported", title=title),
         IMPORTED_REPLACED: lambda: t("books.notice.importedReplaced", title=title),

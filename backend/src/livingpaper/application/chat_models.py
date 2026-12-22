@@ -82,6 +82,17 @@ class UsageMeter:
             self.output_tokens += output_tokens
 
 
+class ChatBill:
+    """The tokens of one visitor message: the reply, the search query, and the embeddings of the passages."""
+
+    def __init__(self) -> None:
+        self.reply = UsageMeter()
+        self.search = UsageMeter()
+        self.embedding = UsageMeter()
+        self.chat_model_id = ""
+        self.embedding_model_id = ""
+
+
 class ChatModel(Protocol):
     async def complete(self, messages: list[ChatMessage], usage: UsageMeter | None = None) -> str:
         """The whole reply; the tokens it used are added to usage. Raises ChatProviderError."""

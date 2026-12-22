@@ -7,11 +7,42 @@
         <a class="masthead__brand" href="/">{{ t("app.name") }}</a>
         <nav aria-label="{{ t('nav.label') }}">
             <ul class="nav">
+                {% if teacher_signed_in %}
+                <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.home") }}</a></li>
+                <li><a href="/teacher"{% if current.startswith("/teacher") %} aria-current="page"{% endif %}>{{ t("teacherHome.title") }}</a></li>
+                {% elif student_signed_in %}
+                <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("student.home") }}</a></li>
+                <li><a href="/class/conversations"{% if current.startswith("/class/conversations") %} aria-current="page"{% endif %}>{{ t("student.conversations") }}</a></li>
+                {% elif visitor %}
+                <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.home") }}</a></li>
+                <li><a href="/class"{% if current == "/class" or current.startswith("/class/") %} aria-current="page"{% endif %}>{{ t("nav.class") }}</a></li>
+                <li><a href="/sign-in"{% if current == "/sign-in" %} aria-current="page"{% endif %}>{{ t("nav.signIn") }}</a></li>
+                {% else %}
+                {% if platform and admin_signed_in %}
+                <li><a href="/admin"{% if current == "/admin" or current.startswith("/admin/") %} aria-current="page"{% endif %}>{{ t("nav.dashboard") }}</a></li>
+                {% endif %}
                 <li><a href="/"{% if current == "/" %} aria-current="page"{% endif %}>{{ t("nav.library") }}</a></li>
                 <li><a href="/examples"{% if current == "/examples" or current.startswith("/examples/") %} aria-current="page"{% endif %}>{{ t("nav.examples") }}</a></li>
                 <li><a href="/settings"{% if current == "/settings" or current.startswith("/settings/") %} aria-current="page"{% endif %}>{{ t("nav.settings") }}</a></li>
+                {% endif %}
             </ul>
         </nav>
+        {% if platform and admin_signed_in %}
+        <form class="language" method="post" action="/sign-out">
+            {{ csrf_input() }}
+            <button class="language__button" type="submit">{{ t("nav.signOut") }}</button>
+        </form>
+        {% elif platform and teacher_signed_in %}
+        <form class="language" method="post" action="/teacher/sign-out">
+            {{ csrf_input() }}
+            <button class="language__button" type="submit">{{ t("nav.signOut") }}</button>
+        </form>
+        {% elif platform and student_signed_in %}
+        <form class="language" method="post" action="/class/sign-out">
+            {{ csrf_input() }}
+            <button class="language__button" type="submit">{{ t("nav.signOut") }}</button>
+        </form>
+        {% endif %}
         {% if offered.can_switch %}
         <form class="language" method="post" action="/language" role="group" aria-label="{{ t('language.label') }}">
             {{ csrf_input() }}

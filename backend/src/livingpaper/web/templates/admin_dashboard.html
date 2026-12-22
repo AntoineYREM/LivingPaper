@@ -1,0 +1,90 @@
+{#- The dashboard of the admin (PAPER-165): what waits first, then what is left to open the site, the spending, and every page. #}
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.dashboard.title") }}{% endblock %}
+{% macro line(href, title, status) %}
+<li class="contents__item">
+    <div class="contents__row">
+        <a class="contents__title" href="{{ href }}">{{ title }}</a>
+        <span class="contents__leader" aria-hidden="true"></span>
+        <span class="contents__status">{{ status }}</span>
+    </div>
+</li>
+{% endmacro %}
+{% macro checklist() %}
+<ul class="contents">
+    {% for step in steps %}
+    <li class="contents__item">
+        <div class="contents__row">
+            {% if step.href %}
+            <a class="contents__title" href="{{ step.href }}">{{ t(step.title) }}</a>
+            {% else %}
+            <span class="contents__title">{{ t(step.title) }}</span>
+            {% endif %}
+            <span class="contents__leader" aria-hidden="true"></span>
+            <span class="contents__status status{{ " status--ready" if step.done }}">{{ t("admin.step.done") if step.done else t("admin.step.todo") }}</span>
+        </div>
+        {% if not step.done %}
+        <p class="contents__meta">{{ t(step.why) }}</p>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<h1>{{ t("admin.dashboard.title") }}</h1>
+
+{% if alerts %}
+<div class="alert alert--error" role="alert">
+    <strong class="alert__title">{{ t.plural("admin.dashboard.alerts", alerts) }}</strong>
+    <p><a href="/admin/alerts">{{ t("admin.dashboard.readAlerts") }}</a></p>
+</div>
+{% endif %}
+{% if requests %}
+<div class="alert" role="status">
+    <strong class="alert__title">{{ t.plural("admin.dashboard.requests", requests) }}</strong>
+    <p><a href="/admin/teacher-requests">{{ t("admin.dashboard.readRequests") }}</a></p>
+</div>
+{% endif %}
+
+{% if left %}
+<section aria-labelledby="open">
+    <h2 id="open">{{ t("admin.dashboard.open") }}</h2>
+    <p>{{ t.plural("admin.dashboard.left", left) }}</p>
+    {{ checklist() }}
+</section>
+{% endif %}
+
+<section aria-labelledby="spending">
+    <h2 id="spending">{{ t("admin.spending.title") }}</h2>
+    <ul class="contents">
+        {{ line("/admin/spending", t("admin.dashboard.today"), t("admin.dashboard.spent", spent=today | money, budget=site_budget | money)) }}
+        {{ line("/admin/spending#classes", t("admin.dashboard.month"), t("admin.dashboard.spent", spent=classes | money, budget=classes_budget | money)) }}
+    </ul>
+</section>
+
+<section aria-labelledby="pages">
+    <h2 id="pages">{{ t("admin.dashboard.pages") }}</h2>
+    <ul class="contents">
+        {% for href, title, note in [
+            ("/admin/offer", t("admin.page.offer"), t("admin.page.offer.note")),
+            ("/admin/teachers", t("admin.page.teachers"), t("admin.page.teachers.note")),
+            ("/admin/teacher-requests", t("admin.page.teacherRequests"), t("admin.page.teacherRequests.note")),
+            ("/admin/conversations", t("admin.page.conversations"), t("admin.page.conversations.note")),
+            ("/admin/alerts", t("admin.page.alerts"), t("admin.page.alerts.note")),
+            ("/admin/budgets", t("admin.page.budgets"), t("admin.page.budgets.note")),
+        ] %}
+        <li class="contents__item">
+            <a class="contents__title" href="{{ href }}">{{ title }}</a>
+            <p class="contents__meta">{{ note }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+{% if not left %}
+<details class="more">
+    <summary>{{ t("admin.dashboard.ready") }}</summary>
+    {{ checklist() }}
+</details>
+{% endif %}
+{% endblock %}

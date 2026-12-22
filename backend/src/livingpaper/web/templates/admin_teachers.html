@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% block title %}{{ t("admin.teachers.title") }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/admin">{{ t("admin.back") }}</a></p>
+<h1>{{ t("admin.teachers.title") }}</h1>
+<p class="lead">{{ t("admin.teachers.lead") }}</p>
+<p><a href="/admin/teacher-requests">{{ t("admin.teacherRequests.title") }}</a></p>
+{% if mail_error %}
+<div class="alert alert--warning" role="alert">
+    <p>{{ mail_error }}</p>
+</div>
+{% endif %}
+{% if teachers %}
+<ul class="contents">
+    {% for item in teachers %}
+    <li class="contents__item">
+        <div class="contents__row">
+            <span class="contents__title">{{ item.name }}</span>
+        </div>
+        <p class="contents__meta">{{ item.email }} · {{ item.school }}{% if item.disabled %} · {{ t("admin.teachers.disabled") }}{% endif %}</p>
+        <div class="contents__actions">
+            {% if item.disabled %}
+            <form class="form" method="post" action="/admin/teachers/{{ item.id }}/enable">
+                {{ csrf_input() }}
+                <button class="button button--small" type="submit">{{ t("admin.teachers.enable") }}</button>
+            </form>
+            {% else %}
+            <form class="form" method="post" action="/admin/teachers/{{ item.id }}/disable">
+                {{ csrf_input() }}
+                <button class="button button--small button--quiet" type="submit">{{ t("admin.teachers.disable") }}</button>
+            </form>
+            <form class="form" method="post" action="/admin/teachers/{{ item.id }}/invite">
+                {{ csrf_input() }}
+                <button class="button button--small button--quiet" type="submit">{{ t("admin.teachers.invite") }}</button>
+            </form>
+            <form class="form" method="post" action="/admin/teachers/{{ item.id }}/reset">
+                {{ csrf_input() }}
+                <button class="button button--small button--quiet" type="submit">{{ t("admin.teachers.reset") }}</button>
+            </form>
+            {% endif %}
+            <a class="button button--small button--danger" href="/admin/teachers/{{ item.id }}/delete" aria-label="{{ t('admin.teachers.deleteTitle', name=item.name) }}">{{ t("admin.teachers.delete") }}</a>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>{{ t("admin.teachers.empty") }}</p>
+{% endif %}
+{% endblock %}

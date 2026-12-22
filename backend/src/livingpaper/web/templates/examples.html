@@ -28,17 +28,20 @@
             <span class="contents__leader" aria-hidden="true"></span>
             <span class="contents__status status">{{ t("book.example.tag") }}</span>
         </div>
-        {% if row.book.summary %}
-        <p class="contents__meta" lang="en">{{ row.book.summary }}</p>
+        {% set told = row.book.summary_in(language) %}
+        {% if told %}
+        <p class="contents__meta" lang="{{ told.language }}">{{ told.text }}</p>
         {% endif %}
         <p class="contents__meta">{{ row.meta }}</p>
         <div class="contents__actions">
             <a class="button button--small button--quiet" href="/books/{{ row.book.id }}">{{ t("library.open") }}</a>
+            {% if not visitor %}
             <form class="form" method="post" action="/examples?handler=Add">
                 <input type="hidden" name="id" value="{{ row.book.id }}" />
                 <button type="submit" class="button button--small" aria-label="{{ t('examples.add.label', title=row.book.title) }}">{{ t("examples.add") }}</button>
                 {{ csrf_input() }}
             </form>
+            {% endif %}
         </div>
     </li>
     {% endfor %}

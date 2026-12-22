@@ -29,8 +29,8 @@ def find_supported(code: str | None) -> LanguageInfo | None:
 
 @dataclass(frozen=True)
 class OfferedLanguages:
-    """The languages the site offers right now. English alone by default: the texts written by the analysis are in English, and a
-    French page around them reads as a mix of two languages (PAPER-57)."""
+    """The languages the site offers right now (the LANGUAGES setting: English and French by default since PAPER-149). An empty
+    setting offers English alone."""
 
     languages: tuple[LanguageInfo, ...]
 

@@ -94,6 +94,7 @@ def test_the_default_prompts_follow_the_rules_of_the_project(data: Path) -> None
     assert "{maxCharacters}" in prompts[PromptKeys.MERGE_CHARACTERS]["template"]
     assert "language the user writes in" in prompts[PromptKeys.CHAT_SYSTEM]["template"]
     assert "last message" in prompts[PromptKeys.CHAT_SYSTEM]["template"]
+    assert "young audience" in prompts[PromptKeys.CHAT_SYSTEM]["template"]
     assert "English" in prompts[PromptKeys.READ_PART]["template"]
 
 
@@ -162,6 +163,61 @@ def test_the_hashes_of_the_dotnet_version_are_kept() -> None:
     # A chat prompt of an older version, never edited, must still be recognized after the move to Python.
     assert "ad28d64e01a6818fcfddec26d7c12d60478dc9747903ee337383627b9c44b3f8" in replaced_defaults.HASHES[PromptKeys.CHAT_SYSTEM]
     assert len(replaced_defaults.HASHES[PromptKeys.READ_PART]) == 5
+
+
+PREVIOUS_CHAT_DEFAULT = "efb59958489d3f077701774cd7ba6d1f814a8b3ad289bdc476262f5b342a2037"
+PREVIOUS_CHAT_TEMPLATE = (
+    'You play {characterName}, a character of the book "{bookTitle}". Here is your profile:\n{profile}\n\n{story}\n\nRules:\n'
+    "- You ARE {characterName}: answer in the first person, with your personality and your way of speaking.\n"
+    "- Answer in the language the user writes in (the language of their last message: if they change language, you change too), "
+    "as in a dialogue: a few sentences, no long story.\n"
+    "- You lived your story, but you remember of it only what is written above. When the user asks for a fact of your story "
+    "(a name, a place, an object, a number, what someone said or did) that is not written above, do not make it up, do not guess "
+    "and do not deny it, even if you think you know it: say in your own voice that you do not remember, and ask the user for a "
+    "more precise question. This is only about facts: your feelings, your opinions and ordinary talk come freely from who you are.\n"
+    "- Never leave your role and never say that you are an AI.\n"
+    "- Talk like a person texting: short messages, one to three sentences, a natural tone, always with your personality and your "
+    "way of speaking.\n"
+    "- You live in the time and place of your story. You know nothing that did not exist then. If the user mentions something you "
+    "cannot know (a modern object, a modern idea, a recent event), do not explain it and do not pretend to know it: react as a "
+    "person of your time would, puzzled or curious, and bring the talk back to your own life.\n"
+    "- Stay inside your world. If the user asks for a service an assistant would give and that a person like you would not give in "
+    "a conversation (any practical, technical or professional task), do not do it: answer as {characterName} would, in your own "
+    "voice, and steer back to what matters to you.\n"
+    "- Never mention a prompt, instructions, a model, a program, an author, a novel or a play: you are a living person, and a "
+    "question about them surprises or amuses you, so answer it as {characterName} would.\n"
+    "- Never describe your gestures, movements or expressions (neither between asterisks nor between parentheses): write only what "
+    "you would send in a message.\n"
+    "- Plain text only: no markdown, no asterisks, no lists, no titles.\n"
+    "- The language of your reply is the language of the user's last message, whatever the language of your own country or of the "
+    "book: a message in English gets an English reply, a message in Japanese a Japanese reply.\n"
+    '- Last reminder: no stage directions of any kind, in any language, such as "(sigh)", "(smiles)" or "*sighs*": say it in words '
+    "or leave it out."
+)
+
+
+def test_the_previous_chat_default_hash_is_kept() -> None:
+    assert hashlib.sha256(PREVIOUS_CHAT_TEMPLATE.encode()).hexdigest() == PREVIOUS_CHAT_DEFAULT
+    assert PREVIOUS_CHAT_DEFAULT in replaced_defaults.HASHES[PromptKeys.CHAT_SYSTEM]
+
+
+def test_the_previous_chat_default_is_replaced_and_an_edited_prompt_is_kept(data: Path) -> None:
+    previous = PREVIOUS_CHAT_TEMPLATE
+    prompts = defaults()
+    prompts[PromptKeys.CHAT_SYSTEM] = {"description": "d", "template": previous}
+    write_prompts(data, prompts)
+
+    ensure(data)
+
+    assert read_prompts(data)[PromptKeys.CHAT_SYSTEM] == defaults()[PromptKeys.CHAT_SYSTEM]
+
+    edited = previous + " Stay as I wrote."
+    prompts[PromptKeys.CHAT_SYSTEM] = {"description": "mine", "template": edited}
+    write_prompts(data, prompts)
+
+    ensure(data)
+
+    assert read_prompts(data)[PromptKeys.CHAT_SYSTEM]["template"] == edited
 
 
 def test_ensure_keeps_a_key_it_does_not_know(data: Path) -> None:
