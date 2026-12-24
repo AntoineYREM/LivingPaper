@@ -58,3 +58,9 @@
   font-size: var(--text-sm);
   font-style: italic;
 }
+
+/* The chat, laid flat: the page of a chat is as high as the screen, a specimen is not. */
+.chat-specimen__sky {
+  padding: var(--space-5) var(--space-6);
+  background: var(--fond);
+}

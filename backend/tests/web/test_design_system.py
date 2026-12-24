@@ -15,7 +15,7 @@ from livingpaper.domain.scenery import PALETTES
 from livingpaper.web.config import REPOSITORY_ROOT, WEB
 
 STATIC = WEB / "static"
-ALL_CSS = ["tokens.css", "palettes.css", "base.css", "components.css", "drawings.css", "pages.css", "design.css"]
+ALL_CSS = ["tokens.css", "palettes.css", "base.css", "components.css", "drawings.css", "pages.css", "chat.css", "design.css"]
 COLOR_FILES = {"tokens.css", "palettes.css"}
 COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 TOKEN = re.compile(r"--([a-z0-9-]+)\s*:\s*([^;]+);")
@@ -133,6 +133,8 @@ def test_every_token_used_in_the_style_sheets_is_defined() -> None:
     inks = set().union(*palettes().values())
     # drawings.css keeps four inks of the day aside, to make them lighter at night.
     local = {"day-sol", "day-pres", "day-mil", "day-toit"}
+    # chat.css: the joints of the pose, the frame of the picture on a phone, and what chat.js measures.
+    local |= {"neck", "arm", "forearm", "bust", "seat", "table", "bar", "vignette", "scene", "frame", "moon", "visible-height"}
     assert sorted(used - tokens().keys() - inks - local) == [], "every var(--token) must be declared in tokens.css"
 
 
@@ -172,14 +174,19 @@ def test_every_font_the_style_sheets_declare_is_served_by_the_application_with_i
     assert (STATIC / "fonts" / "OFL.txt").is_file()
 
 
-def test_the_only_animation_is_the_one_of_an_analysis_at_work_and_the_reduced_motion_preference_is_respected() -> None:
-    """One motion only, and it is not decoration: the dots of a step of an analysis walk while it is at work (PAPER-104)."""
+def test_the_animations_only_say_what_is_at_work_and_the_reduced_motion_preference_is_respected() -> None:
+    """No decoration: the dots of an analysis at work (PAPER-104), and a character that is writing its reply (PAPER-170)."""
     text = all_css()
 
-    assert re.findall(r"@keyframes\s+([a-z-]+)", text, re.IGNORECASE) == ["toc-walk"]
+    assert re.findall(r"@keyframes\s+([a-z-]+)", text, re.IGNORECASE) == ["toc-walk", "chat-hand", "chat-dots"]
     assert [m.group(0) for m in re.finditer(r"\banimation(-name)?\s*:(?!\s*none)[^;]+;", text)] == [
-        "animation: toc-walk 900ms linear infinite;"
+        "animation: toc-walk 900ms linear infinite;",
+        "animation: chat-hand 550ms ease-in-out infinite alternate;",
+        "animation: chat-dots 1200ms steps(4, jump-none) infinite;",
     ]
+    chat = css("chat.css")
+    moving = chat[chat.index("@media (prefers-reduced-motion: no-preference)") : chat.index("@keyframes")]
+    assert chat.count("animation:") == moving.count("animation:") and chat.count("transition:") == moving.count("transition:")
     # Only with JavaScript, which keeps the page up to date, and only for who has not asked for less motion.
     assert re.search(
         r"@media \(prefers-reduced-motion: no-preference\) \{\s*\.js \.toc__item--now \.toc__dots \{\s*animation: toc-walk", text

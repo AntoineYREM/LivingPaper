@@ -115,6 +115,8 @@ class _State(TypedDict, total=False):
     # The model answered while it was given the tool: the reply is written.
     answered: bool
     bill: ChatBill | None
+    # What the page showed as the first words of the character.
+    opening: Sequence[str]
 
 
 class CharacterChat:
@@ -143,11 +145,13 @@ class CharacterChat:
         shelf: BookShelf = BookShelf.LIBRARY,
         conversation_id: str | None = None,
         bill: ChatBill | None = None,
+        opening: Sequence[str] = (),
     ) -> AsyncIterator[ChatEvent]:
         """The notices, then the reply piece by piece as the model writes it. The conversation must have been checked
         (check_conversation): only its last MAX_SENT_MESSAGES messages go to the model. conversation_id: the id the page made for
         the conversation it shows (32 hexadecimal digits, see is_conversation_id): each message is a
-        trace, and the traces of a conversation share it as their session.
+        trace, and the traces of a conversation share it as their session. opening: the first words of the character shown by the
+        page before the user wrote: the character knows it said them.
         Raises ChatReplyError."""
         state: _State = {
             "book": book,
@@ -158,6 +162,7 @@ class CharacterChat:
             "passages": None,
             "answered": False,
             "bill": bill,
+            "opening": opening,
         }
         if bill is not None:
             bill.chat_model_id = state["provider"].id
@@ -266,6 +271,9 @@ class CharacterChat:
 
     def _system_prompt(self, state: _State, story: str) -> str:
         book, character = state["book"], state["character"]
+        if state["opening"]:
+            said = {PromptVariables.CHARACTER_NAME: character.name, PromptVariables.OPENING: "\n".join(state["opening"])}
+            story = f"{story}\n\n{self.prompts.render(PromptKeys.CHAT_OPENING, said)}".strip()
         return self.prompts.render(
             PromptKeys.CHAT_SYSTEM,
             {

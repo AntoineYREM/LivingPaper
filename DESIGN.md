@@ -190,13 +190,30 @@ In the running head, at the right of the brand: one semi-bold button per languag
 
 ### The analysis as a table of contents (`.toc`, PAPER-104)
 - On the page of a book that is not done: the status as the h2, then one chapter per step (roman numeral, title, state in semi-bold): Reading the book (n of m), Meeting the characters, Writing their profiles (n of m), Telling the story (at work along with the profiles), and Preparing the passages with a model for vectorization. The dotted leader is the progress: faint dots for the step, ink dots for what is done (red where it stopped). The step at work has a bold title and a note in italic. Under 40rem the leader takes its own line. A failed or interrupted book shows what went wrong and Retry above the list; a waiting one says that books are analyzed one at a time.
-- **The one motion of the application**: the dots of a step at work walk towards its figure (`toc-walk`, 900ms, linear). It says that the analysis goes on, it is not decoration. Only under `.js` and `prefers-reduced-motion: no-preference`; it stops when the page cannot be refreshed (`.is-stale`). A test allows this animation and no other. The refresh updates the nodes in place so the motion never starts again.
+- **One of the motions of the application**: the dots of a step at work walk towards its figure (`toc-walk`, 900ms, linear). It says that the analysis goes on, it is not decoration. Only under `.js` and `prefers-reduced-motion: no-preference`; it stops when the page cannot be refreshed (`.is-stale`). A test allows this animation and no other. The refresh updates the nodes in place so the motion never starts again.
 
 ### Confirming a deletion (`.confirm`)
 - A native `<details>`: its `<summary>` is a small danger button ("Delete"), which unfolds a warning and the confirming button ("Confirm the deletion"), set off by a red rule on the left. No script and no browser dialog; keyboard and screen readers get it for free. The summary carries an accessible label that names what is deleted. Added with PAPER-5 (`/Settings`).
 
-### Chat page (PAPER-10)
-- A page of its own (`/books/{id}/characters/{n}/chat`) in the validated design: boxed turns. Since PAPER-42 the conversation scrolls inside its own window (`.chat__window`, focusable so the keyboard can scroll it) and the page keeps its height however long the talk gets; the page is as high as the screen (`body.is-chat`, 100dvh): a one-line head, the conversation that scrolls, the composer at the foot, and no folio. The conversation follows its end while the reader is there; a reader who went up is left alone and a quiet "Go to the latest message" button takes them back. The mentions of a sticky composer below and in Layout describe the earlier design. The short hint sits above the composer, not inside it, to keep the stuck part low. A reply being written is the pending box, then fills with the text as it arrives. An error of the model is the red alert inside the window, after the last message, and the unsent message returns to the field. A part of a reply already received stays, in a dashed box (`.message--cut`) with the line "Interrupted: the rest of this reply did not arrive."; it is not sent with the next message. Once a message is shown, "Back" opens a question under the head (`.chat-leave`: "Leave this conversation? It is not saved and will be lost.", a quiet "Stay" that has the focus, a danger "Leave and lose it"; Escape stays), and closing or reloading the page makes the browser ask (PAPER-101). `.js-only` hides what needs JavaScript (the chat buttons and the window) until `js-flag.js` marks the page; a `<noscript>` note says why the chat is missing.
+### Chat (`css/chat.css`, PAPER-170)
+- A messaging page in the inks of the character, as high as the screen; only the conversation scrolls (`.chat__window`). The character
+  sits at a table in the place of its book, in front of its sun or moon. Its pose says what it does (`data-state` on `.chat`): it waits,
+  listens while the reader writes, writes, then has answered. The same is said in words under its name.
+- Before the first message (`data-phase="opening"`), the first line of the character is written very large, its second as a bubble,
+  then three ideas of a message; an idea is sent at once. Afterwards the button "Ideas" shows those that are left. A book without
+  first words shows the description of the character and three general questions.
+- The character answers on white paper, one bubble for each line of its reply; the reader writes in the light ink (`--clair`) with an outline
+  that holds on a pale sky. What the site says (closed, interrupted) is a white note, never a bubble of the character. No word is
+  set directly on the sky.
+- The other characters of the book stand on the left with their heads; under 73.7rem they are in a drawer (Escape closes it). The name
+  opens what there is to know of the character. A link that leaves asks first, in the page, when the talk would be lost.
+- On a phone the picture is large at the opening, then goes into the head of the page, and at once when the keyboard opens
+  (`data-keyboard`, measured by `chat.js` on the part of the page that is seen, since Safari does not shrink the page).
+- A conversation closed by the site: the character has left the table, the field gives its place to the two numbers to call and to "New
+  conversation".
+- The field is one line (`--control-height`), grows with its text up to 9rem, then scrolls; Send stays on the screen.
+- Motion, only without `prefers-reduced-motion`: the change of pose, the hand that writes (`chat-hand`) and the dots of a reply on its
+  way (`chat-dots`). They say that the reply is being written.
 
 ### Chat on a small screen and empty conversation (PAPER-43)
 - The head is one line (`.chat-head`), over the thick rule of a running head: "Back" (a 44px target, named in full for a screen reader), the name of the character in semi-bold (the h1), the title of the book in faint italic. The running head of the application is hidden (only when JavaScript runs: without it there is no chat and the menu stays). When chat is off, the page keeps its menu, crumb and large title.

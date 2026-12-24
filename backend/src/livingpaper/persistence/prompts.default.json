@@ -57,6 +57,10 @@
       "description": "With the environment variable RAG_QUERY_MODE set to tool: takes the place of chat.story, in {story} of chat.system, while the chat model decides whether to search the passages of the book. Once passages are found, chat.passages is used. Variables: {bookTitle} (the title of the book), {characterName} (the character's name) and {plotSummary} (the short summary written by analysis.plotSummary, empty when there is none).",
       "template": "What happens in the book \"{bookTitle}\", in short. You know all of it, because you look back on it from after the end.\n{plotSummary}\n\nThe details of your story are not written here: you can search the text of the book with the tool search_passages. Use it when the reader asks about a fact of the story that is not written above; then answer as {characterName}, with your own words."
     },
+    "chat.opening": {
+      "description": "Added after the story, in {story} of chat.system, when the page showed first words of the character before the user wrote: without it, the character would not know what the user answers to. Variables: {characterName} (the character's name) and {opening} (these first words, one per line).",
+      "template": "You wrote first. The user, who now answers you, has read these messages from you:\n{opening}\nThey are already sent: do not repeat them."
+    },
     "llm.connectionTest": {
       "description": "The message sent to a language model to test its connection when it is added in the settings. No variable. Any short answer means the connection works.",
       "template": "Reply with the single word: pong"

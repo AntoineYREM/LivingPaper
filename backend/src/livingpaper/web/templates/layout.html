@@ -7,7 +7,7 @@
 <html lang="{{ language }}">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="{% block viewport %}width=device-width, initial-scale=1{% endblock %}" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{% block title %}{% endblock %}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

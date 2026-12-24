@@ -1,100 +1,168 @@
-{#- The chat with a character. It needs JavaScript (see pages/chat.py). The script receives the words it shows as JSON
-    (chat-texts). (Books/Chat.cshtml in .NET.) #}
+{#- The chat with a character. It needs JavaScript (see pages/chat.py). The script receives the words it shows as JSON (chat-texts).
+    The look is in css/chat.css: the character sits at a table in the place of its book. #}
 {% extends "layout.html" %}
-{% block title %}{{ t("chat.title", name=character.name) }}{% endblock %}
-{% block content %}
+{% import "partials/drawing.html" as draw %}
+{% set who = drawn(book, character) %}
 {% set sheet = "/books/" ~ book.id ~ "/characters/" ~ character.position %}
-{% set back = t("nav.backToSheet", name=character.name) %}
+{% set asked = "?" ~ trial_query if trial else "" %}
+{% set back = t("nav.backToSheet", name=who.name) %}
+{% macro icon(path) -%}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}" /></svg>
+{%- endmacro %}
+{% block title %}{{ t("chat.title", name=who.name) }}{% endblock %}
+{% block theme %}ink-{{ who.palette }}{% endblock %}
+{% block viewport %}width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset('css/chat.css') }}" />{% endblock %}
+{% block body %}
 {% if not chat_available %}
-<p class="crumb"><a href="{{ sheet }}{{ "?" ~ trial_query if trial }}">{{ back }}</a></p>
-<h1>{{ t("chat.title", name=character.name) }}</h1>
-{% include "partials/spoilers.html" %}
-{% include "partials/chat_off.html" %}
+<div class="page">
+    <p class="crumb"><a href="{{ sheet }}{{ asked }}">{{ back }}</a></p>
+    <h1>{{ t("chat.title", name=who.name) }}</h1>
+    {% include "partials/spoilers.html" %}
+    {% include "partials/chat_off.html" %}
+</div>
 {% else %}
-{#- One line of head, so the conversation gets the screen (PAPER-43). #}
-<header class="chat-head">
-    <a class="chat-head__back" href="{{ sheet }}{{ "?" ~ trial_query if trial }}" aria-label="{{ back }}">{{ t("chat.back") }}</a>
-    <div class="chat-head__who">
-        <h1 class="chat-head__name" id="chat-name">{{ character.name }}</h1>
-        <p class="chat-head__book">{{ book.title }}</p>
-    </div>
-</header>
-
 <noscript>
-    <div class="alert alert--warning" role="status">
-        <strong class="alert__title">{{ t("chat.noscript.title") }}</strong>
-        <p>{{ t("chat.noscript.body") }}</p>
+    <div class="page">
+        <p class="crumb"><a href="{{ sheet }}{{ asked }}">{{ back }}</a></p>
+        <h1>{{ t("chat.title", name=who.name) }}</h1>
+        <div class="alert alert--warning" role="status">
+            <strong class="alert__title">{{ t("chat.noscript.title") }}</strong>
+            <p>{{ t("chat.noscript.body") }}</p>
+        </div>
     </div>
 </noscript>
 
-<div class="chat js-only" id="chat" data-endpoint="{{ sheet }}/chat?handler=Message{{ "&" ~ trial_query if trial }}" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
-    {#- Asked by the script when the way back is taken with something said (PAPER-101): in the page, not a browser dialog. #}
-    <div class="chat-leave" id="chat-leave" role="alertdialog" aria-labelledby="chat-leave-title" aria-describedby="chat-leave-text" hidden>
-        <p><strong id="chat-leave-title">{{ t("chat.leave.title") }}</strong> <span id="chat-leave-text">{% if kept %}{{ t("chat.leave.kept") }}{% else %}{{ t("chat.leave.body") }}{% endif %}</span></p>
-        <div class="chat-leave__actions">
-            <button type="button" class="button button--small button--quiet" id="chat-stay">{{ t("chat.leave.stay") }}</button>
-            <a class="button button--small button--danger" id="chat-go" href="{{ sheet }}{{ "?" ~ trial_query if trial }}">{% if kept %}{{ t("chat.leave.keptGo") }}{% else %}{{ t("chat.leave.go") }}{% endif %}</a>
+<div class="chat js-only" id="chat" data-state="wait" data-phase="{{ 'talk' if history_messages else 'opening' }}"{% if blocked %} data-closed{% endif %} data-endpoint="{{ sheet }}/chat?handler=Message{{ "&" ~ trial_query if trial }}" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
+    <nav class="contacts" id="chat-contacts" aria-labelledby="chat-contacts-title">
+        <div class="contacts__head">
+            <h2 class="contacts__title" id="chat-contacts-title"><a href="/books/{{ book.id }}{{ asked }}" data-leaves>{{ book.title }}</a></h2>
+            <button type="button" class="chat-head__action contacts__close" id="chat-contacts-close" aria-label="{{ t('chat.contacts.close') }}">{{ icon("M6 6l12 12M18 6L6 18") }}</button>
         </div>
-    </div>
-    <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
-        {#- What an empty conversation says. The script hides it at the first message; an opening is sent as soon as it is chosen. #}
-        <div class="chat__intro" id="chat-intro"{% if history_messages %} hidden{% endif %}>
-            {% include "partials/spoilers.html" %}
-            {% set told = book.description_in(character, language) %}
-            <p class="chat__description" lang="{{ told.language }}">{{ told.text }}</p>
-            <div class="chat__starters">
-                <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.who") }}</button>
-                <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.want") }}</button>
-                <button type="button" class="button button--quiet chat__starter">{{ t("chat.starter.love") }}</button>
-            </div>
-            {% if not kept %}
-            <p class="field__hint">{{ t("chat.trial", name=trial.name) if trial else t("chat.unsaved") }}</p>
-            {% endif %}
-        </div>
-        <ol class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="{{ t('chat.log', name=character.name) }}">
-            {% for message in history_messages %}
-            <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
-                <span class="message__who">{% if message.role == "user" %}{{ t("chat.you") }}{% else %}{{ character.name }}{% endif %}</span>
-                <div class="message__text">
-                    {% for line in message.content.split("\n") if line.strip() %}
-                    <p>{{ line }}</p>
-                    {% endfor %}
-                </div>
+        <ul class="contacts__list">
+            {% for other in book.characters | sort(attribute="position") %}
+            {% set face = drawn(book, other) %}
+            <li>
+                <a class="contacts__link ink-{{ face.palette }}" href="/books/{{ book.id }}/characters/{{ other.position }}/chat{{ asked }}"{% if other.position == character.position %} aria-current="page"{% else %} data-leaves{% endif %}>
+                    {{ draw.avatar(face) }}
+                    <span>
+                        <span class="contacts__name">{{ face.name }}</span>
+                        {% if face.role %}<span class="contacts__role" lang="{{ face.language }}">{{ face.role }}</span>{% endif %}
+                    </span>
+                </a>
             </li>
             {% endfor %}
-        </ol>
-        <div class="alert alert--error" role="alert" id="chat-error" hidden>
-            <strong class="alert__title">{{ t("chat.error.title") }}</strong>
-            <p id="chat-error-text"></p>
+        </ul>
+    </nav>
+    <div class="chat__veil" id="chat-veil" hidden></div>
+
+    <div class="talk" id="chat-talk">
+        <header class="chat-head">
+            <a class="chat-head__back" href="{{ sheet }}{{ asked }}" aria-label="{{ back }}" data-leaves>{{ icon("M15 5l-7 7 7 7") }}</a>
+            <div class="chat-head__who">
+                {{ draw.avatar(who) }}
+                <div class="chat-head__words">
+                    <h1 class="chat-head__name" id="chat-name"><button type="button" id="chat-about-open" aria-expanded="false" aria-controls="chat-about">{{ who.name }}</button></h1>
+                    <p class="chat-head__status" id="chat-status">{{ who.role or book.title }}</p>
+                </div>
+            </div>
+            <button type="button" class="chat-head__action" id="chat-contacts-open" aria-expanded="false" aria-controls="chat-contacts">{{ icon("M5.4 8a3.6 3.6 0 1 0 7.200 0a3.600 3.600 0 1 0-7.200 0M2.500 20c0-4 2.800-6.500 6.500-6.500s6.500 2.500 6.500 6.500M16 5a3.300 3.300 0 0 1 0 6.400M18 14.200c2.200.8 3.500 2.900 3.500 5.800") }}<span>{{ t("book.cast.title") }}</span></button>
+            <a class="chat-head__action" href="{{ sheet }}/chat{{ asked }}" data-leaves>{{ icon("M12 5H5.500A1.500 1.500 0 0 0 4 6.500v12A1.500 1.500 0 0 0 5.500 20h12a1.500 1.500 0 0 0 1.500-1.500V12M10 14l1-3.500L18.500 3 21 5.500 13.500 13z") }}<span>{{ t("chat.new") }}</span></a>
+        </header>
+
+        <section class="chat-sheet" id="chat-about" aria-labelledby="chat-name" hidden>
+            {% set told = book.description_in(character, language) %}
+            <p lang="{{ told.language }}">{{ told.text }}</p>
+            <p><a href="{{ sheet }}{{ asked }}" data-leaves>{{ t("book.cast.profileLabel", name=who.name) }}</a></p>
+            {% include "partials/spoilers.html" %}
+        </section>
+
+        {#- Asked by the script when a link that leaves is taken with something said (PAPER-101): in the page, not a browser dialog. #}
+        <div class="chat-leave" id="chat-leave" role="alertdialog" aria-labelledby="chat-leave-title" aria-describedby="chat-leave-text" hidden>
+            <p><strong id="chat-leave-title">{{ t("chat.leave.title") }}</strong> <span id="chat-leave-text">{% if kept %}{{ t("chat.leave.kept") }}{% else %}{{ t("chat.leave.body") }}{% endif %}</span></p>
+            <div class="chat-leave__actions">
+                <button type="button" class="button button--small button--quiet" id="chat-stay">{{ t("chat.leave.stay") }}</button>
+                <a class="button button--small" id="chat-go" href="{{ sheet }}{{ asked }}">{% if kept %}{{ t("chat.leave.keptGo") }}{% else %}{{ t("chat.leave.go") }}{% endif %}</a>
+            </div>
         </div>
-        {% if blocked %}
-        <div class="alert" role="status" id="chat-blocked">
-            <p>{{ blocked_text }}</p>
+
+        <div class="chat__area">
+            <div class="chat__scene" aria-hidden="true">
+                <div class="view chat__place" id="chat-place" data-draw="place" data-landscape="{{ who.landscape }}"></div>
+                <div class="chat__table"></div>
+                <div class="chat__figure" id="chat-figure" data-draw="seat" data-figure="{{ who.figure }}"></div>
+            </div>
+            <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
+                <div class="chat__column">
+                    {% include "partials/spoilers.html" %}
+                    {% if who.opening %}
+                    <ul class="chat__opening" id="chat-opening" lang="{{ who.language }}">
+                        {% for line in who.opening %}
+                        <li{% if line | length > 60 %} class="is-long"{% endif %}>{{ line }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    <ol class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="{{ t('chat.log', name=who.name) }}">
+                        {%- for message in history_messages %}
+                        <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
+                            <span class="message__who">{% if message.role == "user" %}{{ t("chat.you") }}{% else %}{{ who.name }}{% endif %}</span>
+                            <div class="message__text">
+                                {% for line in message.content.split("\n") if line.strip() %}
+                                <p>{{ line }}</p>
+                                {% endfor %}
+                            </div>
+                        </li>
+                        {% endfor -%}
+                    </ol>
+                    {% if blocked %}
+                    <div class="message message--site" role="status" id="chat-blocked"><div class="message__text"><p>{{ blocked_text }}</p></div></div>
+                    {% endif %}
+                    {#- Ideas of a message: shown at first, then when the button beside the field is pressed. An idea is sent as soon as it is chosen. #}
+                    <div class="chat__intro" id="chat-intro"{% if history_messages %} hidden{% endif %}>
+                        {% if not who.opening %}
+                        {% set told = book.description_in(character, language) %}
+                        <p class="chat__description" lang="{{ told.language }}">{{ told.text }}</p>
+                        {% endif %}
+                        <p class="chat__ask" id="chat-ask">{{ t("chat.ideas.title") }}</p>
+                        <div class="chat__starters" role="group" aria-labelledby="chat-ask">
+                            {% for question in who.questions or (t("chat.starter.who"), t("chat.starter.want"), t("chat.starter.love")) %}
+                            <button type="button" class="chat__starter"{% if who.questions %} lang="{{ who.language }}"{% endif %}>{{ question }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="alert alert--error" role="alert" id="chat-error" hidden>
+                        <strong class="alert__title">{{ t("chat.error.title") }}</strong>
+                        <p id="chat-error-text"></p>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
         </div>
-        {% endif %}
-        {#- Shown when the conversation is over: closed by the site, or full. #}
-        <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--quiet" href="{{ sheet }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.new") }}</a></p>
+
+        <div class="chat__foot">
+            {% if not blocked %}
+            <form class="chat__composer" id="chat-form">
+                {% if turnstile_site_key %}
+                <div class="field chat__check">
+                    <p class="field__label" id="turnstile-label">{{ t("chat.turnstile.label") }}</p>
+                    <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" aria-labelledby="turnstile-label"></div>
+                </div>
+                {% endif %}
+                <label class="field__label" for="chat-message">{{ t("chat.message") }}</label>
+                <div class="chat__line">
+                    <button type="button" class="chat__ideas" id="chat-ideas" aria-expanded="{{ 'false' if history_messages else 'true' }}" aria-controls="chat-intro">{{ icon("M9 18h6M10 21.500h4M8.500 15c-1.700-1.200-3-3-3-5.500a6.500 6.500 0 0 1 13 0c0 2.500-1.300 4.300-3 5.500z") }}<span>{{ t("chat.ideas") }}</span></button>
+                    <textarea class="textarea" id="chat-message" name="message" rows="1" maxlength="{{ max_length }}" autocomplete="off" aria-describedby="chat-hint"></textarea>
+                    <button type="submit" class="chat__send" id="chat-send">{{ icon("M21 3L10 14M21 3l-6.500 18-4.500-7-7-4.500z") }}<span>{{ t("chat.send") }}</span></button>
+                </div>
+            </form>
+            {% endif %}
+            {#- Shown when the conversation is over: closed by the site, or full. #}
+            <p class="chat__help" id="chat-help"{% if not blocked %} hidden{% endif %}><a href="tel:3114"><b>3114</b> {{ t("chat.help.suicide") }}</a><a href="tel:119"><b>119</b> {{ t("chat.help.child") }}</a></p>
+            <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--light" href="{{ sheet }}/chat{{ asked }}">{{ t("chat.new") }}</a></p>
+            <p class="chat__fine">{% if not blocked %}<span class="chat__hint" id="chat-hint">{{ t("chat.hint") }}</span>{% endif %}
+                {% if student_signed_in %}{{ t("chat.kept.student") }}{% elif kept %}{{ t("chat.kept") }}{% elif trial %}{{ t("chat.trial", name=trial.name) }}{% else %}{{ t("chat.unsaved") }}{% endif %}</p>
+        </div>
     </div>
-    <button type="button" class="button button--quiet button--small chat__jump" id="chat-jump" hidden>{{ t("chat.jump") }}</button>
-    <p class="field__hint chat__hint" id="chat-hint">{{ t("chat.hint") }}</p>
-    {% if kept %}
-    <p class="field__hint">{% if student_signed_in %}{{ t("chat.kept.student") }}{% else %}{{ t("chat.kept") }}{% endif %}</p>
-    {% endif %}
-    {% if not blocked %}
-    <form class="chat__composer" id="chat-form">
-        <div class="field">
-            <label class="field__label" for="chat-message">{{ t("chat.message") }}</label>
-            <textarea class="textarea" id="chat-message" name="message" rows="1" maxlength="{{ max_length }}" autocomplete="off" aria-describedby="chat-hint"></textarea>
-        </div>
-        {% if turnstile_site_key %}
-        <div class="field">
-            <p class="field__label" id="turnstile-label">{{ t("chat.turnstile.label") }}</p>
-            <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" aria-labelledby="turnstile-label"></div>
-        </div>
-        {% endif %}
-        <button type="submit" class="button" id="chat-send">{{ t("chat.send") }}</button>
-    </form>
-    {% endif %}
     {{ csrf_input() }}
 </div>
 <script type="application/json" id="chat-texts">{{ script_texts | safe }}</script>

@@ -38,6 +38,7 @@ from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import Book, Character
 from livingpaper.domain.costs import CostLine, call_cost, paris_day, tokens_from_letters
 from livingpaper.domain.providers import LlmSettings
+from livingpaper.web.drawings import drawn
 from livingpaper.web.localization.localizer import Localizer
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.pages.character import find_character
@@ -58,6 +59,7 @@ MAX_BODY_BYTES = 2_000_000
 def chat_page(request: Request, book_id: str, position: int, conversation: str | None = None) -> Response:
     found, character = find_character(request, book_id, position)
     t = localizer_of(request)
+    texts = _script_texts(t, drawn(found.book, character, t.language).name)
     student = is_student(request)
     visitor = is_visitor(request)
     trial = trial_class(request)
@@ -69,10 +71,10 @@ def chat_page(request: Request, book_id: str, position: int, conversation: str |
         "book": found.book,
         "character": character,
         "chat_available": available,
-        # Without JavaScript there is no chat: the page then reads as any other (see "is-chat" in components.css).
+        # Without JavaScript there is no chat: the page then reads as any other (see "is-chat" in chat.css).
         "body_class": "is-chat" if available else None,
         "max_length": ConversationLimits.MAX_MESSAGE_LENGTH,
-        "script_texts": json.dumps(_script_texts(t, character), ensure_ascii=False).replace("<", "\\u003c"),
+        "script_texts": json.dumps(texts, ensure_ascii=False).replace("<", "\\u003c"),
         "kept": guest and trial is None,
         "conversation_id": stored.id if stored else "",
         "history": json.dumps(history, ensure_ascii=False).replace("<", "\\u003c"),
@@ -325,7 +327,8 @@ async def _events(
     bill: ChatBill | None = None,
 ) -> AsyncIterator[str]:
     reply_text = ""
-    reply = chat.reply(book, character, conversation, shelf, conversation_id, bill)
+    opening = drawn(book, character, localizer_of(request).language).opening
+    reply = chat.reply(book, character, conversation, shelf, conversation_id, bill, opening)
     try:
         if stored_id is not None:
             yield _line({"type": "conversation", "id": stored_id})
@@ -405,9 +408,8 @@ def _conversation(body: bytes) -> tuple[list[ChatMessage] | None, str | None, st
     return conversation, conversation_id, turnstile_token
 
 
-def _script_texts(t: Localizer, character: Character) -> dict[str, Any]:
+def _script_texts(t: Localizer, name: str) -> dict[str, Any]:
     """The texts the script shows, as JSON in the page: it has no translation file of its own."""
-    name = character.name
     # Each key is written where it is used, so the test that looks for the keys in use finds it.
     errors = {
         "noModel": t("chat.failure.noModel"),
@@ -424,6 +426,9 @@ def _script_texts(t: Localizer, character: Character) -> dict[str, Any]:
     return {
         "you": t("chat.you"),
         "writing": t("chat.writing", name=name),
+        "isWriting": t("chat.status.writing"),
+        "listens": t("chat.status.listening"),
+        "closed": t("chat.status.closed"),
         "interrupted": t("chat.interrupted"),
         "jump": t("chat.jump"),
         "name": name,

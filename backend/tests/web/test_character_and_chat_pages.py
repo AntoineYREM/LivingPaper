@@ -2,12 +2,14 @@
 as NDJSON; a conversation that cannot be answered is refused; a failure is a code the page turns into words."""
 
 import json
+from dataclasses import replace
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from livingpaper.application.chat_models import ChatFailureKind, ChatProviderError
 from livingpaper.domain.book import Book
+from livingpaper.domain.scenery import CharacterWords, default_scenery
 from tests.analysis_fakes import ChosenModel, KeyedPrompts
 from tests.chat_fakes import ChatModels
 from tests.samples import complete_book, new_book
@@ -132,6 +134,23 @@ def test_the_chat_page_gives_the_script_its_words_and_where_to_send(make_app: Ap
     )
     assert texts["name"] == "Argan" and texts["maxMessages"] == 100 and set(texts["notices"]) == {"rewriteFailed", "searchFailed"}
     assert 'name="__RequestVerificationToken"' in page and "/js/chat.js" in page
+
+
+def test_the_chat_opens_with_the_first_words_of_the_character_and_the_model_knows_them(make_app: AppFactory) -> None:
+    book = complete_book()
+    words = CharacterWords(None, "Sick man", ("I am very ill, you know.", "Are you a doctor?"), ("How many doctors have you?",))
+    first = min(character.position for character in book.characters)
+    book.scenery = default_scenery(str(book.id), [character.position for character in book.characters])
+    look = replace(book.scenery.looks[first], words={"en": words})
+    book.scenery = replace(book.scenery, looks={**book.scenery.looks, first: look})
+    site = Site(make_app, book)
+
+    page = text_of(site.client.get(f"/books/{book.id}/characters/{first}/chat").text)
+    site.send(book, messages("Why?"))
+
+    assert "I am very ill, you know." in page and "How many doctors have you?" in page and "Sick man" in page
+    assert "Who are you, in your own words?" not in page
+    assert "I am very ill, you know.\nAre you a doctor?" in site.models.streamed[0][0].content
 
 
 def test_without_a_model_to_chat_the_chat_page_says_why(make_app: AppFactory) -> None:

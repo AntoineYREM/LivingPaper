@@ -248,3 +248,67 @@ def test_closing_or_reloading_the_conversation_makes_the_browser_ask(journey: Jo
     assert dialog.type == "beforeunload"
     dialog.dismiss()
     expect(page.locator("#chat-log")).to_contain_text(REPLY)
+
+
+# ---- PAPER-170: the character, the ideas and the other characters ----
+
+
+def test_the_character_listens_while_the_reader_writes_and_answers(journey: Journey) -> None:
+    page = journey.page
+    open_the_chat(journey)
+    chat = page.locator("#chat")
+    expect(chat).to_have_attribute("data-state", "wait")
+    expect(chat).to_have_attribute("data-phase", "opening")
+    expect(page.locator("#chat-figure svg")).to_have_count(1)
+
+    page.locator("#chat-message").fill("Bon")
+    expect(chat).to_have_attribute("data-state", "listen")
+    journey.llm.hold_the_chat_after_the_first_piece()
+    page.get_by_role("button", name="Send").tap()
+    expect(chat).to_have_attribute("data-state", "write")
+    expect(chat).to_have_attribute("data-phase", "talk")
+    expect(page.locator("#chat-status")).to_have_text("is writing…")
+    journey.llm.release()
+    expect(chat).to_have_attribute("data-state", "answered")
+
+
+def test_the_ideas_come_back_with_their_button_without_the_one_already_sent(journey: Journey) -> None:
+    page = journey.page
+    open_the_chat(journey)
+    page.get_by_role("button", name=STARTER).tap()
+    expect(page.locator("#chat-log")).to_contain_text(REPLY)
+    expect(page.locator("#chat-intro")).to_be_hidden()
+
+    ideas = page.get_by_role("button", name="Ideas")
+    ideas.tap()
+
+    expect(ideas).to_have_attribute("aria-expanded", "true")
+    expect(page.locator(".chat__starter")).to_have_count(2)
+    expect(page.get_by_role("button", name=STARTER)).to_have_count(0)
+    expect(page.locator(".chat__starter").last).to_be_in_viewport()
+
+
+def test_the_other_characters_are_in_a_drawer_and_choosing_one_asks_before_the_talk_is_lost(journey: Journey) -> None:
+    page = journey.page
+    open_the_chat(journey)
+    journey.say("Bonjour !")
+    expect(page.locator("#chat-log")).to_contain_text(REPLY)
+    drawer, opener = page.locator("#chat-contacts"), page.get_by_role("button", name="Characters")
+    expect(drawer).to_be_hidden()
+
+    opener.tap()
+    expect(drawer).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(drawer).to_be_hidden()
+    expect(opener).to_be_focused()
+
+    opener.tap()
+    other = drawer.locator(".contacts__link:not([aria-current])").first
+    address = other.get_attribute("href")
+    other.tap()
+    expect(drawer).to_be_hidden()
+    expect(page.get_by_role("alertdialog", name="Leave this conversation?")).to_be_visible()
+    page.get_by_role("link", name="Leave and lose it").tap()
+
+    expect(page).to_have_url(re.compile(f"{re.escape(str(address))}$"))
+    expect(page.locator(".message")).to_have_count(0)

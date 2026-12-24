@@ -375,3 +375,19 @@ def test_each_message_is_a_trace_of_the_book_and_character_grouped_by_a_valid_co
 
     assert asyncio.run(read()) == text("Hello", ", reader.")
     assert tracing.traces == [("character-chat", {"book.id": str(bench.book.id), "character.position": "1"}, session)]
+
+
+def test_a_character_knows_the_words_the_page_opened_with() -> None:
+    bench = Bench(indexed=False)
+
+    async def talk(opening: tuple[str, ...]) -> str:
+        chat = CharacterChat(bench.settings, bench.models, bench.prompts, None, bench.options)
+        async for _ in chat.reply(bench.book, EMMA, hello(), opening=opening):
+            pass
+        return bench.models.streamed[-1][0].content
+
+    told = asyncio.run(talk(("I have too many dresses.", "What have you seen?")))
+    silent = asyncio.run(talk(()))
+
+    assert "I have too many dresses.\nWhat have you seen?" in told
+    assert "chat.opening" not in silent

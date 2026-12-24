@@ -130,7 +130,7 @@ conversations in personal mode, a spoiler-free mode, a paid version.
   in). Prompts sent to the LLM are written in English. A book may also carry `translations` (summary and short descriptions, made
   once on a click, PAPER-164), shown in the language of the interface; the personality profiles stay in English.
 - **Prompts:** no prompt is hard-coded. All prompts (read a part, merge characters, character profile, book
-  summary, story of the book, passage ranges, plot summary, chat system prompt, chat story section, chat passages section,
+  summary, story of the book, passage ranges, plot summary, chat system prompt, chat story section, chat passages section, chat opening section,
   search query, search tool, connection test, teacher summary, book translation) live in `data/prompts.json`, which users can read and edit by
   hand. Defaults are versioned in the repository (`backend/src/livingpaper/persistence/prompts.default.json`) and copied in full
   to `data/` on first start. Prompts are re-read on every analysis and chat message (no restart needed). On update, missing keys
@@ -254,8 +254,8 @@ through the Jinja filters `paris`, `day` and `money`.
   Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source; French is
   offered too, and `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
   it and adding the language to the configured list.
-- No decorative animation; respect `prefers-reduced-motion`. The one motion (an analysis at work on the page of a book) is
-  described in `DESIGN.md`; a test refuses any other.
+- No decorative animation; respect `prefers-reduced-motion`. The motions (an analysis at work on the page of a book, a
+  character of the chat that changes its pose and writes) are described in `DESIGN.md`; a test refuses any other.
 - Support recent Chrome, Edge, Firefox and Safari.
 
 ## Workflow for agents

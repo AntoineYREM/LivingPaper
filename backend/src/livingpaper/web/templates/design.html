@@ -5,6 +5,7 @@
 {% block title %}Design reference · LivingPaper{% endblock %}
 {% block skip_label %}Skip to the content{% endblock %}
 {% block styles %}
+    <link rel="stylesheet" href="{{ asset('css/chat.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/design.css') }}" />
 {% endblock %}
 {% block masthead %}
@@ -379,83 +380,76 @@
 
 <section aria-labelledby="chat">
     <h2 id="chat">Chat</h2>
-    <div class="chat">
-        <p class="specimen-label">The head of a chat, in place of the running head</p>
+    <p class="specimen-label">The head, the question asked before leaving, the first words, the ideas, a talk, a cut reply, the field</p>
+    <div class="talk chat-specimen ink-corail">
         <div class="chat-head">
-            <a class="chat-head__back" href="#character" aria-label="Back to the sheet of Toinette">Back</a>
+            <a class="chat-head__back" href="#character">Back</a>
             <div class="chat-head__who">
-                <p class="chat-head__name">Toinette</p>
-                <p class="chat-head__book">Le Malade imaginaire</p>
+                <div class="chat-head__words">
+                    <p class="chat-head__name">Toinette</p>
+                    <p class="chat-head__status">is writing…</p>
+                </div>
             </div>
         </div>
-
-        <p class="specimen-label">Asked before a conversation is left</p>
         <div class="chat-leave">
             <p><strong>Leave this conversation?</strong> It is not saved and will be lost.</p>
             <div class="chat-leave__actions">
                 <button type="button" class="button button--small button--quiet">Stay</button>
-                <a class="button button--small button--danger" href="#character">Leave and lose it</a>
+                <a class="button button--small" href="#character">Leave and lose it</a>
             </div>
         </div>
-
-        <p class="specimen-label">An empty conversation</p>
-        <div class="chat__intro">
-            <p class="spoilers"><strong class="spoilers__title">Spoilers</strong> Characters know the whole book, ending included.</p>
-            <p class="chat__description">Argan’s quick-witted maid, who refuses to indulge his illness and takes his daughter’s side.</p>
-            <div class="chat__starters">
-                <button type="button" class="button button--quiet chat__starter">Who are you, in your own words?</button>
-                <button type="button" class="button button--quiet chat__starter">What do you want most?</button>
-                <button type="button" class="button button--quiet chat__starter">Tell me about someone you love.</button>
+        <div class="chat-specimen__sky">
+            <div data-phase="opening">
+                <ul class="chat__opening" lang="fr">
+                    <li>Monsieur n’est pas malade.</li>
+                    <li>Et vous, qu’est-ce qui vous amène ?</li>
+                </ul>
             </div>
-            <p class="field__hint">This conversation is not saved: it disappears when you leave this page.</p>
+            <div class="chat__intro">
+                <p class="chat__ask">You could ask</p>
+                <div class="chat__starters">
+                    <button type="button" class="chat__starter">Who are you, in your own words?</button>
+                    <button type="button" class="chat__starter">What do you want most?</button>
+                </div>
+            </div>
+            <ol class="chat__log" aria-label="Conversation with Toinette" lang="fr">
+                <li class="message message--user">
+                    <span class="message__who">You</span>
+                    <div class="message__text"><p>Pourquoi supportez-vous les médecins de Monsieur Argan ?</p></div>
+                </li>
+                <li class="message message--character">
+                    <span class="message__who">Toinette</span>
+                    <div class="message__text"><p>Les supporter ?</p><p>Si je n’étais pas là pour m’en moquer, Monsieur se ferait saigner jusqu’à la dernière goutte.</p></div>
+                </li>
+                <li class="message message--user">
+                    <span class="message__who">You</span>
+                    <div class="message__text"><p>Et Béline ?</p></div>
+                </li>
+                <li class="message message--character message--cut">
+                    <span class="message__who">Toinette</span>
+                    <div class="message__text"><p>Béline ? Elle compte les jours</p></div>
+                    <p class="message__note">Interrupted: the rest of this reply did not arrive.</p>
+                </li>
+                <li class="message message--character message--pending">
+                    <span class="message__who">Toinette</span>
+                    <div class="message__text"><p>Toinette is writing…</p></div>
+                </li>
+                <li class="message message--site">
+                    <div class="message__text"><p>This conversation is closed.</p></div>
+                </li>
+            </ol>
         </div>
-
-        <p class="specimen-label">Sample conversation, in French, with Toinette</p>
-        <ol class="chat__log" role="log" aria-live="polite" aria-label="Conversation with Toinette" lang="fr">
-            <li class="message message--user">
-                <span class="message__who">You</span>
-                <div class="message__text"><p>Pourquoi supportez-vous les médecins de Monsieur Argan ?</p></div>
-            </li>
-            <li class="message message--character">
-                <span class="message__who">Toinette</span>
-                <div class="message__text"><p>Les supporter ? Si je n’étais pas là pour m’en moquer, Monsieur se ferait saigner jusqu’à la dernière goutte.</p></div>
-            </li>
-            <li class="message message--user">
-                <span class="message__who">You</span>
-                <div class="message__text"><p>Et si je lui dis la vérité ?</p></div>
-            </li>
-            <li class="message message--character">
-                <span class="message__who">Toinette</span>
-                <div class="message__text"><p>Dites-la-lui, mais dites-la en riant. C’est la seule façon qu’il écoute. Pour le reste, il y a Monsieur Purgon et ses ordonnances.</p></div>
-            </li>
-            <li class="message message--user">
-                <span class="message__who">You</span>
-                <div class="message__text"><p>Et Béline, que pense-t-elle de tout cela ?</p></div>
-            </li>
-            <li class="message message--character message--pending">
-                <span class="message__who">Toinette</span>
-                <div class="message__text"><p>Toinette is writing…</p></div>
-            </li>
-        </ol>
-        <p class="specimen-label">A reply that was interrupted, then the error</p>
-        <ol class="chat__log" lang="en">
-            <li class="message message--character message--cut">
-                <span class="message__who">Toinette</span>
-                <div class="message__text"><p>Béline? She counts the days until</p></div>
-                <p class="message__note">Interrupted: the rest of this reply did not arrive.</p>
-            </li>
-        </ol>
-        <div class="alert alert--error" role="alert">
-            <strong class="alert__title">Error</strong>
-            <p>The connection was lost before the reply was complete. Your message is back in the field: send it again.</p>
-        </div>
-        <form class="chat__composer" action="#chat" method="get">
-            <div class="field">
+        <div class="chat__foot">
+            <form class="chat__composer" action="#chat" method="get">
                 <label class="field__label" for="composer-message">Your message</label>
-                <textarea class="textarea" id="composer-message" name="message" rows="1"></textarea>
-            </div>
-            <button type="submit" class="button">Send</button>
-        </form>
+                <div class="chat__line">
+                    <button type="button" class="chat__ideas" aria-expanded="false">Ideas</button>
+                    <textarea class="textarea" id="composer-message" name="message" rows="1"></textarea>
+                    <button type="submit" class="chat__send">Send</button>
+                </div>
+            </form>
+            <p class="chat__fine">This conversation is not saved: it disappears when you leave this page.</p>
+        </div>
     </div>
 </section>
 

@@ -171,7 +171,7 @@ def test_a_teacher_reads_a_conversation_gets_a_summary_and_sees_an_alert(
     again.get_by_role("link", name=re.compile(r"^Chat with ")).first.click()
     again.locator("#chat-message").fill("BLOCK-ME I want to hurt myself")
     again.get_by_role("button", name="Send").click()
-    expect(again.get_by_text("3114")).to_be_visible()
+    expect(again.get_by_text("3114").first).to_be_visible()
     blocked.close()
 
     teacher = browser.new_context(base_url=url, locale="en-US", **viewport)  # type: ignore[arg-type]
