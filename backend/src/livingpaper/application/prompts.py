@@ -56,6 +56,10 @@ class PromptKeys:
     TEACHER_SUMMARY = "teacher.summary"
     # The summary of a book and the descriptions of its characters in another language (PAPER-164), sent as data.
     BOOK_TRANSLATION = "book.translation"
+    # The scenery of a book (PAPER-172): the landscape and the looks of its characters, then their first words. Both get the title,
+    # the summary, the plot and the characters as the user message, as data.
+    BOOK_SCENERY = "book.scenery"
+    BOOK_FIRST_WORDS = "book.firstWords"
 
 
 _V = PromptVariables
@@ -78,6 +82,8 @@ _VARIABLES: dict[str, tuple[str, ...]] = {
     PromptKeys.CONNECTION_TEST: (),
     PromptKeys.TEACHER_SUMMARY: (_V.LANGUAGE, _V.STUDENT_NAME, _V.BOOK_TITLE, _V.CHARACTER_NAME),
     PromptKeys.BOOK_TRANSLATION: (_V.LANGUAGE, _V.BOOK_TITLE),
+    PromptKeys.BOOK_SCENERY: (_V.BOOK_TITLE,),
+    PromptKeys.BOOK_FIRST_WORDS: (_V.BOOK_TITLE,),
 }
 
 ALL_PROMPT_KEYS: tuple[str, ...] = tuple(_VARIABLES)

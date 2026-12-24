@@ -5,6 +5,7 @@ from typing import Any
 from playwright.sync_api import Page, expect
 
 from livingpaper.domain.scenery import FIGURE_WORDS, LANDSCAPE_WORDS, PALETTES, SCENES
+from tests.e2e.conftest import Journey
 
 KIT_NAMES = {"sky": "CIELS", "horizon": "HORIZONS", "subject": "SUJETS", "companions": "COMPAGNONS", "foreground": "PREMIERS"}
 
@@ -67,3 +68,17 @@ def test_a_picture_is_drawn_when_it_is_about_to_be_seen_and_its_landscape_only_o
     page.evaluate("() => scrollTo(0, 9000)")
     expect(page.locator(".sample > svg")).to_have_count(3)
     assert page.locator(".plates symbol").count() == before + 1
+
+
+def test_the_band_of_a_book_keeps_its_height_when_there_are_fewer_characters(journey: Journey) -> None:
+    page = journey.page
+    page.set_viewport_size({"width": 1440, "height": 900})
+    journey.open_the_example()
+    band = page.locator(".frieze .view").first
+    ten = band.bounding_box()
+    page.evaluate("() => document.querySelectorAll('.frieze li:nth-child(n + 4)').forEach((item) => item.remove())")
+    three = band.bounding_box()
+
+    assert ten is not None and three is not None
+    assert three["width"] > 3 * ten["width"]
+    assert abs(three["height"] - ten["height"]) < 1

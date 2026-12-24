@@ -71,7 +71,7 @@ def test_a_book_that_is_not_done_has_nothing_to_spoil_and_shows_its_chapters(mak
     assert (
         page.index('class="entry__problem"') < page.index(f'action="/books/{book.id}?handler=Retry"') < page.index('class="toc"')
     )
-    assert page.count('class="toc__item') == 4
+    assert page.count('class="toc__item') == 5
     assert "toc__item--stopped" in page and "--share: 0.4" in page
     assert 'data-state="stopped"' in page and "data-refresh-url" not in page
 

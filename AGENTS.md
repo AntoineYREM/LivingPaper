@@ -131,7 +131,8 @@ conversations in personal mode, a spoiler-free mode, a paid version.
   once on a click, PAPER-164), shown in the language of the interface; the personality profiles stay in English.
 - **Prompts:** no prompt is hard-coded. All prompts (read a part, merge characters, character profile, book
   summary, story of the book, passage ranges, plot summary, chat system prompt, chat story section, chat passages section, chat opening section,
-  search query, search tool, connection test, teacher summary, book translation) live in `data/prompts.json`, which users can read and edit by
+  search query, search tool, connection test, teacher summary, book translation, book scenery,
+  first words of the characters) live in `data/prompts.json`, which users can read and edit by
   hand. Defaults are versioned in the repository (`backend/src/livingpaper/persistence/prompts.default.json`) and copied in full
   to `data/` on first start. Prompts are re-read on every analysis and chat message (no restart needed). On update, missing keys
   are added, and a prompt that is still exactly an earlier shipped default (hash kept in `replaced_defaults.py`) is replaced by the
@@ -242,7 +243,8 @@ through the Jinja filters `paris`, `day` and `money`.
   tokens live in `DESIGN.md`. A picture is decoration: the words of the page say everything.
 - A book carries its `scenery` (`domain/scenery.py`): the pieces of its landscape, and for each character a palette, clothes, a role
   and first words by language. It only names pieces of the kits; unknown words are dropped, and a book without one gets a simple
-  scenery. The words of the server and of the kits are the same lists (checked in `tests/e2e/test_drawings.py`).
+  scenery. The model chooses it at the end of the analysis (`application/scenery_chooser.py`; a failure never fails the analysis),
+  or on a click on the page of a book of the library. The words of the server and of the kits are the same lists (checked in `tests/e2e/test_drawings.py`).
 - Use the `emil-design-eng` skill (https://github.com/emilkowalski/skills) for design and motion decisions when it is
   installed, and the Impeccable skill for critique and finishing. `PRODUCT.md` (what the product is for), `DESIGN.md`
   (the visual system) and `.impeccable/` (surface briefs, `design.json`) hold their context: read them before touching

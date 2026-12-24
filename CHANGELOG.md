@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   into the head of the page once the talk begins. New prompt `chat.opening`: the character knows the first words the page showed.
 - Every other page opens with a picture too (PAPER-171): library, examples, settings, classes, students, admin, sign-in, privacy and
   errors, each kind of page with its own character and colors.
+- The analysis chooses the pictures of the book (PAPER-172): one more step picks a landscape, a color and clothes for each character,
+  and writes their first words in English and in French. When it fails the analysis still succeeds, with simple pictures. A book
+  analyzed before gets them with the button "Choose the pictures" on its page. Two new prompts: `book.scenery`, `book.firstWords`.
 
 ### Fixed
 

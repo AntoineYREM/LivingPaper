@@ -381,8 +381,8 @@
 }
 
 .frieze .view {
-  aspect-ratio: 200 / 560;
   width: 100%;
+  height: 28vw;   /* the same for two characters and for ten */
 }
 
 .frieze__name {
@@ -703,13 +703,13 @@
 
   /* The panorama is pushed sideways with the finger, three and a half characters at a time. */
   .frieze {
-    grid-auto-columns: 28%;
+    grid-auto-columns: minmax(28%, 1fr);
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
 
   .frieze .view {
-    aspect-ratio: 200 / 480;
+    height: 67vw;
   }
 
   .frieze__link {

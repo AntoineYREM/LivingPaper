@@ -12,7 +12,7 @@ from livingpaper.domain.book import Book, BookStatus
 from livingpaper.web.analysis_contents import AnalysisChapter, AnalysisStep, ChapterState, analysis_contents
 from livingpaper.web.localization.localizer import Localizer
 
-NUMERALS = ("I", "II", "III", "IV", "V")
+NUMERALS = ("I", "II", "III", "IV", "V", "VI")
 
 
 @dataclass(frozen=True)
@@ -216,6 +216,7 @@ class BookPresenter:
             AnalysisStep.MEETING: t("books.chapter.meeting"),
             AnalysisStep.PROFILES: t("books.chapter.profiles"),
             AnalysisStep.STORY: t("books.chapter.story"),
+            AnalysisStep.PICTURES: t("books.chapter.pictures"),
         }
         return titles.get(step) or t("books.chapter.passages")
 
@@ -232,6 +233,8 @@ class BookPresenter:
             if book.story_try > 1:
                 return t("books.progress.storyAgain", current=book.story_try, tries=book.story_tries)
             return t("books.chapter.story.note")
+        if step == AnalysisStep.PICTURES:
+            return t("books.chapter.pictures.note")
         return t("books.chapter.passages.note")
 
     def _chapter_state(self, chapter: AnalysisChapter) -> str:

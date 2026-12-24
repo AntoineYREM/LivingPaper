@@ -27,6 +27,7 @@ from livingpaper.application.passages import (
     StoredPassage,
 )
 from livingpaper.application.prompts import PromptFileError, PromptKeys
+from livingpaper.application.scenery_chooser import needs_scenery
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.limits import CharacterLimits
@@ -182,7 +183,7 @@ def test_the_progress_the_tokens_and_the_duration_are_recorded(bench: Bench) -> 
 
     assert (book.parts_done, book.parts_total, book.profiles_done, book.profiles_total) == (3, 3, 2, 2)
     calls = len(bench.model.calls)
-    assert calls == 9
+    assert calls == 11
     assert (book.input_tokens, book.cached_input_tokens, book.output_tokens) == (100 * calls, 20 * calls, 50 * calls)
     assert book.started_at is not None and book.finished_at is not None
     assert book.finished_at - book.started_at > timedelta(seconds=10)
@@ -581,6 +582,53 @@ def test_a_plot_refused_by_the_filter_is_left_out(bench: Bench) -> None:
     assert (book.status, book.plot_summary) == (BookStatus.DONE, None)
 
 
+# ---- The scenery (PAPER-172) ----
+
+
+def test_the_analysis_ends_with_the_pictures_and_the_first_words(bench: Bench) -> None:
+    book = bench.waiting_book()
+
+    assert bench.run(book) is None
+
+    assert book.scenery is not None
+    assert (book.scenery.landscape.subject, book.scenery.landscape.year) == ("phare", 1673)
+    assert [look.palette for look in book.scenery.looks.values()] == ["rose", "prairie"]
+    assert book.scenery.looks[2].words["en"].opening == ("Hello from 2.", "And you?")
+    for step in ("book.scenery", "book.firstWords"):
+        [call] = bench.calls(step)
+        told = json.loads(call.user)
+        assert (told["title"], told["plot"]) == ("The Lighthouse", "The plot, in short.")
+        assert [item["name"] for item in told["characters"]] == ["Argan", "Toinette"]
+
+
+@pytest.mark.parametrize("error", [filtered(), down(), down(401), RuntimeError("bug")])
+def test_pictures_that_fail_never_fail_the_analysis(bench: Bench, error: Exception) -> None:
+    book = bench.waiting_book()
+    bench.fail_when(lambda call: call.step.startswith("book."), error)
+
+    assert bench.run(book) is None
+    assert (book.status, book.scenery, book.plot_summary) == (BookStatus.DONE, None, "The plot, in short.")
+
+
+def test_pictures_are_asked_twice_when_the_reply_cannot_be_read(bench: Bench) -> None:
+    book = bench.waiting_book()
+    bench.model.handler = lambda call, number: (
+        "I would rather not." if call.step == "book.scenery" and number == 1 else default_reply(call, number)
+    )
+
+    assert bench.run(book) is None
+    assert book.scenery is not None and bench.model.calls_of("book.scenery") == 2
+
+
+def test_without_the_first_words_the_pictures_are_kept(bench: Bench) -> None:
+    book = bench.waiting_book()
+    bench.answer("book.firstWords", "no json")
+
+    assert bench.run(book) is None
+    assert book.scenery is not None and book.scenery.looks[1].palette == "rose" and not book.scenery.looks[1].words
+    assert needs_scenery(book)
+
+
 # ---- Several calls at once ----
 
 
@@ -790,7 +838,7 @@ def test_a_model_that_never_obeys_the_limit_is_asked_three_times_and_its_shortes
     asked = [call.system.split(" ")[-1] for call in bench.calls("analysis.storySummary")]
     assert asked == ["maxWords=800", "maxWords=640", "maxWords=512"]
     assert book.story_summary is not None and len(book.story_summary.split()) == 2000
-    assert book.input_tokens == 100 * (7 + 3 + 1)  # Every try pays its tokens.
+    assert book.input_tokens == 100 * (7 + 3 + 1 + 2)  # Every try pays its tokens.
 
 
 def test_while_the_story_is_written_the_book_says_which_try_it_is_at(bench: Bench) -> None:

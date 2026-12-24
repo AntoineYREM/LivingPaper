@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from livingpaper.domain.book import Book, BookStatus
 from livingpaper.web.analysis_contents import AnalysisStep, analysis_contents
+from livingpaper.web.book_presenter import NUMERALS
 from tests.samples import new_book
 
 
@@ -40,8 +41,8 @@ def profiles(done: int, total: int, story_written: bool = False, index: tuple[in
     return shape
 
 
-def test_the_chapters_are_four_and_a_fifth_when_the_passages_are_kept() -> None:
-    steps = [AnalysisStep.READING, AnalysisStep.MEETING, AnalysisStep.PROFILES, AnalysisStep.STORY]
+def test_the_chapters_are_five_and_a_sixth_when_the_passages_are_kept() -> None:
+    steps = [AnalysisStep.READING, AnalysisStep.MEETING, AnalysisStep.PROFILES, AnalysisStep.STORY, AnalysisStep.PICTURES]
 
     assert [c.step for c in analysis_contents(running(), False, False)] == steps
     assert [c.step for c in analysis_contents(running(), False, True)] == [*steps, AnalysisStep.PASSAGES]
@@ -52,18 +53,24 @@ def test_a_book_that_waits_its_turn_has_nothing_at_work() -> None:
         book.status = BookStatus.WAITING
         parts(4, 12)(book)
 
-    assert read(running(shape)) == ["waiting"] * 4
+    assert read(running(shape)) == ["waiting"] * 5
 
 
 def test_the_reading_goes_first_then_the_meeting() -> None:
-    assert read(running()) == ["now", "waiting", "waiting", "waiting"]
-    assert read(running(parts(5, 12))) == ["now 5/12", "waiting", "waiting", "waiting"]
-    assert read(running(parts(12, 12))) == ["done 12/12", "now", "waiting", "waiting"]
+    assert read(running()) == ["now", *["waiting"] * 4]
+    assert read(running(parts(5, 12))) == ["now 5/12", *["waiting"] * 4]
+    assert read(running(parts(12, 12))) == ["done 12/12", "now", *["waiting"] * 3]
 
 
 def test_the_profiles_and_the_story_are_at_work_together() -> None:
-    assert read(running(profiles(4, 10))) == ["done 12/12", "done", "now 4/10", "now"]
-    assert read(running(profiles(4, 10, story_written=True))) == ["done 12/12", "done", "now 4/10", "done"]
+    assert read(running(profiles(4, 10))) == ["done 12/12", "done", "now 4/10", "now", "waiting"]
+    assert read(running(profiles(4, 10, story_written=True))) == ["done 12/12", "done", "now 4/10", "done", "waiting"]
+
+
+def test_the_pictures_come_after_the_profiles_and_the_story() -> None:
+    assert read(running(profiles(2, 2, True)))[-1] == "now"
+    assert read(running(profiles(2, 2, True)), with_passages=True)[-2:] == ["now", "waiting"]
+    assert read(running(profiles(2, 2, True, (0, 340))), with_passages=True)[-2:] == ["done", "now 0/340"]
 
 
 def test_the_passages_count_themselves_once_they_are_at_work() -> None:
@@ -76,14 +83,16 @@ def test_an_analysis_that_stopped_says_where_and_keeps_what_was_done() -> None:
         profiles(4, 10)(book)
         book.status = BookStatus.FAILED
 
-    assert read(running(failed), stopped=True) == ["done 12/12", "done", "stopped 4/10", "stopped"]
+    assert read(running(failed), stopped=True) == ["done 12/12", "done", "stopped 4/10", "stopped", "waiting"]
     assert read(running(lambda book: setattr(book, "status", BookStatus.FAILED)), stopped=True) == [
         "stopped",
-        "waiting",
-        "waiting",
-        "waiting",
+        *["waiting"] * 4,
     ]
 
 
 def test_a_book_interrupted_while_it_waited_has_nothing_stopped() -> None:
-    assert read(running(lambda book: setattr(book, "status", BookStatus.WAITING)), stopped=True) == ["waiting"] * 4
+    assert read(running(lambda book: setattr(book, "status", BookStatus.WAITING)), stopped=True) == ["waiting"] * 5
+
+
+def test_every_chapter_has_its_numeral() -> None:
+    assert len(NUMERALS) >= len(AnalysisStep)

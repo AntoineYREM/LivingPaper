@@ -33,6 +33,12 @@ in English whatever the language of the book, and the chat prompt tells the AI t
 `book.translation` writes the summary and the short descriptions once in another language of the interface, on a click on the page of
 the book.
 
+At the end of an analysis, two prompts choose what the pages of the book are drawn with: `book.scenery` (the landscape, and a color
+and clothes for each character, picked from the words of the drawing kits) and `book.firstWords` (what each character says first and
+three questions to ask, in French and in English). When they fail, even because of a mistake in one of these two prompts, the
+analysis still succeeds: the book gets simple pictures, the log says why, and the page of the book offers **Choose the pictures** to try again.
+Books analyzed before have the same button.
+
 ## Language models and your API keys
 
 You bring your own language model: any OpenAI-compatible API (OpenRouter, OpenAI, a local server such as Ollama or LM

@@ -1,6 +1,6 @@
 /* Draws the pictures of a page. The page writes the words (web/drawings.py) on an empty element with a palette class:
      <span class="view ink-cobalt" data-draw="portrait" data-landscape="{...}" data-figure="{...}" data-place="0"></span>
-   data-draw: slice (one tenth of the panorama, with its character), portrait (wider), scene (the large picture of a home page), view
+   data-draw: slice (a piece of the panorama, with its character), portrait (wider), scene (the large picture of a home page), view
    (the picture of a page heading), avatar (the head alone), seat and place (the chat). A picture is drawn when it is about to be seen. Pictures are decoration:
    the words of the page say everything, and without JavaScript the element keeps the colors of its palette. */
 (() => {
@@ -28,7 +28,12 @@
     `<svg viewBox="${x} 0 ${width} ${Kit.H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${content}</svg>`;
 
   const KINDS = {
-    slice: (d) => frame(d.place * 200, 200, landscape(d.landscape) + Perso.debout(d.figure, { x: d.place * 200 + 96, y: 832, echelle: 1.12 })),
+    /* Ten characters share the panorama; when there are fewer, each one gets a wider piece and the band keeps its height. */
+    slice: (d) => {
+      const width = Math.min(Kit.L, Math.max(200, Math.round(440 * d.shape)));
+      const x = Math.min(Kit.L - width, d.place * width);
+      return frame(x, width, landscape(d.landscape) + Perso.debout(d.figure, { x: x + width * 0.48, y: 832, echelle: 1.12 }));
+    },
     portrait: (d) => {
       const x = Math.min(Kit.L - 300, Math.max(0, d.place * 200 - 50));
       return frame(x, 300, landscape(d.landscape) + Perso.debout(d.figure, { x: x + 144, y: 842, echelle: 1.3 }));

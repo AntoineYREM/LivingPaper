@@ -127,7 +127,7 @@ class TestTheContentsOfAnAnalysis:
         expect(page.locator("h2#progress")).to_have_text("Analysis in progress")
         expect(at_work).to_have_count(1)
         expect(at_work).to_contain_text("Reading the book")
-        expect(page.locator(".toc__item")).to_have_count(4)
+        expect(page.locator(".toc__item")).to_have_count(5)
         assert self.moving(journey) == 1
         assert journey.overflow_x() <= 0
 
@@ -147,6 +147,8 @@ class TestTheContentsOfAnAnalysis:
         journey.llm.release()
         expect(page.get_by_role("heading", name="Marguerite Voss")).to_be_visible()
         expect(page.locator(".toc")).to_have_count(0)
+        # What the model chose at the end of the analysis (PAPER-172).
+        expect(page.get_by_text("Nobody comes here. It is very well lit, though.").first).to_be_visible()
 
     def test_nothing_moves_for_who_asks_for_less_motion(self, journey: Journey) -> None:
         journey.page.emulate_media(reduced_motion="reduce")

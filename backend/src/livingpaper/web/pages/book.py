@@ -9,12 +9,13 @@ from starlette.responses import RedirectResponse, Response
 
 from livingpaper.application.book_translator import BookTranslator, TranslationOutcome
 from livingpaper.application.books import BookLookup
+from livingpaper.application.scenery_chooser import SceneryChooser, SceneryOutcome, needs_scenery
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.web.book_presenter import PassagesPanel
 from livingpaper.web.localization.languages import LanguageInfo
 from livingpaper.web.localization.middleware import localizer_of
-from livingpaper.web.page_notice import INDEXING, RETRIED, TRANSLATED, forget_notice, read_notice, set_notice
+from livingpaper.web.page_notice import INDEXING, PICTURES_CHOSEN, RETRIED, TRANSLATED, forget_notice, read_notice, set_notice
 from livingpaper.web.pages.common import (
     book_service_of,
     is_handler,
@@ -76,6 +77,7 @@ def _page(request: Request, found: BookLookup, error: str | None = None) -> Resp
         "export": None if reads_as_guest(request) else (book_service_of(request).describe_export(book.id) if is_done else None),
         "error": error,
         "translate_into": _missing_languages(request, found),
+        "can_choose_pictures": _may_ask_the_model(request, found) and needs_scenery(book),
         "notice": read_notice(request, localizer_of(request)),
     }
     response = templates_of(request).response(request, "book.html", context)
@@ -102,6 +104,8 @@ async def book_post(request: Request, book_id: str, handler: str | None = None) 
         return response
     if is_handler(handler, "Translate"):
         return await _translate(request, parsed)
+    if is_handler(handler, "Pictures"):
+        return await _choose_pictures(request, parsed)
     if not is_handler(handler, "Retry"):
         raise HTTPException(status_code=400)
     if not await run_in_threadpool(service.retry, parsed):
@@ -114,11 +118,35 @@ async def book_post(request: Request, book_id: str, handler: str | None = None) 
 
 def _missing_languages(request: Request, found: BookLookup) -> list[LanguageInfo]:
     """The languages of the site the texts of the book are not in yet, for the person who can have them translated."""
-    if found.is_example or found.book.status != BookStatus.DONE or reads_as_guest(request):
-        return []
-    if not model_choices_of(request).analysis_enabled():
+    if not _may_ask_the_model(request, found):
         return []
     return [item for item in request.app.state.offered_languages.languages if not found.book.is_told_in(item.code)]
+
+
+def _may_ask_the_model(request: Request, found: BookLookup) -> bool:
+    """A finished book of the library, seen by the person whose model it is."""
+    if found.is_example or found.book.status != BookStatus.DONE or reads_as_guest(request):
+        return False
+    return model_choices_of(request).analysis_enabled()
+
+
+async def _choose_pictures(request: Request, book_id: BookId) -> Response:
+    found = library_of(request).find(book_id)
+    if found is None or found.is_example or found.book.status != BookStatus.DONE:
+        raise HTTPException(status_code=404)
+    state = request.app.state
+    chooser = SceneryChooser(book_service_of(request), llm_settings_of(request), state.chat_models, state.prompts, state.drawing)
+    outcome = await chooser.choose(found.book)
+    if outcome == SceneryOutcome.DONE:
+        response = RedirectResponse(f"/books/{book_id}", status_code=302)
+        set_notice(response, PICTURES_CHOSEN, found.book.title)
+        return response
+    t = localizer_of(request)
+    messages = {
+        SceneryOutcome.BUSY: t("book.pictures.busy"),
+        SceneryOutcome.NO_MODEL: t("book.translate.noModel"),
+    }
+    return _page(request, found, messages.get(outcome) or t("book.pictures.failed"))
 
 
 async def _translate(request: Request, book_id: BookId) -> Response:

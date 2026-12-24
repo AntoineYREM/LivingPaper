@@ -48,12 +48,12 @@
 /* The panorama of a book, one slice for each character, side by side. */
 .strip {
   display: flex;
+  aspect-ratio: 2000 / 440;   /* the same height for two characters and for ten */
 }
 
 .strip .view {
   flex: 1 1 0;
   min-width: 0;
-  aspect-ratio: 200 / 440;
 }
 
 .avatar {

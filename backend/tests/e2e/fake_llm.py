@@ -233,6 +233,26 @@ def _chunk(content: str | None, finish: str | None = None) -> str:
 def _answer(body: str) -> str:
     if "Reply with the single word" in body:
         return "pong"
+    if "You choose the pictures of a book" in body:
+        return json.dumps(
+            {
+                "landscape": {"year": 1900, "sky": "lune", "horizon": "mer", "subject": "phare", "foreground": "vagues"},
+                "characters": [
+                    {"position": 1, "palette": "nuit", "figure": {"chapeau": "fichu", "objet": "lanterne"}},
+                    {"position": 2, "palette": "safran", "figure": {"chapeau": "casquette", "objet": "lettres"}},
+                ],
+            }
+        )
+    if "You write the first words" in body:
+        opening = {
+            1: ["Nobody comes here. It is very well lit, though.", "Did you row?"],
+            2: ["I have a letter.", "Is it yours?"],
+        }
+        words = {
+            position: {"role": "Islander", "opening": lines, "questions": ["Who writes to you?"]}
+            for position, lines in opening.items()
+        }
+        return json.dumps({"characters": [{"position": position, "words": {"en": text}} for position, text in words.items()]})
     if "Summarize this conversation" in body:
         return "Talked about the play and the doctors."
     if "You are reading an excerpt" in body:

@@ -92,9 +92,11 @@ WCAG AA; a test computes it, for the 16 palettes too.
 
 Nothing is an image file. Two kits of flat shapes draw in the browser: landscapes (`js/landscapes.js`: sky, horizon, subject,
 companions, foreground) and characters (`js/figures.js`: head, nose, hair, hat, collar, object...). The scenery of a book names the
-pieces (`domain/scenery.py`); `js/drawings.js` draws them; a book without a scenery gets a simple one, always the same.
+pieces (`domain/scenery.py`); `js/drawings.js` draws them; the model picks them at the end
+of the analysis; a book without a scenery gets a simple one, always the same.
 
-- **slice**: one tenth of the panorama of the book with its character; ten slices side by side make the `strip` of a book.
+- **slice**: a piece of the panorama of the book with its character, a tenth of it when there are ten; the slices side by side make
+  the `strip` of a book, which keeps its height when there are fewer.
 - **portrait**: a wider frame of the same panorama. **scene**: the large picture of a featured character; the three shipped books have
   one drawn by hand (`js/scenes.js`). **view**: the picture of a page heading. **avatar**: the head in a disc.
 - A character keeps its palette, its clothes and its place in the panorama on every page.

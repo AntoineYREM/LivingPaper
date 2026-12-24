@@ -1,12 +1,14 @@
 """The use case "analyze a book" (BookAnalyzer and AnalysisRun in .NET), as a LangGraph graph:
 
-    read_part (one per part, a few at a time) -> merge -> profile (one per character), summary, story -> plot -> passages
+    read_part (one per part, a few at a time) -> merge -> profile (one per character), summary, story -> plot -> scenery -> passages
 
 1. each part of the book is read; the model notes its characters and its scenes;
 2. the notes are merged: one character under several names becomes one, the most important are kept;
 3. a profile for each kept character, the summary of the book and the story of the book scene by scene, then the short summary of
    the plot, written from the story;
-4. when a model for vectorization is chosen, the passages of the book are kept with the scenes that cover them, then turned into
+4. the scenery of the book: the landscape and the looks its pages are drawn with, and the first words of its characters. When it
+   fails, the pages are drawn with a simple one and the analysis goes on;
+5. when a model for vectorization is chosen, the passages of the book are kept with the scenes that cover them, then turned into
    vectors (docs/specs/rag.md, sections 5 and 6). An indexing that fails does not fail the analysis: the book says why.
 
 The graph keeps its state in a checkpointer (SQLite in the application) after each step. When a step fails, the steps that
@@ -19,6 +21,7 @@ date as the graph goes (progress, tokens), so its page can show where the analys
 import asyncio
 import contextlib
 import copy
+import json
 import logging
 import operator
 from collections.abc import Callable, Mapping
@@ -57,6 +60,7 @@ from livingpaper.application.passages import (
     StoredPassage,
 )
 from livingpaper.application.prompts import PromptFileError, PromptKeys, PromptProvider, PromptVariables
+from livingpaper.application.scenery_chooser import choose_scenery
 from livingpaper.application.settings import SettingsFileError
 from livingpaper.application.story_budget import TIGHTENING, TOLERANCE, count_words, story_words
 from livingpaper.application.story_fitter import fit_story
@@ -64,6 +68,7 @@ from livingpaper.application.tracing import NoTracing, Tracing, merged
 from livingpaper.domain.book import Book, BookId, BookStatus, Character
 from livingpaper.domain.limits import BookLimits, CharacterLimits, clip
 from livingpaper.domain.providers import LlmProvider
+from livingpaper.domain.scenery import read_scenery, scenery_document
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +99,8 @@ class AnalysisState(TypedDict, total=False):
     story: str
     # Empty when the content filter refused it: the book does without.
     plot: str
+    # The scenery in JSON; empty when none could be chosen: the pages are then drawn with a simple one.
+    scenery: str
     # How many of the summary and the story are written (the page of the book says when both are).
     told: Annotated[int, operator.add]
     # How the book was cut into parts (see _cut_of): a resume with another cut would mix the parts of both.
@@ -266,13 +273,15 @@ class _AnalysisRun:
         builder.add_node("summary", self._summary, input_schema=_Task)
         builder.add_node("story", self._story, input_schema=_Task)
         builder.add_node("plot", self._plot)
+        builder.add_node("scenery", self._scenery)
         builder.add_node("passages", self._keep_passages)
         builder.add_conditional_edges(START, self._to_parts, ["read_part"])
         builder.add_edge("read_part", "merge")
         builder.add_conditional_edges("merge", self._to_telling, ["profile", "summary", "story"])
         for step in ("profile", "summary", "story"):
             builder.add_edge(step, "plot")
-        builder.add_edge("plot", "passages")
+        builder.add_edge("plot", "scenery")
+        builder.add_edge("scenery", "passages")
         builder.add_edge("passages", END)
         return builder.compile(checkpointer=self.analyzer.checkpointer)
 
@@ -390,6 +399,22 @@ class _AnalysisRun:
             return {"plot": ""}
         return {"plot": fit_story(plot, CharacterLimits.PLOT_SUMMARY)}
 
+    # ---- The scenery ----
+
+    async def _scenery(self, state: AnalysisState) -> dict[str, Any]:
+        """What the pages of the book are drawn with. Never a reason to stop: the notes and the story are paid for."""
+        scenery = await choose_scenery(
+            self._complete,
+            self.analyzer.prompts,
+            self.book.title,
+            state["summary"],
+            state.get("plot", ""),
+            _characters(state),
+        )
+        # A call that failed here stops nothing else.
+        self.stopped = None
+        return {"scenery": "" if scenery is None else json.dumps(scenery_document(scenery), ensure_ascii=False)}
+
     # ---- The passages ----
 
     async def _keep_passages(self, state: AnalysisState) -> dict[str, Any]:
@@ -443,21 +468,18 @@ class _AnalysisRun:
     # ---- The end ----
 
     def _finish(self, state: Mapping[str, Any]) -> None:
-        chosen: list[ChosenCharacter] = notes_of.chosen_from_json(state["merge"])
-        profiles: dict[str, str] = state["profiles"]
+        characters = _characters(state)
+        scenery = read_scenery(json.loads(state.get("scenery") or "null"), [item.position for item in characters])
         parts = _part_notes(state)
         story = state.get("story") or None
         plot = state.get("plot") or None
         provider = self._ready(self.provider)
 
         def done(book: Book) -> None:
-            book.characters = [
-                Character(index + 1, character.name, character.short_description, profiles[str(index + 1)])
-                for index, character in enumerate(chosen)
-            ]
+            book.characters = characters
             book.summary = state["summary"]
             book.translations = {}
-            book.scenery = None
+            book.scenery = scenery
             book.story_summary = story
             book.story_summary_partial = notes_of.has_gaps(parts) or story is None
             book.plot_summary = plot
@@ -615,6 +637,14 @@ def _stored(passage: Passage, part: PartNotes) -> StoredPassage:
 def _part_notes(state: Mapping[str, Any]) -> list[PartNotes]:
     parts: dict[str, str] = state.get("parts", {})
     return [notes_of.part_notes_from_json(parts[key]) for key in sorted(parts, key=int)]
+
+
+def _characters(state: Mapping[str, Any]) -> list[Character]:
+    profiles: Mapping[str, str] = state["profiles"]
+    return [
+        Character(index + 1, character.name, character.short_description, profiles[str(index + 1)])
+        for index, character in enumerate(notes_of.chosen_from_json(state["merge"]))
+    ]
 
 
 def _add_usage(book: Book, usage: UsageMeter) -> None:

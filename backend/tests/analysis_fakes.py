@@ -144,6 +144,29 @@ def merge_reply(*names: str) -> str:
     return json.dumps({"characters": [{"name": name, "shortDescription": f"{name} is in the story."} for name in names]})
 
 
+def scenery_reply() -> str:
+    landscape = {
+        "sky": "lune",
+        "horizon": "mer",
+        "subject": "phare",
+        "companions": ["rocher"],
+        "foreground": "vagues",
+        "year": 1673,
+    }
+    characters = [
+        {"position": 1, "palette": "rose", "figure": {"chapeau": "nuit", "objet": "fioles"}},
+        {"position": 2, "palette": "prairie", "figure": {"chapeau": "coiffe", "objet": "panier"}},
+    ]
+    return json.dumps({"landscape": landscape, "characters": characters})
+
+
+def first_words_reply() -> str:
+    def words(position: int) -> dict[str, object]:
+        return {"role": f"Role {position}", "opening": [f"Hello from {position}.", "And you?"], "questions": ["Why?"]}
+
+    return json.dumps({"characters": [{"position": number, "words": {"en": words(number)}} for number in (1, 2)]})
+
+
 def name_of(system: str) -> str:
     """ "[analysis.characterProfile] bookTitle=T characterName=Argan shortDescription=..." -> "Argan"."""
     start = system.index("characterName=") + len("characterName=")
@@ -161,6 +184,8 @@ def default_reply(call: ModelCall, number: int) -> str:
         "analysis.bookSummary": "France, 1673. A satirical comedy.",
         "analysis.storySummary": "Scene 1. A scene happens. Present: Argan, Toinette.",
         "analysis.plotSummary": "The plot, in short.",
+        "book.scenery": scenery_reply(),
+        "book.firstWords": first_words_reply(),
     }.get(call.step, "?")
 
 
