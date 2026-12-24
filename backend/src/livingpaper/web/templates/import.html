@@ -1,11 +1,16 @@
 {#- Importing an analyzed book from an export (Import.cshtml in .NET). #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("add").palette }}{% endblock %}
 {% block title %}{{ t("import.title") }}{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("add")) %}
+    <p class="crumb"><a href="/">{{ t("nav.backToLibrary") }}</a></p>
+    <h1>{{ t("import.title") }}</h1>
+    <p class="lead">{{ t("import.lead", max=max_megabytes) }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/">{{ t("nav.backToLibrary") }}</a></p>
-<h1>{{ t("import.title") }}</h1>
-<p class="lead">{{ t("import.lead", max=max_megabytes) }}</p>
-
 {% if conflict_note is not none %}
 <div class="alert alert--warning" role="status">
     <strong class="alert__title">{{ t("books.alert.attention") }}</strong>

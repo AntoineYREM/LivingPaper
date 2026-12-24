@@ -1,10 +1,15 @@
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("admin").palette }}{% endblock %}
 {% block title %}{{ t("admin.spending.title") }}{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("admin")) %}
+    <p class="crumb"><a href="/admin">{{ t("admin.back") }}</a></p>
+    <h1>{{ t("admin.spending.title") }}</h1>
+    <p class="lead">{{ t("admin.spending.lead") }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/admin">{{ t("admin.back") }}</a></p>
-<h1>{{ t("admin.spending.title") }}</h1>
-<p class="lead">{{ t("admin.spending.lead") }}</p>
-
 <section aria-labelledby="today">
     <h2 id="today">{{ t("admin.spending.today") }}</h2>
     <p>{{ t("admin.spending.amount", amount=today.cost | money, day=today.day | day) }}</p>

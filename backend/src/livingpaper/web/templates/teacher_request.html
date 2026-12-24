@@ -1,8 +1,14 @@
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("teacher").palette }}{% endblock %}
 {% block title %}{{ t("teacherRequest.title") }}{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("teacher")) %}
+    <h1>{{ t("teacherRequest.title") }}</h1>
+    <p class="lead">{{ t("teacherRequest.lead") }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("teacherRequest.title") }}</h1>
-<p class="lead">{{ t("teacherRequest.lead") }}</p>
 {% if received %}
 <div class="alert alert--success" role="status">
     <p>{{ t("teacherRequest.received") }}</p>

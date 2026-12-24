@@ -1,9 +1,15 @@
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("class").palette }}{% endblock %}
 {% block title %}{{ t("student.home") }}{% endblock %}
 {% block page_class %} page--wide{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("class")) %}
+    <h1>{{ t("student.home") }}</h1>
+    <p class="lead">{{ t("student.home.lead", name=student.name) }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("student.home") }}</h1>
-<p class="lead">{{ t("student.home.lead", name=student.name) }}</p>
 {% if classroom %}
 <p>{{ classroom.name }}</p>
 {% endif %}

@@ -5,9 +5,18 @@ import json
 import pytest
 
 from livingpaper.domain.book import BookId
-from livingpaper.domain.scenery import CharacterLook, CharacterWords, Landscape, Scenery, default_scenery
+from livingpaper.domain.scenery import (
+    FIGURE_WORDS,
+    LANDSCAPE_WORDS,
+    PALETTES,
+    CharacterLook,
+    CharacterWords,
+    Landscape,
+    Scenery,
+    default_scenery,
+)
 from livingpaper.persistence.book_file import book_from_json
-from livingpaper.web.drawings import drawn
+from livingpaper.web.drawings import _HEADS, drawn
 from tests.samples import EXAMPLES, complete_book
 
 
@@ -55,3 +64,13 @@ def test_the_shipped_books_have_a_scenery_and_first_words_in_both_languages(name
         for character in book.characters:
             shown = drawn(book, character, language)
             assert shown.role and len(shown.opening) == 2 and len(shown.questions) >= 2, (character.name, language)
+
+
+def test_the_pictures_of_the_pages_only_use_words_the_kits_know() -> None:
+    for name, (landscape, look) in _HEADS.items():
+        assert look.palette in PALETTES, name
+        assert landscape.sky in LANDSCAPE_WORDS["sky"] and landscape.horizon in LANDSCAPE_WORDS["horizon"], name
+        assert landscape.subject in LANDSCAPE_WORDS["subject"] and landscape.foreground in LANDSCAPE_WORDS["foreground"], name
+        assert set(landscape.companions) <= set(LANDSCAPE_WORDS["companions"]), name
+        for part, word in look.figure.items():
+            assert part == "taille" or word in FIGURE_WORDS[part], f"{name}: {part}"

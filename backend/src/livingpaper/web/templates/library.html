@@ -1,11 +1,16 @@
 {#- My library: the books, each with its characters. #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("library").palette }}{% endblock %}
 {% block title %}{{ t("library.title") }}{% endblock %}
 {% block page_class %} page--wide{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("library")) %}
+    <h1>{{ t("library.title") }}</h1>
+    <p class="lead">{{ t("home.tagline") }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("library.title") }}</h1>
-<p class="lead">{{ t("home.tagline") }}</p>
-
 {#- What adds a book is at the top, in reach however long the list is. An empty library has its own invitation. #}
 {% if rows %}
 <p class="form__actions"><a class="button" href="/add">{{ t("library.add") }}</a> <a class="button button--quiet" href="/import">{{ t("library.import") }}</a></p>

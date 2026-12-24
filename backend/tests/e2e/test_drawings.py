@@ -49,19 +49,21 @@ def test_the_classes_of_the_palettes_hold_the_inks_of_the_kit(page: Page) -> Non
 
 def test_a_picture_is_drawn_when_it_is_about_to_be_seen_and_its_landscape_only_once(page: Page) -> None:
     page.goto("/")
+    expect(page.locator(".page-head .view > svg")).to_have_count(1)
+    before = page.locator(".plates symbol").count()
     page.evaluate(
         """() => {
           const land = JSON.stringify({ ciel: 'lune', horizon: 'mer', sujet: 'phare', compagnons: [], premierPlan: 'vagues' });
           const plate = (kind, top) =>
-            `<span class="view ink-nuit" data-draw="${kind}" data-landscape='${land}' data-figure='{}' data-place="2"
+            `<span class="view ink-nuit sample" data-draw="${kind}" data-landscape='${land}' data-figure='{}' data-place="2"
               style="position:absolute;top:${top}px;width:200px;height:300px"></span>`;
           document.body.insertAdjacentHTML('beforeend', plate('slice', 0) + plate('portrait', 0) + plate('view', 9000));
           Drawings.drawAll(document);
         }"""
     )
 
-    expect(page.locator(".view > svg")).to_have_count(2)
-    assert page.locator(".plates symbol").count() == 1
+    expect(page.locator(".sample > svg")).to_have_count(2)
+    assert page.locator(".plates symbol").count() == before + 1
     page.evaluate("() => scrollTo(0, 9000)")
-    expect(page.locator(".view > svg")).to_have_count(3)
-    assert page.locator(".plates symbol").count() == 1
+    expect(page.locator(".sample > svg")).to_have_count(3)
+    assert page.locator(".plates symbol").count() == before + 1

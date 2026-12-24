@@ -77,6 +77,78 @@
   quotes: "\AB\A0" "\A0\BB";
 }
 
+/* ---- The head of a working page: its title in the ink of the page, and someone at work beside it ---- */
+
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+  margin-block-end: var(--space-6);
+  background: var(--sol);
+  color: var(--color-paper);
+}
+
+.page-head__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 15rem;
+  padding: var(--space-4) var(--space-6) var(--space-5) var(--gutter);
+}
+
+.page-head :is(h1, .crumb, .crumb a, .lead) {
+  color: inherit;
+}
+
+.page-head .crumb {
+  margin: 0 0 auto;
+}
+
+.page-head h1 {
+  margin-block: var(--space-2) var(--space-2);
+  font-size: clamp(2.125rem, 1.4rem + 2.4vw, 3.75rem);
+}
+
+.page-head h1:first-child {
+  margin-block-start: auto;
+}
+
+.page-head .lead {
+  max-width: 40rem;
+  margin-block: 0;
+  font-size: 1.1875rem;
+}
+
+/* The sentence of a page can be long: the picture keeps the shape of the band. */
+.page-head .view {
+  height: 100%;
+}
+
+.page-head + .page > h2:first-child,
+.page-head + .page > section:first-child > h2 {
+  margin-block-start: 0;
+}
+
+/* ---- A conversation read again by a teacher or the admin: the bubbles of the chat on a quiet ground, with the names ---- */
+
+.transcript.chat__log {
+  max-width: 46rem;
+  margin-block: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-wash);
+}
+
+.transcript .message__who {
+  position: static;
+  width: auto;
+  height: auto;
+  margin-block-end: var(--space-1);
+  clip-path: none;
+  color: var(--color-ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
 /* ---- Home: three large pictures, each one link ---- */
 
 .intro {
@@ -554,6 +626,20 @@
   .title-row .spoilers {
     max-width: none;
     font-size: var(--text-sm);
+  }
+
+  .page-head {
+    grid-template-columns: minmax(0, 1fr) 32%;
+    margin-block-end: var(--space-5);
+  }
+
+  .page-head__words {
+    min-height: 11rem;
+    padding: var(--space-3) var(--space-3) var(--space-4) var(--gutter);
+  }
+
+  .page-head .lead {
+    font-size: 1.0625rem;
   }
 
   /* On a phone a picture lies beside its words, so the three are soon seen. */

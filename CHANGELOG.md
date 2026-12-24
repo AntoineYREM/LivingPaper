@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New chat page (PAPER-170): the character sits at a table in the place of its book, listens while you write and writes back; it speaks
   first, and three ideas of a message are offered. The other characters of the book are one click away. On a phone the picture goes
   into the head of the page once the talk begins. New prompt `chat.opening`: the character knows the first words the page showed.
+- Every other page opens with a picture too (PAPER-171): library, examples, settings, classes, students, admin, sign-in, privacy and
+  errors, each kind of page with its own character and colors.
 
 ### Fixed
 

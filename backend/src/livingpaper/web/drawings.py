@@ -61,6 +61,47 @@ _HEADS = {
         Landscape("nuages", "collines", "arbre", ("rond", "maison"), "fleurs"),
         CharacterLook("celadon", {"corps": "enfant", "cheveux": "boucles", "dos": "sac", "objet": "livres", "taille": 0.86}),
     ),
+    "library": (
+        Landscape("degage", "interieur", "cheminee", (), "parquet"),
+        CharacterLook(
+            "cobalt",
+            {"corps": "fin", "cheveux": "chignon", "poils": "lunettes", "col": "claudine", "bas": "robe", "objet": "livre"},
+        ),
+    ),
+    "examples": (
+        Landscape("degage", "collines", "arbre", ("rond", "peuplier"), "herbes"),
+        CharacterLook("prairie", {"chapeau": "paille", "cheveux": "court", "garni": "bretelles", "objet": "livres"}),
+    ),
+    "add": (
+        Landscape("nuages", "plaine", "train", ("peuplier",), "barriere"),
+        CharacterLook("safran", {"corps": "manteau", "chapeau": "feutre", "col": "revers", "objet": "valise"}),
+    ),
+    "settings": (
+        Landscape("nuages", "ville", "usine", ("maison",), "barriere"),
+        CharacterLook("ardoise", {"chapeau": "casquette", "poils": "moustache", "garni": "bretelles", "objet": "outils"}),
+    ),
+    "teacher": (
+        Landscape("degage", "champs", "clocher", ("maison", "rond"), "fleurs"),
+        CharacterLook(
+            "tilleul", {"cheveux": "raie", "poils": "lunettes", "col": "papillon", "garni": "gilet", "objet": "livres"}
+        ),
+    ),
+    "admin": (
+        Landscape("etoiles", "mer", "phare", ("voilier",), "rochers"),
+        CharacterLook("nuit", {"corps": "manteau", "chapeau": "casquette", "poils": "barbe", "objet": "lunette"}),
+    ),
+    "key": (
+        Landscape("lune", "toits", "manoir", ("lanterne",), "balustrade"),
+        CharacterLook("mauve", {"corps": "fin", "cheveux": "bandeaux", "col": "chale", "bas": "robe", "objet": "cle"}),
+    ),
+    "privacy": (
+        Landscape("nuages", "ville", "temple", ("rond",), "balustrade"),
+        CharacterLook("rose", {"corps": "fin", "cheveux": "chignon", "garni": "drape", "bas": "robe", "objet": "balance"}),
+    ),
+    "error": (
+        Landscape("degage", "dunes", "ballon", ("rocher", "palmier"), "rochers"),
+        CharacterLook("corail", {"chapeau": "melon", "poils": "moustache", "col": "papillon", "objet": "lanterne"}),
+    ),
 }
 
 

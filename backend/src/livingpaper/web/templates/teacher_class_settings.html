@@ -1,9 +1,15 @@
 {#- What changes a class: its name and books, its code, closing it. #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("teacher").palette }}{% endblock %}
 {% block title %}{{ t("teacherClass.settings") }}{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("teacher")) %}
+    <p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
+    <h1>{{ t("teacherClass.settings") }}</h1>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/teacher/classes/{{ classroom.id }}">{{ classroom.name }}</a></p>
-<h1>{{ t("teacherClass.settings") }}</h1>
 <p>{{ t("teacherClass.spent", amount=spent | money) }}</p>
 {% if error %}
 <div class="alert alert--error" role="alert">

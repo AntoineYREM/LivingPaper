@@ -1,10 +1,17 @@
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("admin").palette }}{% endblock %}
 {% block title %}{{ t("admin.conversation.title", name=conversation.character_name) }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset('css/chat.css') }}" />{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("admin")) %}
+    <p class="crumb"><a href="/admin/conversations">{{ t("admin.conversations.back") }}</a></p>
+    <h1>{{ t("admin.conversation.title", name=conversation.character_name) }}</h1>
+    <p class="lead">{{ t("admin.conversations.meta", book=conversation.book_title, character=conversation.character_name, date=conversation.updated_at | paris) }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/admin/conversations">{{ t("admin.conversations.back") }}</a></p>
-<h1>{{ t("admin.conversation.title", name=conversation.character_name) }}</h1>
-<p class="lead">{{ t("admin.conversations.meta", book=conversation.book_title, character=conversation.character_name, date=conversation.updated_at | paris) }}</p>
-<ol class="chat__log">
+<ol class="chat__log transcript">
     {% for message in conversation.messages %}
     <li class="message message--{{ 'user' if message.role == 'user' else 'character' }}">
         <span class="message__who">{% if message.role == "user" %}{{ t("chat.you") }}{% else %}{{ conversation.character_name }}{% endif %}</span>

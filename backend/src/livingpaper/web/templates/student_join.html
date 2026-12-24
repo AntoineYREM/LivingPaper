@@ -1,7 +1,13 @@
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("class").palette }}{% endblock %}
 {% block title %}{{ t("student.join.title") }}{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("class")) %}
+    <h1>{{ t("student.join.title") }}</h1>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("student.join.title") }}</h1>
 {% if signed_in %}
 <div class="alert" role="status">
     <p>{{ t("student.join.signedIn") }}</p>

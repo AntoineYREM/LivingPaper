@@ -1,6 +1,8 @@
 {#- The settings page (Settings.cshtml in .NET). The key of a provider is never written into this page. The names of providers and
     models are only ever written as text. #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("settings").palette }}{% endblock %}
 {% block title %}{{ t("settings.title") }}{% endblock %}
 {% macro field_error(id) %}{% if id in errors %} aria-invalid="true" aria-describedby="{{ id }}-hint {{ id }}-error"{% else %} aria-describedby="{{ id }}-hint"{% endif %}{% endmacro %}
 {% macro error_line(id) %}
@@ -8,8 +10,12 @@
                     <p class="field__error" id="{{ id }}-error">{{ errors[id] }}</p>
 {% endif %}
 {% endmacro %}
+{% block head %}
+{% call draw.page_head(head_picture("settings")) %}
+    <h1>{{ t("settings.title") }}</h1>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("settings.title") }}</h1>
 {% if page.summary %}
 {% with summary = page.summary %}{% include "partials/error_summary.html" %}{% endwith %}
 {% endif %}

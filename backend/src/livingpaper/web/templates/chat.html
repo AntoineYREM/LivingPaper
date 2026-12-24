@@ -159,7 +159,7 @@
             {#- Shown when the conversation is over: closed by the site, or full. #}
             <p class="chat__help" id="chat-help"{% if not blocked %} hidden{% endif %}><a href="tel:3114"><b>3114</b> {{ t("chat.help.suicide") }}</a><a href="tel:119"><b>119</b> {{ t("chat.help.child") }}</a></p>
             <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--light" href="{{ sheet }}/chat{{ asked }}">{{ t("chat.new") }}</a></p>
-            <p class="chat__fine">{% if not blocked %}<span class="chat__hint" id="chat-hint">{{ t("chat.hint") }}</span>{% endif %}
+            <p class="chat__fine">{% if not blocked %}<span class="chat__hint" id="chat-hint">{{ t("chat.hint") }}</span> {% endif +%}
                 {% if student_signed_in %}{{ t("chat.kept.student") }}{% elif kept %}{{ t("chat.kept") }}{% elif trial %}{{ t("chat.trial", name=trial.name) }}{% else %}{{ t("chat.unsaved") }}{% endif %}</p>
         </div>
     </div>

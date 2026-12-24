@@ -1,5 +1,7 @@
 {#- The dashboard of the admin (PAPER-165): what waits first, then what is left to open the site, the spending, and every page. #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("admin").palette }}{% endblock %}
 {% block title %}{{ t("admin.dashboard.title") }}{% endblock %}
 {% macro line(href, title, status) %}
 <li class="contents__item">
@@ -30,9 +32,12 @@
     {% endfor %}
 </ul>
 {% endmacro %}
+{% block head %}
+{% call draw.page_head(head_picture("admin")) %}
+    <h1>{{ t("admin.dashboard.title") }}</h1>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("admin.dashboard.title") }}</h1>
-
 {% if alerts %}
 <div class="alert alert--error" role="alert">
     <strong class="alert__title">{{ t.plural("admin.dashboard.alerts", alerts) }}</strong>

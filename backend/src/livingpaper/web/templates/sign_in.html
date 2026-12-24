@@ -1,9 +1,15 @@
 {#- The same page for the admin and the teachers. The admin is asked for a code on the next one (sign_in_code.html). #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% block theme %}ink-{{ head_picture("key").palette }}{% endblock %}
 {% block title %}{{ t("signIn.title") }}{% endblock %}
+{% block head %}
+{% call draw.page_head(head_picture("key")) %}
+    <h1>{{ t("signIn.title") }}</h1>
+    <p class="lead">{{ t("signIn.lead") }}</p>
+{% endcall %}
+{% endblock %}
 {% block content %}
-<h1>{{ t("signIn.title") }}</h1>
-<p class="lead">{{ t("signIn.lead") }}</p>
 {% if error %}
 <div class="alert alert--error" role="alert">
     <p>{{ error }}</p>

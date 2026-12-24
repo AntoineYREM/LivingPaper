@@ -2,6 +2,7 @@
     computer. Development only: it is never served in production, so these sample texts are not product UI and are not translated.
     The HTML is the one of Design.cshtml in .NET. #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
 {% block title %}Design reference · LivingPaper{% endblock %}
 {% block skip_label %}Skip to the content{% endblock %}
 {% block styles %}
@@ -280,6 +281,20 @@
         <p>Add a book, an EPUB or a PDF, and its characters will be waiting for you.</p>
         <p><a class="button" href="#controls">Add a book</a></p>
     </div>
+</section>
+
+<hr class="ornament" />
+
+<section aria-labelledby="pictures">
+    <h2 id="pictures">Pictures</h2>
+    <p class="specimen-label">The head of a working page</p>
+    {% call draw.page_head(head_picture("settings")) %}
+    <p class="crumb"><a href="#pictures">Back</a></p>
+    <h3>Settings</h3>
+    <p class="lead">One sentence says what the page is for.</p>
+    {% endcall %}
+    <p class="specimen-label">Heads in a disc, each in its palette</p>
+    <p>{% for name in ("library", "examples", "add", "settings", "teacher", "admin", "key", "privacy", "error", "class") %}{{ draw.avatar(head_picture(name)) }} {% endfor %}</p>
 </section>
 
 <hr class="ornament" />

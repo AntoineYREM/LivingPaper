@@ -20,3 +20,12 @@
 {% macro says(who, class="") -%}
 <q class="says{{ ' ' ~ class if class }}" lang="{{ who.language }}">{{ who.opening[0] }}</q>
 {%- endmacro %}
+
+{#- The head of a working page: its title in the ink of the page, beside a picture. #}
+{% macro page_head(who) -%}
+<div class="page-head">
+    <div class="page-head__words">
+{{ caller() }}    </div>
+    {{ picture("view", who) }}
+</div>
+{%- endmacro %}

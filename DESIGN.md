@@ -166,6 +166,15 @@ In the running head, at the right of the brand: one semi-bold button per languag
   darkest ink of its palette: a line the character says (its description when it has none), its name, its book, "Chat" with an arrow.
   On a phone the picture stands on the left of its words. Below: all the books, then a band to enter a class (`.class-band`).
 
+### The head of a working page (`.page-head`, PAPER-171)
+- Every other page opens with a band in the darkest ink of its palette: the way back, the title, one sentence, and beside them the
+  picture of someone at work (`draw.page_head`). On a phone the picture keeps a third of the width. The page takes that palette.
+- The pictures are fixed (`_HEADS` in `web/drawings.py`), one per kind of page, so the place is known at a glance: a reader by the fire
+  (library), a traveler (add), a mechanic (settings), a lighthouse keeper (admin), a teacher with books, a child with a school bag
+  (class), someone with a key (sign-in and passwords), scales (privacy), a lantern (errors).
+- Under the head the page stays plain: lists, forms and figures carry no picture.
+- A conversation read again by a teacher or the admin (`.transcript`) keeps the bubbles of the chat, on a wash ground, with the names.
+
 ### Conversations of a student (`.talks`)
 - One line each: the head of the character in a disc, its name, the book and the first words, the date. The line is one link.
 

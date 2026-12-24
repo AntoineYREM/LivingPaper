@@ -209,6 +209,11 @@
   margin-block-start: var(--space-6);
 }
 
+/* What can be done instead stands apart from the button. */
+.form + p {
+  margin-block-start: var(--space-5);
+}
+
 /* ---- Alerts: a note in the margin, with its word ---- */
 
 .alert {
@@ -727,6 +732,15 @@
   .masthead__inner > nav {
     order: 1;
     flex-basis: 100%;
+  }
+
+  /* The name, signing out and the languages hold on one line of a phone. */
+  .masthead__inner > .language {
+    gap: 0;
+  }
+
+  .masthead__inner > .language .language__button {
+    padding-inline: 0;
   }
 
   .masthead__inner {
@@ -1248,10 +1262,6 @@ mark {
   display: flex;
   justify-content: center;
   margin-block: var(--space-5);
-}
-
-.crumb + .browse h1 {
-  margin-block-start: var(--space-4);
 }
 
 /* The way out stays at the foot of the screen while the list scrolls. */
