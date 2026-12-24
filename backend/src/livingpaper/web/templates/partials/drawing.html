@@ -11,3 +11,12 @@
 {% macro strip(cast) -%}
 <span class="strip" aria-hidden="true">{% for who in cast[:10] %}{{ picture("slice", who) }}{% endfor %}</span>
 {%- endmacro %}
+
+{% macro arrow() -%}
+<svg class="arrow" viewBox="0 0 22 14" aria-hidden="true"><path d="M0 7h20M14 1l6 6-6 6" /></svg>
+{%- endmacro %}
+
+{#- What a character says first: one line, in its language. #}
+{% macro says(who, class="") -%}
+<q class="says{{ ' ' ~ class if class }}" lang="{{ who.language }}">{{ who.opening[0] }}</q>
+{%- endmacro %}

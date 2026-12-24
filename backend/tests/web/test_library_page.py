@@ -115,7 +115,7 @@ def test_the_list_can_be_fetched_alone_for_the_automatic_refresh(make_app: AppFa
 
     assert fragment.status_code == 200
     assert "<html" not in fragment.text
-    assert '<ul class="contents"' in fragment.text
+    assert '<ul class="books"' in fragment.text
     assert 'data-refresh-url="/?handler=List"' in client.get("/").text
 
 

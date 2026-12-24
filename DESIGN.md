@@ -144,14 +144,30 @@ In the running head, at the right of the brand: one semi-bold button per languag
 ### Alerts
 - Plain note: one control-edge hairline, transparent. Error, success, warning: same shape with a tinted ground, state-colored border and a semi-bold title in the state color that names the state.
 
-### Contents (list of books)
-- A 3px rule above the first row, hairlines between rows; title in bold (1.5rem), status word at the end of the line in semi-bold (ready in green, failed in red) with tabular lining figures; italic soft meta line; actions below; thin ink progress bar.
+### Lists of books (`.books`, PAPER-169)
+- A 3px rule on top, hairlines between. Each line: the title in large bold letters with what is said of it, and the `strip` of the ten
+  characters beside it (under it on a phone). For a visitor or a student the whole line is one link. In the library a book that is not
+  done has no strip: its status (ready in green, failed in red, always in words), its progress and its actions take the whole line.
 
-### Cast (list of characters)
-- Set like a play: three columns (name in bold up to 12rem, italic soft note, action button), 3px rule on top, hairlines between. Stacks under 40rem.
+### A book (`.frieze`, `.cast`, PAPER-169)
+- The title in the largest letters, the warning of spoilers beside it, then the frieze from one edge of the screen to the other: the ten
+  characters side by side in one panorama, each in its own palette over its name. Each one is a link to its chat (to its profile
+  when the chat is off). On a phone the frieze is pushed sideways with the finger.
+- Then the characters (`.cast`): a portrait, the name, a line the character says (italic, between the quotation marks of the
+  language), the description, "Profile" and "Chat" in the ink of the character. What the book is about stands on their left on a
+  large screen, and after them on a phone.
 
-### Choosing a character (`.choose`, `.plate`, PAPER-159)
-- The home page of a visitor: three plates of a novel side by side, asked for by the owner ("choose one, like a starter, and the chat opens"). A plate is one link: a double ink rule, the opening letter of the name in display size, the name in bold, the book, a line of the character in italic (its short description, in English, for a character with no known line), "Chat". Under the pointer it prints in reverse, like a button. It is the only framed block of the site: do not make cards of anything else. Under 40rem the plates lie down, letter on the left, so the three hold on a phone screen.
+### A character (`.poster`, PAPER-169)
+- A band in the darkest ink of the character: the way back, the name, the role, a line it says and the chat button, beside its picture.
+  The page takes the palette of the character (buttons, drop cap).
+
+### Home (`.choose`, `.plate`, PAPER-159, PAPER-169)
+- Three large pictures side by side, one per featured character; each is one link that opens the chat. Under the picture, on the
+  darkest ink of its palette: a line the character says (its description when it has none), its name, its book, "Chat" with an arrow.
+  On a phone the picture stands on the left of its words. Below: all the books, then a band to enter a class (`.class-band`).
+
+### Conversations of a student (`.talks`)
+- One line each: the head of the character in a disc, its name, the book and the first words, the date. The line is one link.
 
 ### A class (`.roll`, `.big-code`, PAPER-160, PAPER-161)
 - A code to copy by hand (a class, a student) stands in a double ink rule, in display size with lining figures (`.big-code`). The students are a roll (`.roll`): one line each, the name, when they last wrote (or "online" in green), the code; under 40rem the second fact goes under the name. What few people need unfolds from a line of text (`.more`, a native `<details>`).

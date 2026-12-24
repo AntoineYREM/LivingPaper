@@ -145,7 +145,7 @@ class TestTheContentsOfAnAnalysis:
         )
 
         journey.llm.release()
-        expect(page.get_by_text("Marguerite Voss", exact=True)).to_be_visible()
+        expect(page.get_by_role("heading", name="Marguerite Voss")).to_be_visible()
         expect(page.locator(".toc")).to_have_count(0)
 
     def test_nothing_moves_for_who_asks_for_less_motion(self, journey: Journey) -> None:

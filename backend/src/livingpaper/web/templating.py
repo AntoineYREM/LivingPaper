@@ -5,7 +5,7 @@ Every template gets, without the page having to pass them:
 - csrf_input(): the hidden field of a form (see csrf.py);
 - asset(path): the address of a file of static/ with its version;
 - the filters paris (a stored date, at the hour of Paris), day (a day of the costs) and money (an amount in dollars);
-- drawn(book, character): how a character is drawn and what it says first (see drawings.py);
+- drawn(book, character), cast_of(book), head_picture(name): what is drawn, and what a character says first (see drawings.py);
 - app_version: the version shown in the footer;
 - path, return_url and offered: for the running head (the page to mark, where the language switch goes back, the languages).
 Autoescaping is on: a value is always written as text, never as HTML.
@@ -22,7 +22,7 @@ from starlette.responses import Response
 from livingpaper.web.assets import AssetVersions
 from livingpaper.web.csrf import csrf_input
 from livingpaper.web.dates import day_filter, paris_filter
-from livingpaper.web.drawings import drawn
+from livingpaper.web.drawings import cast_of, drawn, head_picture
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.money import money_filter
 from livingpaper.web.version import app_version
@@ -56,6 +56,8 @@ class Templates:
             "t": localizer,
             "language": localizer.language,
             "drawn": lambda book, character: drawn(book, character, localizer.language),
+            "cast_of": lambda book: cast_of(book, localizer.language),
+            "head_picture": head_picture,
             "csrf_input": lambda: csrf_input(request),
             "path": path,
             # After a form was posted the address carries a handler (?handler=Add) that a plain visit cannot use: the page only.

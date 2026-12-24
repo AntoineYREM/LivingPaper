@@ -3,8 +3,10 @@
 from fastapi import APIRouter, HTTPException, Request
 from starlette.responses import RedirectResponse, Response
 
+from livingpaper.application.conversations import StoredConversation
 from livingpaper.application.students import JoinOutcome, Student
 from livingpaper.domain.book import BookId
+from livingpaper.web.drawings import Drawn, drawn
 from livingpaper.web.localization.middleware import localizer_of
 from livingpaper.web.pages.common import library_of
 from livingpaper.web.student_session import STUDENT_COOKIE
@@ -88,7 +90,9 @@ def class_sign_out(request: Request) -> Response:
 def student_conversations(request: Request) -> Response:
     student = _student(request)
     rows = request.app.state.conversations.of_student(student.id)
-    return templates_of(request).response(request, "student_conversations.html", {"conversations": rows})
+    return templates_of(request).response(
+        request, "student_conversations.html", {"conversations": rows, "faces": _faces(request, rows)}
+    )
 
 
 def student_home(request: Request) -> Response:
@@ -111,10 +115,27 @@ def student_home(request: Request) -> Response:
             "classroom": classroom,
             "books": books,
             "conversations": talks[:RECENT_TALKS],
+            "faces": _faces(request, talks[:RECENT_TALKS]),
             "more_conversations": len(talks) > RECENT_TALKS,
             "chat_text": localizer_of(request)(state.text_key) if state.text_key else "",
         },
     )
+
+
+def _faces(request: Request, talks: list[StoredConversation]) -> dict[str, Drawn]:
+    """How the characters of these conversations are drawn. A book or a character that is gone has no face."""
+    library = library_of(request)
+    language = localizer_of(request).language
+    books = {
+        book_id: library.find(parsed) for book_id in {talk.book_id for talk in talks} if (parsed := BookId.try_parse(book_id))
+    }
+    faces: dict[str, Drawn] = {}
+    for talk in talks:
+        found = books.get(talk.book_id)
+        character = found and next((item for item in found.book.characters if item.position == talk.character_position), None)
+        if found and character:
+            faces[talk.id] = drawn(found.book, character, language)
+    return faces
 
 
 def _student(request: Request) -> Student:

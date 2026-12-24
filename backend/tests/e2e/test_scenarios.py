@@ -60,7 +60,7 @@ def test_an_epub_is_analyzed_the_library_shows_it_running_then_the_characters_ap
 
     # While the model has not answered, the library says the analysis is running, with its progress.
     page.goto("/")
-    row = page.locator(".contents__item", has_text=book_file.TITLE)
+    row = page.locator(".books__item", has_text=book_file.TITLE)
     expect(row).to_be_visible()
     expect(row.locator(".status")).to_have_text("Analysis in progress")
     expect(row.locator("progress")).to_be_visible()
@@ -73,14 +73,14 @@ def test_an_epub_is_analyzed_the_library_shows_it_running_then_the_characters_ap
     row.get_by_role("link", name=book_file.TITLE).first.click()
     expect(page.get_by_text("A lonely island at the end of the nineteenth century")).to_be_visible()
     expect(page.get_by_text("Characters know the whole book")).to_be_visible()
-    expect(page.get_by_text("Marguerite Voss", exact=True)).to_be_visible()
-    expect(page.get_by_text("Captain Alder", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Marguerite Voss")).to_be_visible()
+    expect(page.get_by_role("heading", name="Captain Alder")).to_be_visible()
 
 
 def _analyzed_book_in_chat(journey: Journey) -> None:
     journey.add_the_fake_model()
     journey.send_the_test_book()
-    expect(journey.page.get_by_text("Marguerite Voss", exact=True)).to_be_visible()
+    expect(journey.page.get_by_role("heading", name="Marguerite Voss")).to_be_visible()
     journey.open_the_chat_of_the_first_character()
 
 

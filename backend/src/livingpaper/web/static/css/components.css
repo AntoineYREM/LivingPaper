@@ -368,146 +368,6 @@
   background: var(--color-ink);
 }
 
-/* ---- Cast: the list of characters, set like the cast of a play ---- */
-
-.cast {
-  margin: var(--space-5) 0;
-  padding: 0;
-  list-style: none;
-  max-width: none;
-}
-
-/* The name and what can be done on one line, the description under them on the whole width (PAPER-100). */
-.cast__entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "name actions"
-    "note note";
-  gap: var(--space-2) var(--space-5);
-  align-items: center;
-  margin: 0;
-  padding-block: var(--space-4);
-  border-block-end: var(--rule-width) solid var(--color-rule);
-}
-
-.cast__entry:first-child {
-  border-block-start: var(--rule-thick) solid var(--color-ink);
-}
-
-.cast__name {
-  grid-area: name;
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: var(--leading-ui);
-}
-
-.cast__note {
-  grid-area: note;
-  max-width: var(--measure);
-  margin: 0;
-  color: var(--color-ink-soft);
-}
-
-.cast__actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-4);
-}
-
-/* ---- Choosing a character on the home page (PAPER-159): three plates of a novel, side by side. A plate is one link: it prints
-   in reverse under the pointer, as a button does ---- */
-
-.choose__title {
-  margin-block-start: var(--space-7);
-}
-
-.choose {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  max-width: none;
-  margin: var(--space-6) 0;
-  padding: 0;
-  list-style: none;
-}
-
-.choose__item {
-  display: flex;
-  margin: 0;
-}
-
-.plate {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-4) var(--space-4);
-  border: var(--rule-thick) double var(--color-ink);
-  border-radius: var(--radius);
-  color: var(--color-ink);
-  text-align: center;
-  text-decoration: none;
-  transition: background-color var(--duration-quick) var(--ease-out), color var(--duration-quick) var(--ease-out);
-}
-
-.plate__letter {
-  font-size: 5.5rem;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.plate__name {
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: var(--leading-ui);
-}
-
-.plate__book {
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-ui);
-}
-
-.plate__line {
-  margin-block: var(--space-3) var(--space-4);
-  font-size: var(--text-sm);
-  font-style: italic;
-  line-height: var(--leading-ui);
-}
-
-/* A description, not a line of the character: it can be long. */
-.plate__line--told {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-}
-
-.plate__action {
-  margin-block-start: auto;
-  font-size: 1.125rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
-
-.plate:hover,
-.plate:hover .plate__book {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
-/* The characters come right after the title: the large space above a heading would push them off a phone. */
-.cast-title {
-  margin-block-start: var(--space-5);
-}
-
 /* What can be done about an alert, at its foot. */
 .alert__actions {
   display: flex;
@@ -619,20 +479,6 @@
   .slips {
     margin-block: 0;
   }
-}
-
-/* The button that starts a chat, set a little apart from the description under it. */
-.start {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-block-end: var(--space-5);
-}
-
-.cast__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
 }
 
 /* ---- The analysis as a table of contents that fills itself (PAPER-104): one chapter per step, whose dotted leader is
@@ -1173,54 +1019,6 @@
     grid-column: 1 / -1;
   }
 
-  /* On a phone, a plate lies down: the letter beside the words, so the three are seen at once. */
-  .choose {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    margin-block: var(--space-5);
-  }
-
-  .choose__title {
-    margin-block-start: var(--space-5);
-  }
-
-  .plate {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    gap: 0 var(--space-3);
-    align-items: start;
-    padding: var(--space-3);
-    text-align: start;
-  }
-
-  .plate__letter {
-    grid-row: 1 / span 4;
-    align-self: center;
-    font-size: 4rem;
-    text-align: center;
-  }
-
-  .plate__line {
-    margin-block: var(--space-2);
-  }
-
-  .plate__line--told {
-    -webkit-line-clamp: 3;
-  }
-
-  /* On a phone: the name, the description, then what can be done. */
-  .cast__entry {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "name"
-      "note"
-      "actions";
-  }
-
-  .cast__actions {
-    justify-content: flex-start;
-  }
-
   .entry__facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -1336,39 +1134,6 @@
 
 .entry__actions > .form {
   margin: 0;
-}
-
-/* ---- The way back: a line above the title of a page that belongs to another ---- */
-
-.crumb {
-  margin: var(--space-4) 0 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: var(--leading-ui);
-}
-
-.crumb a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-}
-
-/* The way back belongs to the title under it: the large space above a title would part them. */
-.crumb + h1 {
-  margin-block-start: var(--space-2);
-}
-
-/* ---- Spoilers: one quiet line under a title (PAPER-48) ---- */
-
-.spoilers {
-  margin-block: 0 var(--space-4);
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
-}
-
-.spoilers__title {
-  font-weight: 600;
-  color: var(--color-ink);
 }
 
 /* ---- Who does what (PAPER-111): three lines of a table of contents, each with the list it chooses from ---- */

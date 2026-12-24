@@ -26,7 +26,7 @@ def test_a_finished_book_shows_its_spoiler_warning_its_characters_most_important
     assert page.index('class="spoilers"') < page.index('class="cast"') < page.index("France, 1673")
     assert page.index("Argan") < page.index("Toinette")
     assert f'href="/books/{book.id}/characters/1"' in page
-    assert '<p class="cast__note" lang="en">' in page and '<p class="lead" lang="en">' in page
+    assert '<p class="cast__note" lang="en">' in page and '<p class="dropcap" lang="en">' in page
 
 
 def test_the_facts_of_the_analysis_are_shown(make_app: AppFactory) -> None:

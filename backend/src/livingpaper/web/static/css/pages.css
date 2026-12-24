@@ -1,0 +1,697 @@
+/*
+  The pages one reads: the home page, a book, a character, and the lists of books. Their pictures and bands go from one edge of the
+  screen to the other; their words start at the gutter.
+*/
+
+/* ---- The head of a page: its title, and what is said beside it ---- */
+
+.page--wide {
+  max-width: none;
+}
+
+.crumb {
+  margin: var(--space-3) 0 0;
+  font-weight: 600;
+  line-height: var(--leading-ui);
+}
+
+.crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* The way back belongs to the title under it: the large space above a title would part them. */
+.crumb + h1,
+.crumb + .title-row h1 {
+  margin-block-start: var(--space-2);
+}
+
+/* The warning of spoilers (PAPER-48). */
+.spoilers {
+  margin-block: 0 var(--space-4);
+  color: var(--color-ink-soft);
+  font-size: 1.0625rem;
+}
+
+.spoilers__title {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3) var(--space-7);
+  padding-block-end: var(--space-5);
+}
+
+.title-row h1 {
+  margin-block-end: 0;
+  font-size: clamp(2.5rem, 1.35rem + 5vw, 6rem);
+  line-height: 0.98;
+}
+
+.title-row .spoilers {
+  max-width: 36ch;
+  margin: 0;
+}
+
+.arrow {
+  flex: none;
+  width: 1.375rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* What a character says: always between the quotation marks of the language. */
+.says {
+  font-style: italic;
+  quotes: "\201C" "\201D";
+}
+
+.says:lang(fr) {
+  quotes: "\AB\A0" "\A0\BB";
+}
+
+/* ---- Home: three large pictures, each one link ---- */
+
+.intro {
+  max-width: none;
+  padding-block: var(--space-5) var(--space-6);
+}
+
+.intro h1 {
+  margin-block: 0;
+  font-size: clamp(2.375rem, 1.5rem + 3.6vw, 5rem);
+  line-height: 1.02;
+}
+
+.intro .lead {
+  margin: 0.7em 0 0;
+}
+
+.choose {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choose li {
+  margin: 0;
+}
+
+.plate {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--sol);
+  color: var(--color-paper);
+  text-decoration: none;
+}
+
+.plate:focus-visible {
+  outline-offset: -7px;
+}
+
+.plate .view {
+  aspect-ratio: 700 / 760;
+}
+
+.plate__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-3) clamp(1.25rem, 2.4vw, 2.5rem) clamp(1.625rem, 2.6vw, 2.625rem);
+}
+
+.plate__line {
+  display: block;
+  margin-block-end: 1.3rem;
+  font-size: clamp(1.625rem, 2.35vw, 2.375rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+/* A description, not a line of the character: it can be long. */
+.plate__line--told {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.plate__name {
+  font-size: clamp(1.1875rem, 1.4vw, 1.4375rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.plate__book {
+  margin-block: 0.2em 1.3rem;
+  font-size: 1.0625rem;
+  font-style: italic;
+}
+
+.plate__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: auto;
+  border-block-end: 2px solid currentColor;
+  font-weight: 600;
+}
+
+.plate:hover .plate__action {
+  border-block-end-width: 4px;
+  margin-block-end: -2px;
+}
+
+/* ---- A list of books: the title beside the ten characters of the book ---- */
+
+.books {
+  max-width: none;
+  margin: var(--space-5) 0;
+  padding: 0;
+  border-block-start: var(--rule-thick) solid var(--color-ink);
+  list-style: none;
+}
+
+.books__item {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: var(--space-4) clamp(1.25rem, 3vw, 3.5rem);
+  margin: 0;
+  padding-block: var(--space-5);
+  border-block-end: var(--rule-width) solid var(--color-rule-strong);
+}
+
+.books__item--plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* One link for the whole line when there is nothing else to press: the link covers the picture too. */
+.books__item--link {
+  position: relative;
+}
+
+.books__item--link .books__title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.books__title {
+  font-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.12;
+  text-decoration: none;
+}
+
+.books__title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.books__item .status {
+  margin: var(--space-2) 0 0;
+}
+
+/* ---- The band where a student enters a class ---- */
+
+.class-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-block-start: var(--space-8);
+  background: var(--sol);
+  color: var(--color-paper);
+}
+
+.class-band .view {
+  height: 100%;
+  min-height: 27rem;
+}
+
+.class-band__words {
+  padding: clamp(2.5rem, 5vw, 5rem) var(--gutter) clamp(2.5rem, 5vw, 5rem) clamp(1.75rem, 4vw, 4.5rem);
+}
+
+.class-band h2 {
+  margin-block-start: 0;
+}
+
+.class-band .form {
+  max-width: 35rem;
+}
+
+.class-band__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-4);
+}
+
+.button--light {
+  border-color: var(--clair);
+  background: var(--clair);
+  color: var(--sol);
+}
+
+/* On a dark band, a quiet button is an outline of its words. */
+.button--on-ink {
+  border-color: currentColor;
+  background: transparent;
+  color: var(--color-paper);
+}
+
+/* ---- A book: its characters side by side in the landscape of the story ---- */
+
+.frieze {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  list-style: none;
+}
+
+.frieze li {
+  display: flex;
+  margin: 0;
+}
+
+.frieze__link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--sol);
+  color: var(--color-paper);
+  font-size: clamp(0.9375rem, 1.22vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.frieze .view {
+  aspect-ratio: 200 / 560;
+  width: 100%;
+}
+
+.frieze__name {
+  padding: var(--space-2) clamp(0.4375rem, 1vw, 1.125rem) var(--space-4);
+  overflow-wrap: break-word;
+}
+
+.frieze__link:hover .frieze__name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.frieze__link:focus-visible {
+  outline-width: 4px;
+  outline-offset: -8px;
+}
+
+.book-body {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: var(--space-7) clamp(2.5rem, 6vw, 7rem);
+  padding-block-start: clamp(3rem, 5vw, 5rem);
+}
+
+.book-body h2 {
+  margin-block-start: 0;
+}
+
+.book-about > p,
+.book-about > .form {
+  margin-block-start: var(--space-4);
+}
+
+/* The characters are written first, for a phone and for who listens to the page; a large screen puts the book on their left. */
+.book-body > .book-cast {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.book-body > .book-about {
+  grid-column: 1;
+  grid-row: 1;
+  max-width: 36rem;
+}
+
+.cast {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cast__entry {
+  display: grid;
+  grid-template-columns: 8.25rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "picture name actions"
+    "picture line line"
+    "picture note note";
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding-block: 1.625rem 1.75rem;
+  border-block-start: var(--rule-width) solid var(--color-rule-strong);
+}
+
+.cast__entry:first-child {
+  border-block-start: var(--rule-thick) solid var(--color-ink);
+}
+
+.cast__entry > .view {
+  grid-area: picture;
+  width: 100%;
+  height: 11rem;
+}
+
+.cast__name {
+  grid-area: name;
+  align-self: center;
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.cast__line {
+  grid-area: line;
+  margin: 0;
+  font-size: 1.3125rem;
+  line-height: 1.35;
+}
+
+.cast__note {
+  grid-area: note;
+  max-width: 62ch;
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: 1.0625rem;
+}
+
+.cast__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.cast__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+/* ---- A character: the picture, and the first words beside it ---- */
+
+.poster {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  background: var(--sol);
+  color: var(--color-paper);
+}
+
+.poster__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-3) clamp(1.5rem, 4vw, 4.5rem) clamp(2rem, 4vw, 4rem) var(--gutter);
+}
+
+.poster .crumb a {
+  color: inherit;
+}
+
+.poster .crumb {
+  margin-block: 0 auto;
+}
+
+.poster h1 {
+  margin-block: var(--space-6) 0;
+  font-size: clamp(2.25rem, 1.4rem + 3.8vw, 5rem);
+  line-height: 1;
+}
+
+.poster__role {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg);
+}
+
+.poster__line {
+  margin: var(--space-5) 0 0;
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.poster .view {
+  min-height: clamp(26rem, 46vw, 40rem);
+}
+
+/* The short description, under the picture. */
+.character-told {
+  margin-block: var(--space-7) var(--space-4);
+  color: var(--color-ink);
+}
+
+/* The buttons that start a chat. */
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block: var(--space-5) 0;
+}
+
+.poster__talk {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+}
+
+/* ---- The conversations of a student: a face, a name, how it began ---- */
+
+.talks {
+  max-width: none;
+  margin: var(--space-4) 0;
+  padding: 0;
+  border-block-start: var(--rule-thick) solid var(--color-ink);
+  list-style: none;
+}
+
+.talks__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding-block: var(--space-3);
+  border-block-end: var(--rule-width) solid var(--color-rule);
+}
+
+.talks__item:hover {
+  background: var(--color-wash);
+}
+
+.talks__item a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.talks__words p {
+  margin: 0;
+}
+
+.talks__when {
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* ---- Narrow screens ---- */
+
+@media (max-width: 68rem) {
+  .book-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .book-body > .book-cast,
+  .book-body > .book-about {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 51rem) {
+  .title-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-end: var(--space-4);
+  }
+
+  .title-row .spoilers {
+    max-width: none;
+    font-size: var(--text-sm);
+  }
+
+  /* On a phone a picture lies beside its words, so the three are soon seen. */
+  .choose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plate {
+    display: grid;
+    grid-template-columns: 43% minmax(0, 1fr);
+  }
+
+  .plate .view {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 18.75rem;
+  }
+
+  .plate__words {
+    padding: 1.125rem;
+  }
+
+  .plate__line {
+    margin-block-end: 0.8rem;
+    font-size: var(--text-lg);
+  }
+
+  .plate__line--told {
+    font-size: 1.0625rem;
+  }
+
+  .plate__name {
+    font-size: 1.125rem;
+  }
+
+  .plate__book {
+    margin-block-end: 0.8rem;
+    font-size: var(--text-sm);
+  }
+
+  .books__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .class-band {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .class-band .view {
+    min-height: 14rem;
+  }
+
+  .class-band__words {
+    padding: var(--space-5) var(--gutter) var(--space-7);
+  }
+
+  .class-band__fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  /* The panorama is pushed sideways with the finger, three and a half characters at a time. */
+  .frieze {
+    grid-auto-columns: 28%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .frieze .view {
+    aspect-ratio: 200 / 480;
+  }
+
+  .frieze__link {
+    font-size: 0.9375rem;
+  }
+
+  .cast__entry {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas:
+      "picture name"
+      "picture line"
+      "picture note"
+      "picture actions";
+    grid-template-rows: auto auto auto 1fr;
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-5);
+  }
+
+  .cast__name {
+    font-size: var(--text-lg);
+  }
+
+  .cast__line {
+    font-size: 1.1875rem;
+  }
+
+  .cast__note {
+    font-size: var(--text-sm);
+  }
+
+  .cast__actions {
+    align-items: flex-start;
+    justify-content: flex-start;
+    margin-block-start: var(--space-2);
+  }
+
+  .poster {
+    grid-template-columns: minmax(0, 1fr) 38%;
+  }
+
+  .poster__words {
+    padding: var(--space-2) var(--space-3) var(--space-5) var(--gutter);
+  }
+
+  .poster h1 {
+    margin-block-start: var(--space-4);
+    font-size: clamp(1.75rem, 8vw, 2.75rem);
+  }
+
+  .poster__role {
+    margin-block-start: var(--space-2);
+    font-size: 1.0625rem;
+  }
+
+  .poster__line {
+    margin-block-start: var(--space-4);
+    font-size: 1.1875rem;
+  }
+
+  .poster .view {
+    min-height: 21rem;
+  }
+
+  .talks__item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .talks__when {
+    grid-column: 2;
+  }
+}

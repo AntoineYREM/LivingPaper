@@ -33,4 +33,4 @@ def test_the_examples_are_not_in_the_library(make_app: AppFactory) -> None:
 
     page = TestClient(app).get("/").text
 
-    assert page.count('class="contents__item"') == 1
+    assert page.count('class="books__item"') == 1

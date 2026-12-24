@@ -15,7 +15,7 @@ from livingpaper.domain.scenery import PALETTES
 from livingpaper.web.config import REPOSITORY_ROOT, WEB
 
 STATIC = WEB / "static"
-ALL_CSS = ["tokens.css", "palettes.css", "base.css", "components.css", "drawings.css", "design.css"]
+ALL_CSS = ["tokens.css", "palettes.css", "base.css", "components.css", "drawings.css", "pages.css", "design.css"]
 COLOR_FILES = {"tokens.css", "palettes.css"}
 COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 TOKEN = re.compile(r"--([a-z0-9-]+)\s*:\s*([^;]+);")

@@ -1,103 +1,132 @@
-{#- The page of a book. (Books/Index.cshtml in .NET.) #}
+{#- The page of a book: its characters side by side in the landscape of the story, then each of them, and what the book is about. #}
 {% extends "layout.html" %}
+{% import "partials/drawing.html" as draw %}
+{% set cast = cast_of(book) if is_done else [] %}
+{% block theme %}ink-{{ cast[0].palette if cast else "cobalt" }}{% endblock %}
 {% block title %}{{ book.title }}{% endblock %}
-{% block content %}
-{% if trial %}
-<p class="crumb"><a href="/teacher/classes/{{ trial.id }}">{{ trial.name }}</a></p>
-{% else %}
-<p class="crumb"><a href="{{ '/' if guest else ('/examples' if is_example else '/') }}">{{ t("nav.backHome") if guest else (t("nav.backToExamples") if is_example else t("nav.backToLibrary")) }}</a></p>
-{% endif %}
-<h1>{{ book.title }}</h1>
-{% if is_done %}
-{% include "partials/spoilers.html" %}
-{% endif %}
+{% block body %}
+<div class="page page--wide">
+    {% if trial %}
+    <p class="crumb"><a href="/teacher/classes/{{ trial.id }}">{{ trial.name }}</a></p>
+    {% else %}
+    <p class="crumb"><a href="{{ '/' if guest else ('/examples' if is_example else '/') }}">{{ t("nav.backHome") if guest else (t("nav.backToExamples") if is_example else t("nav.backToLibrary")) }}</a></p>
+    {% endif %}
+    <div class="title-row">
+        <h1>{{ book.title }}</h1>
+        {% if is_done %}
+        {% include "partials/spoilers.html" %}
+        {% endif %}
+    </div>
+    {% if error %}
+    <div class="alert alert--error" role="alert">
+        <strong class="alert__title">{{ t("books.alert.error") }}</strong>
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
 
-{% if error %}
-<div class="alert alert--error" role="alert">
-    <strong class="alert__title">{{ t("books.alert.error") }}</strong>
-    <p>{{ error }}</p>
-</div>
-{% endif %}
+    {% if notice is not none %}
+    <div class="alert alert--success" role="status">
+        <strong class="alert__title">{{ t("books.alert.done") }}</strong>
+        <p>{{ notice }}</p>
+    </div>
+    {% endif %}
+    {% if is_done %}
+    {% if row.warning is not none %}
+    <div class="alert alert--warning" role="status">
+        <strong class="alert__title">{{ t("books.alert.attention") }}</strong>
+        <p>{{ row.warning }}</p>
+    </div>
+    {% endif %}
 
-{% if notice is not none %}
-<div class="alert alert--success" role="status">
-    <strong class="alert__title">{{ t("books.alert.done") }}</strong>
-    <p>{{ notice }}</p>
+    {% if not chat_available %}
+    {% include "partials/chat_off.html" %}
+    {% endif %}
+    {% endif %}
 </div>
-{% endif %}
 
 {#- The characters come first: they are what the page is for (PAPER-100). What the book is about follows. #}
 {% if is_done %}
-{% if row.warning is not none %}
-<div class="alert alert--warning" role="status">
-    <strong class="alert__title">{{ t("books.alert.attention") }}</strong>
-    <p>{{ row.warning }}</p>
-</div>
-{% endif %}
-
-{% if not chat_available %}
-{% include "partials/chat_off.html" %}
-{% endif %}
-
-<section aria-labelledby="cast">
-    <h2 id="cast" class="cast-title">{{ t("book.cast.title") }}</h2>
-    <ul class="cast">
-        {% for character in characters %}
-        <li class="cast__entry">
-            <h3 class="cast__name">{{ character.name }}</h3>
-            {% set told = book.description_in(character, language) %}
-            <p class="cast__note" lang="{{ told.language }}">{{ told.text }}</p>
-            <div class="cast__actions">
-                {% set talk = talks.get(character.position) %}
-                {% if chat_available and talk %}
-                <a class="button button--small js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat?conversation={{ talk.id }}" aria-label="{{ t('chat.continueWith', name=character.name) }}">{{ t("chat.continue") }}</a>
-                {% endif %}
-                {% if chat_available %}
-                <a class="button button--small button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}" aria-label="{{ t('chat.start', name=character.name) }}">{{ t("chat.cast") }}</a>
-                {% endif %}
-                <a class="cast__link" href="/books/{{ book.id }}/characters/{{ character.position }}{{ "?" ~ trial_query if trial }}" aria-label="{{ t('book.cast.profileLabel', name=character.name) }}">{{ t("book.cast.profile") }}</a>
-            </div>
+{% set asked = "?" ~ trial_query if trial else "" %}
+<nav aria-label="{{ t('book.frieze.chat') if chat_available else t('book.frieze.profile') }}">
+    <ul class="frieze">
+        {% for character in characters[:10] %}
+        {% set who = cast[loop.index0] %}
+        <li>
+            <a class="frieze__link ink-{{ who.palette }}" href="/books/{{ book.id }}/characters/{{ character.position }}{{ "/chat" if chat_available }}{{ asked }}">
+                {{ draw.picture("slice", who) }}
+                <span class="frieze__name">{{ who.name }}</span>
+            </a>
         </li>
         {% endfor %}
     </ul>
-</section>
+</nav>
 
-<hr class="ornament" />
+<div class="page page--wide book-body">
+    <section class="book-cast" aria-labelledby="cast">
+        <h2 id="cast">{{ t("book.cast.title") }}</h2>
+        <ul class="cast">
+            {% for character in characters %}
+            {% set who = cast[loop.index0] %}
+            {% set sheet = "/books/" ~ book.id ~ "/characters/" ~ character.position %}
+            {% set talk = talks.get(character.position) %}
+            <li class="cast__entry ink-{{ who.palette }}">
+                {{ draw.picture("portrait", who) }}
+                <h3 class="cast__name">{{ who.name }}</h3>
+                {% if who.opening %}
+                <p class="cast__line">{{ draw.says(who) }}</p>
+                {% endif %}
+                {% set told = book.description_in(character, language) %}
+                <p class="cast__note" lang="{{ told.language }}">{{ told.text }}</p>
+                <div class="cast__actions">
+                    <a class="cast__link" href="{{ sheet }}{{ asked }}" aria-label="{{ t('book.cast.profileLabel', name=who.name) }}">{{ t("book.cast.profile") }}</a>
+                    {% if chat_available and talk %}
+                    <a class="button button--small js-only" href="{{ sheet }}/chat?conversation={{ talk.id }}" aria-label="{{ t('chat.continueWith', name=who.name) }}">{{ t("chat.continue") }}</a>
+                    {% endif %}
+                    {% if chat_available %}
+                    <a class="button button--small{{ ' button--quiet' if talk }} js-only" href="{{ sheet }}/chat{{ asked }}" aria-label="{{ t('chat.start', name=who.name) }}">{{ t("chat.cast") }}</a>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
 
-<section aria-labelledby="about">
-    <h2 id="about">{{ t("book.about.title") }}</h2>
-    {% set told = book.summary_in(language) %}
-    {% if told %}
-    <p class="lead" lang="{{ told.language }}">{{ told.text }}</p>
-    {% endif %}
-    {% for item in translate_into %}
-    <form class="form" method="post" action="/books/{{ book.id }}?handler=Translate">
-        {{ csrf_input() }}
-        <input type="hidden" name="language" value="{{ item.code }}" />
-        <p class="field__hint">{{ t("book.translate.hint") }}</p>
-        <div class="form__actions">
-            <button class="button button--small button--quiet" type="submit">{{ t("book.translate.action", language=item.native_name) }}</button>
-        </div>
-    </form>
-    {% endfor %}
-    <dl class="entry__facts">
-        {% for label, value in facts %}
-        <dt>{{ label }}</dt><dd>{{ value }}</dd>
+    <section class="book-about" aria-labelledby="about">
+        <h2 id="about">{{ t("book.about.title") }}</h2>
+        {% set told = book.summary_in(language) %}
+        {% if told %}
+        <p class="dropcap" lang="{{ told.language }}">{{ told.text }}</p>
+        {% endif %}
+        {% for item in translate_into %}
+        <form class="form" method="post" action="/books/{{ book.id }}?handler=Translate">
+            {{ csrf_input() }}
+            <input type="hidden" name="language" value="{{ item.code }}" />
+            <p class="field__hint">{{ t("book.translate.hint") }}</p>
+            <div class="form__actions">
+                <button class="button button--small button--quiet" type="submit">{{ t("book.translate.action", language=item.native_name) }}</button>
+            </div>
+        </form>
         {% endfor %}
-    </dl>
-    {% if not guest and export %}
-    <p><a class="button button--small button--quiet" href="/books/{{ book.id }}/export" download>{{ t("books.export") }}</a></p>
-    <p class="field__hint">{{ t("books.export.hintPassages") if export.has_passages else t("books.export.hint") }}</p>
-    {% if export.has_passages %}
-    <p class="field__hint">{{ t("books.export.passages") }}</p>
-    {% endif %}
-    {% if export.omitted != "None" %}
-    <p class="entry__warning">{{ t("books.export.withoutVectors") if export.omitted == "Vectors" else t("books.export.withoutPassages") }}</p>
-    {% endif %}
-    {% endif %}
-</section>
+        <dl class="entry__facts">
+            {% for label, value in facts %}
+            <dt>{{ label }}</dt><dd>{{ value }}</dd>
+            {% endfor %}
+        </dl>
+        {% if not guest and export %}
+        <p><a class="button button--small button--quiet" href="/books/{{ book.id }}/export" download>{{ t("books.export") }}</a></p>
+        <p class="field__hint">{{ t("books.export.hintPassages") if export.has_passages else t("books.export.hint") }}</p>
+        {% if export.has_passages %}
+        <p class="field__hint">{{ t("books.export.passages") }}</p>
+        {% endif %}
+        {% if export.omitted != "None" %}
+        <p class="entry__warning">{{ t("books.export.withoutVectors") if export.omitted == "Vectors" else t("books.export.withoutPassages") }}</p>
+        {% endif %}
+        {% endif %}
+    </section>
+</div>
 {% endif %}
 
+<div class="page">
 {% if is_example and not guest %}
 <div class="alert" role="note">
     <strong class="alert__title">{{ t("book.example.tag") }}</strong>
@@ -113,8 +142,6 @@
 {% endif %}
 
 {% if is_done and passages and not guest %}
-<hr class="ornament" />
-
 <section aria-labelledby="passages">
     <h2 id="passages">{{ t("book.passages.title") }}</h2>
     {#- The same box and script as the progress of an analysis: a done book has only this one. #}
@@ -131,6 +158,7 @@
     </div>
 </section>
 {% endif %}
+</div>
 {% endblock %}
 {% block scripts %}
     <script src="/js/book.js" defer></script>

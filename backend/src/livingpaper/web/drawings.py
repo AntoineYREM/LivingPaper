@@ -24,6 +24,8 @@ class Drawn:
     role: str | None
     opening: tuple[str, ...]
     questions: tuple[str, ...]
+    # The language of the role and of the first words.
+    language: str
 
 
 def drawn(book: Book, character: Character, language: str) -> Drawn:
@@ -32,10 +34,10 @@ def drawn(book: Book, character: Character, language: str) -> Drawn:
     plain = default_scenery(str(book.id), positions)
     scenery = book.scenery or plain
     look = scenery.looks.get(character.position) or plain.looks[character.position]
-    words = look.words.get(language) or look.words.get(SOURCE_LANGUAGE) or CharacterWords()
-    own = look.words.get(language)
+    spoken = language if language in look.words else SOURCE_LANGUAGE
+    words = look.words.get(spoken) or CharacterWords()
     return Drawn(
-        name=(own.name if own else None) or character.name,
+        name=(words.name if spoken == language else None) or character.name,
         palette=look.palette,
         landscape=landscape_sheet(scenery.landscape),
         figure=figure_sheet(look),
@@ -44,7 +46,27 @@ def drawn(book: Book, character: Character, language: str) -> Drawn:
         role=words.role,
         opening=words.opening,
         questions=words.questions,
+        language=spoken,
     )
+
+
+def cast_of(book: Book, language: str) -> list[Drawn]:
+    """The characters of a book, the most important first."""
+    return [drawn(book, character, language) for character in sorted(book.characters, key=lambda item: item.position)]
+
+
+# The pictures of the pages that are not about a book.
+_HEADS = {
+    "class": (
+        Landscape("nuages", "collines", "arbre", ("rond", "maison"), "fleurs"),
+        CharacterLook("celadon", {"corps": "enfant", "cheveux": "boucles", "dos": "sac", "objet": "livres", "taille": 0.86}),
+    ),
+}
+
+
+def head_picture(name: str) -> Drawn:
+    landscape, look = _HEADS[name]
+    return Drawn("", look.palette, landscape_sheet(landscape), figure_sheet(look), "", 0, None, (), (), SOURCE_LANGUAGE)
 
 
 def landscape_sheet(landscape: Landscape) -> str:

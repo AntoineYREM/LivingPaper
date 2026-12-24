@@ -1,6 +1,7 @@
-{#- The list of the books, set like the contents of a book: the title, a dotted line, and what is going on with it. It is part
+{#- The list of the books: the title, what is going on with it, and its characters once it is done. It is part
     of the library and is also served alone (?handler=List), for the page to refresh it while an analysis runs. The attribute
     data-analysis-active tells the script that something is still moving. An empty library leads to the examples (PAPER-100). #}
+{% import "partials/drawing.html" as draw %}
 {% if not rows and has_examples %}
 <div class="empty">
     <p class="empty__title">{{ t("library.try.title") }}</p>
@@ -17,14 +18,13 @@
 </div>
 {% endif %}
 {% if rows %}
-<ul class="contents"{% if rows | selectattr("active") | list %} data-analysis-active{% endif %}>
+<ul class="books"{% if rows | selectattr("active") | list %} data-analysis-active{% endif %}>
     {% for row in rows %}
-    <li class="contents__item">
-        <div class="contents__row">
-            <a class="contents__title" href="/books/{{ row.book.id }}">{{ row.book.title }}</a>
-            <span class="contents__leader" aria-hidden="true"></span>
-            <span class="contents__status status {{ row.status_class }}">{{ row.status }}</span>
-        </div>
+    {% set drawn_cast = cast_of(row.book) if row.book.status == "Done" else [] %}
+    <li class="books__item{{ '' if drawn_cast else ' books__item--plain' }}">
+        <div>
+        <a class="books__title" href="/books/{{ row.book.id }}">{{ row.book.title }}</a>
+        <p class="status {{ row.status_class }}">{{ row.status }}</p>
         {% if row.progress is not none %}
         <p class="contents__meta">{{ row.progress }}</p>
         {% endif %}
@@ -44,7 +44,7 @@
         <p class="contents__meta">{{ t("books.export.passages") }}</p>
         {% endif %}
         <div class="contents__actions">
-            <a class="button button--small button--quiet" href="/books/{{ row.book.id }}">{{ t("library.open") }}</a>
+            <a class="button button--small button--quiet" href="/books/{{ row.book.id }}" aria-label="{{ t('library.open.label', title=row.book.title) }}">{{ t("library.open") }}</a>
             {% if row.book.status == "Done" %}
             <a class="button button--small button--quiet" href="/books/{{ row.book.id }}/export" download aria-label="{{ t('books.export.label', title=row.book.title) }}">{{ t("books.export") }}</a>
             {% endif %}
@@ -67,6 +67,8 @@
                 </form>
             </details>
         </div>
+        </div>
+        {% if drawn_cast %}{{ draw.strip(drawn_cast) }}{% endif %}
     </li>
     {% endfor %}
 </ul>

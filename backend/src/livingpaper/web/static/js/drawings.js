@@ -37,7 +37,11 @@
       Object.hasOwn(Scenes, d.scene)
         ? frame(650, 700, Scenes[d.scene]())
         : frame(650, 700, landscape(d.landscape) + Perso.debout(d.figure, { x: 836, y: 850, echelle: 1.75 })),
-    view: (d) => frame(560, 880, landscape(d.landscape) + Perso.debout(d.figure, { x: 760, y: 856, echelle: 1.6 })),
+    /* The frame has the shape of its element, narrow on a phone, and always holds the character. */
+    view: (d) => {
+      const width = Math.min(1500, Math.max(360, Kit.H * d.shape));
+      return frame(Math.round(Math.max(0, 760 - width * 0.42)), Math.round(width), landscape(d.landscape) + Perso.debout(d.figure, { x: 750, y: 856, echelle: 1.6 }));
+    },
     avatar: (d) => Perso.avatar(d.figure),
   };
 
@@ -46,7 +50,7 @@
     if (!Object.hasOwn(KINDS, kind) || element.firstElementChild) {
       return;
     }
-    element.innerHTML = KINDS[kind]({ landscape: JSON.parse(land || '{}'), figure: JSON.parse(figure || '{}'), place: Number(place) || 0, scene });
+    element.innerHTML = KINDS[kind]({ landscape: JSON.parse(land || '{}'), figure: JSON.parse(figure || '{}'), place: Number(place) || 0, scene, shape: element.clientWidth / element.clientHeight || 1 });
   };
 
   const seen = new IntersectionObserver(

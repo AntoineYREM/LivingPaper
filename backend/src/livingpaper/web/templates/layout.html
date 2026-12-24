@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="{{ asset('css/base.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/components.css') }}" />
     <link rel="stylesheet" href="{{ asset('css/drawings.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/pages.css') }}" />
     {% block styles %}{% endblock %}
 </head>
 <body class="{% block theme %}ink-cobalt{% endblock %}{% if body_class is defined and body_class %} {{ body_class }}{% endif %}">
@@ -28,7 +29,7 @@
     <main id="main">
         {% block head %}{% endblock %}
         {% block body %}
-        <div class="page">
+        <div class="page{% block page_class %}{% endblock %}">
             {% block content %}{% endblock %}
         </div>
         {% endblock %}

@@ -1,11 +1,38 @@
-{#- The sheet of a character. (Books/Character.cshtml in .NET.) #}
+{#- The sheet of a character. #}
 {% extends "layout.html" %}
-{% block title %}{{ character.name }}{% endblock %}
+{% import "partials/drawing.html" as draw %}
+{% set who = drawn(book, character) %}
+{% set sheet = "/books/" ~ book.id ~ "/characters/" ~ character.position %}
+{% set asked = "?" ~ trial_query if trial else "" %}
+{% block theme %}ink-{{ who.palette }}{% endblock %}
+{% block title %}{{ who.name }}{% endblock %}
 {% macro described(id, error) %}{{ id }}-hint{% if error %} {{ id }}-error{% endif %}{% endmacro %}
+{% block head %}
+<div class="poster">
+    <div class="poster__words">
+        <p class="crumb"><a href="/books/{{ book.id }}{{ asked }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
+        <h1>{{ who.name }}</h1>
+        {% if who.role %}
+        <p class="poster__role" lang="{{ who.language }}">{{ who.role }}</p>
+        {% endif %}
+        {% if who.opening %}
+        <p class="poster__line">{{ draw.says(who) }}</p>
+        {% endif %}
+        {#- The chat is offered before the long texts, and again, quietly, once the profile is read (PAPER-100). #}
+        {% if chat_available and talk %}
+        <p class="start">
+            <a class="button button--light js-only" href="{{ sheet }}/chat?conversation={{ talk.id }}">{{ t("chat.continue") }}</a>
+            <a class="button button--on-ink js-only" href="{{ sheet }}/chat">{{ t("chat.new") }}</a>
+        </p>
+        <p class="poster__talk">{{ talk.updated_at | paris }} — {{ talk.opening }}</p>
+        {% elif chat_available %}
+        <p class="start"><a class="button button--light js-only" href="{{ sheet }}/chat{{ asked }}">{{ t("chat.start", name=who.name) }}</a></p>
+        {% endif %}
+    </div>
+    {{ draw.picture("view", who) }}
+</div>
+{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/books/{{ book.id }}{{ "?" ~ trial_query if trial }}">{{ t("nav.backToBook", title=book.title) }}</a></p>
-<h1>{{ character.name }}</h1>
-{% include "partials/spoilers.html" %}
 {% if summary %}
 {% include "partials/error_summary.html" %}
 {% endif %}
@@ -17,23 +44,13 @@
 </div>
 {% endif %}
 
-{#- The chat is offered before the long texts, and again, quietly, once the profile is read (PAPER-100). #}
-{% if chat_available %}
-{% if talk %}
-<p class="start">
-    <a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat?conversation={{ talk.id }}">{{ t("chat.continue") }}</a>
-    <a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat">{{ t("chat.new") }}</a>
-</p>
-<p class="contents__meta start">{{ talk.updated_at | paris }} — {{ talk.opening }}</p>
-{% else %}
-<p class="start"><a class="button js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.start", name=character.name) }}</a></p>
-{% endif %}
-{% else %}
+{% if not chat_available %}
 {% include "partials/chat_off.html" %}
 {% endif %}
 
 {% set told = book.description_in(character, language) %}
-<p class="lead" lang="{{ told.language }}">{{ told.text }}</p>
+<p class="lead character-told" lang="{{ told.language }}">{{ told.text }}</p>
+{% include "partials/spoilers.html" %}
 
 <section aria-labelledby="profile">
     <h2 id="profile">{{ t("character.profile.title") }}</h2>
@@ -45,10 +62,8 @@
 </section>
 
 {% if chat_available and not talk %}
-<p><a class="button button--quiet js-only" href="/books/{{ book.id }}/characters/{{ character.position }}/chat{{ "?" ~ trial_query if trial }}">{{ t("chat.start", name=character.name) }}</a></p>
+<p><a class="button button--quiet js-only" href="{{ sheet }}/chat{{ asked }}">{{ t("chat.start", name=who.name) }}</a></p>
 {% endif %}
-
-<hr class="ornament" />
 
 {% if is_example or guest %}
 {% if is_example and not guest %}

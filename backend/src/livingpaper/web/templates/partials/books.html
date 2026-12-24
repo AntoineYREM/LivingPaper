@@ -1,0 +1,13 @@
+{#- Books to open, for a visitor or a student: each line is one link, the title beside the characters of the book. #}
+{% import "partials/drawing.html" as draw %}
+<ul class="books">
+    {% for book in books %}
+    <li class="books__item books__item--link">
+        <div>
+            <a class="books__title" href="/books/{{ book.id }}">{{ book.title }}</a>
+            <p class="contents__meta">{{ t.plural("public.books.characters", book.characters | length) }}</p>
+        </div>
+        {{ draw.strip(cast_of(book)) }}
+    </li>
+    {% endfor %}
+</ul>

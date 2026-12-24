@@ -1,6 +1,7 @@
-{#- My library: the books, set like the contents of a book. (Index.cshtml in .NET.) #}
+{#- My library: the books, each with its characters. #}
 {% extends "layout.html" %}
 {% block title %}{{ t("library.title") }}{% endblock %}
+{% block page_class %} page--wide{% endblock %}
 {% block content %}
 <h1>{{ t("library.title") }}</h1>
 <p class="lead">{{ t("home.tagline") }}</p>

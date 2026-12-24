@@ -1,13 +1,15 @@
 {#- The conversations of a student, the newest first: who, about which book, when, and how it began. #}
-<ul class="contents">
+{% import "partials/drawing.html" as draw %}
+<ul class="talks">
     {% for item in conversations %}
-    <li class="contents__item">
-        <div class="contents__row">
-            <a class="contents__title" href="/books/{{ item.book_id }}/characters/{{ item.character_position }}/chat?conversation={{ item.id }}">{{ item.character_name }}</a>
-            <span class="contents__leader" aria-hidden="true"></span>
-            <span class="contents__status">{{ item.updated_at | paris }}</span>
+    {% set who = faces.get(item.id) %}
+    <li class="talks__item">
+        {% if who %}{{ draw.avatar(who) }}{% else %}<span class="avatar"></span>{% endif %}
+        <div class="talks__words">
+            <a class="contents__title" href="/books/{{ item.book_id }}/characters/{{ item.character_position }}/chat?conversation={{ item.id }}">{{ who.name if who else item.character_name }}</a>
+            <p class="contents__meta">{{ item.book_title }}{% if item.blocked %} — {{ t("student.conversations.blocked") }}{% elif item.opening %} — {{ item.opening }}{% endif %}</p>
         </div>
-        <p class="contents__meta">{{ item.book_title }}{% if item.blocked %} — {{ t("student.conversations.blocked") }}{% elif item.opening %} — {{ item.opening }}{% endif %}</p>
+        <span class="talks__when">{{ item.updated_at | paris }}</span>
     </li>
     {% endfor %}
 </ul>

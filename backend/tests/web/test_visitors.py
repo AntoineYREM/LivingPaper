@@ -349,7 +349,7 @@ def test_personal_mode_home_stays_the_library(client: TestClient) -> None:
     assert client.get("/admin").status_code == 404
 
 
-def test_the_admin_offers_the_included_books_and_the_home_page_shows_their_famous_lines(
+def test_the_admin_offers_the_included_books_and_the_home_page_says_their_first_words(
     platform: tuple[TestClient, FastAPI, str], clock: FrozenClock
 ) -> None:
     client, app, secret = platform
@@ -364,10 +364,12 @@ def test_the_admin_offers_the_included_books_and_the_home_page_shows_their_famou
 
     assert posted.status_code == 302
     assert "handler=Starters" in before and "handler=Starters" not in after
-    assert english.text.count('class="plate"') == 3
+    assert english.text.count('class="plate ink-') == 3
     assert 'href="/books/madame-bovary/characters/1/chat"' in english.text
-    assert "Curiouser and curiouser!" in text_of(english.text)
-    assert "me suis-je mariée" in text_of(french.text)
+    assert "I can’t keep the same height." in text_of(english.text)
+    assert "On ne regarde que mon nez, jamais mes vers." in text_of(french.text)
+    # The class of a visitor is asked for here too, by the form of the Class tab.
+    assert 'action="/class"' in english.text and 'name="code"' in english.text
 
 
 def test_with_no_model_the_characters_lead_to_their_profile(platform: tuple[TestClient, FastAPI, str]) -> None:
@@ -376,4 +378,4 @@ def test_with_no_model_the_characters_lead_to_their_profile(platform: tuple[Test
 
     home = client.get("/").text
 
-    assert home.count('class="plate"') == 3 and "/chat" not in home
+    assert home.count('class="plate ink-') == 3 and "/chat" not in home
