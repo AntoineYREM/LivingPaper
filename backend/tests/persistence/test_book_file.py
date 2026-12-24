@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from livingpaper.domain.book import Book, BookId, BookStatus
+from livingpaper.domain.scenery import default_scenery
 from livingpaper.persistence.book_file import (
     CURRENT_SCHEMA_VERSION,
     BookFileError,
@@ -55,6 +56,21 @@ def test_a_book_written_then_read_is_the_same_book() -> None:
     book.index_done, book.index_total = 2, 3
 
     assert book_from_json(json.dumps(book_to_document(book)).encode(), book.id) == book
+
+
+def test_the_scenery_of_a_book_is_kept_in_its_file() -> None:
+    book = complete_book()
+    book.scenery = default_scenery("argan", [1, 2])
+
+    assert book_from_json(json.dumps(book_to_document(book)).encode(), book.id).scenery == book.scenery
+
+
+@pytest.mark.parametrize("scenery", ["night", 4, ["sky"], {}, {"landscape": "sea"}])
+def test_a_scenery_that_draws_nothing_never_refuses_a_book(scenery: object) -> None:
+    book = complete_book()
+    document = {**book_to_document(book), "scenery": scenery}
+
+    assert book_from_json(json.dumps(document).encode(), book.id).scenery is None
 
 
 def test_the_file_holds_only_the_documented_fields() -> None:

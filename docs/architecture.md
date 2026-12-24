@@ -114,6 +114,10 @@ Every port is faked in the tests: **no test calls a real AI provider.**
   (`web/visitor.py`). The reply uses the model, moderation and budget of the class; no conversation and no alert is stored.
 - **Texts in the language of the reader** (`BookTranslator`, PAPER-164): `translations` in the file of a book, optional, holds the
   summary and the short descriptions, written once by the analysis model on a click.
+- **The look of a book** (`domain/scenery.py`, PAPER-168): `scenery` in the file of a book, optional, names the pieces of its landscape
+  and, for each character, a palette, clothes, a role and first words by language. It is untrusted like the rest of the file: only the
+  words of the kits are kept, and a wrong detail never refuses a book. `web/drawings.py` gives it to the pages as data attributes and
+  `static/js/drawings.js` draws it in the browser. A book without one gets a simple scenery computed from its id.
 - **Passages that travel** (PAPER-88): the file of an export or of an example also holds the passages and vectors
   (`passageIndex`; the books of the library keep theirs in `rag.db`). Vectors that come with a file are kept as not checked, and
   `BookIndexer` verifies them with one passage before the chat may use them. The same queue indexes books, indexes examples (apart,

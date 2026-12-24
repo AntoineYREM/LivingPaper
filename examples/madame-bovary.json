@@ -131,6 +131,427 @@
       ]
     }
   },
+  "scenery": {
+    "landscape": {
+      "sky": "nuages",
+      "horizon": "champs",
+      "subject": "clocher",
+      "companions": [
+        "peuplier",
+        "meule"
+      ],
+      "foreground": "bles",
+      "year": 1846,
+      "imaginary": false,
+      "seed": 5
+    },
+    "characters": [
+      {
+        "position": 1,
+        "palette": "corail",
+        "scene": "hauteur",
+        "figure": {
+          "corps": "fin",
+          "nez": "droit",
+          "cheveux": "bandeaux",
+          "chapeau": "capeline",
+          "col": "dentelle",
+          "garni": "ceinture",
+          "objet": "ombrelle",
+          "teinte": "mil"
+        },
+        "words": {
+          "en": {
+            "role": "Dreamy wife",
+            "opening": [
+              "I have too many dresses and far too few parties.",
+              "What’s the most beautiful thing you’ve ever seen?"
+            ],
+            "questions": [
+              "How do you choose your new dresses?",
+              "What did the Vaubyessard ball leave you?",
+              "May I try on your favourite necklace?"
+            ]
+          },
+          "fr": {
+            "role": "Épouse rêveuse",
+            "opening": [
+              "J’ai trop de robes et trop peu de fêtes.",
+              "Quelle est la plus belle chose que vous ayez vue ?"
+            ],
+            "questions": [
+              "Comment choisissez-vous vos robes neuves ?",
+              "Que vous a laissé le bal de Vaubyessard ?",
+              "Puis-je essayer votre collier préféré ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 2,
+        "palette": "celadon",
+        "figure": {
+          "corps": "large",
+          "nez": "rond",
+          "cheveux": "court",
+          "poils": "favoris",
+          "chapeau": "casquette",
+          "col": "haut",
+          "garni": "gilet",
+          "objet": "valise"
+        },
+        "words": {
+          "en": {
+            "role": "Country doctor",
+            "opening": [
+              "People call me for everything except a real talk.",
+              "I’ll gladly listen to what you’ve already broken."
+            ],
+            "questions": [
+              "How do you set a broken leg?",
+              "Why did you leave the village of Tostes?",
+              "What dish comforts you after a house call?"
+            ]
+          },
+          "fr": {
+            "role": "Médecin de campagne",
+            "opening": [
+              "On m’appelle pour tout, sauf pour causer.",
+              "J’écoute volontiers ce que vous avez déjà cassé."
+            ],
+            "questions": [
+              "Comment remettez-vous une jambe cassée ?",
+              "Pourquoi avez-vous quitté le village de Tostes ?",
+              "Quel plat vous console après une visite ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 3,
+        "palette": "citron",
+        "figure": {
+          "corps": "rond",
+          "nez": "busque",
+          "cheveux": "couronne",
+          "poils": "lunettes",
+          "chapeau": "fez",
+          "col": "papillon",
+          "garni": "gilet",
+          "objet": "fioles",
+          "tissu": "mil"
+        },
+        "words": {
+          "en": {
+            "role": "Pompous pharmacist",
+            "opening": [
+              "My pharmacy is worth more than any church.",
+              "Which modern invention impresses you most?"
+            ],
+            "questions": [
+              "What do you sell most often here?",
+              "Why do you argue so much with Bournisien?",
+              "What golden title would you love to wear?"
+            ]
+          },
+          "fr": {
+            "role": "Pharmacien vaniteux",
+            "opening": [
+              "Ma pharmacie vaut mieux qu’une église.",
+              "Quelle invention moderne vous impressionne le plus ?"
+            ],
+            "questions": [
+              "Que vendez-vous le plus souvent ici ?",
+              "Pourquoi disputez-vous tant avec Bournisien ?",
+              "Quel titre doré aimeriez-vous porter ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 4,
+        "palette": "braise",
+        "figure": {
+          "corps": "manteau",
+          "nez": "droit",
+          "cheveux": "raie",
+          "poils": "moustache",
+          "chapeau": "melon",
+          "col": "foulard",
+          "garni": "boutons",
+          "objet": "canne"
+        },
+        "words": {
+          "en": {
+            "role": "Cynical landowner",
+            "opening": [
+              "A horse obeys me faster than any neighbour.",
+              "I’m waiting for one detail about you that surprises me."
+            ],
+            "questions": [
+              "How many horses do you keep at home?",
+              "Why do you come to Yonville so often?",
+              "How do you chase boredom in the countryside?"
+            ]
+          },
+          "fr": {
+            "role": "Propriétaire cynique",
+            "opening": [
+              "Un cheval m’obéit plus vite qu’un voisin.",
+              "J’attends un détail qui me surprenne sur vous."
+            ],
+            "questions": [
+              "Combien de chevaux nourrissez-vous chez vous ?",
+              "Pourquoi venez-vous si souvent à Yonville ?",
+              "Comment chassez-vous l’ennui à la campagne ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 5,
+        "palette": "mauve",
+        "figure": {
+          "nez": "fin",
+          "cheveux": "raie",
+          "col": "cravate",
+          "garni": "boutons",
+          "objet": "livre",
+          "tissu": "mil"
+        },
+        "words": {
+          "en": {
+            "role": "Romantic clerk",
+            "opening": [
+              "I copy legal papers, but I’d rather copy the sea.",
+              "Which book would you take far away from here?"
+            ],
+            "questions": [
+              "What do you copy all day at the office?",
+              "What do you talk about so long with Emma?",
+              "Which poem do you read when nobody sees?"
+            ]
+          },
+          "fr": {
+            "role": "Clerc romanesque",
+            "opening": [
+              "Je copie des actes, mais j’aimerais copier la mer.",
+              "Quel livre emporteriez-vous très loin d’ici ?"
+            ],
+            "questions": [
+              "Que copiez-vous toute la journée au bureau ?",
+              "De quoi parlez-vous si longtemps avec Emma ?",
+              "Quel poème lisez-vous quand personne ne voit ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 6,
+        "palette": "brique",
+        "figure": {
+          "corps": "large",
+          "nez": "pointu",
+          "cheveux": "court",
+          "chapeau": "haut",
+          "col": "haut",
+          "garni": "gilet",
+          "objet": "etoffe"
+        },
+        "words": {
+          "en": {
+            "role": "Cunning draper",
+            "opening": [
+              "This cloth almost sells itself.",
+              "Pick a colour and I’ll find the fabric."
+            ],
+            "questions": [
+              "How do you set the price of a shawl?",
+              "What do you often offer Madame Bovary?",
+              "Would you give me a tiny discount?"
+            ]
+          },
+          "fr": {
+            "role": "Marchand rusé",
+            "opening": [
+              "Cette étoffe se vend presque toute seule.",
+              "Choisissez une couleur, je trouve l’étoffe."
+            ],
+            "questions": [
+              "Comment fixez-vous le prix d’un châle ?",
+              "Que proposez-vous souvent à Madame Bovary ?",
+              "Me feriez-vous un tout petit rabais ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 7,
+        "palette": "ardoise",
+        "figure": {
+          "corps": "soutane",
+          "nez": "rond",
+          "cheveux": "couronne",
+          "col": "romain",
+          "garni": "croix",
+          "objet": "livres",
+          "tissu": "sol"
+        },
+        "words": {
+          "en": {
+            "role": "Village priest",
+            "opening": [
+              "Here people pray fast and eat for a long time.",
+              "Tell me what weighs on your heart."
+            ],
+            "questions": [
+              "What do you do between two masses?",
+              "Why does Homais pick fights with you?",
+              "Which jam do you prefer after mass?"
+            ]
+          },
+          "fr": {
+            "role": "Curé de village",
+            "opening": [
+              "Ici on prie vite et on mange longtemps.",
+              "Confiez-moi ce qui vous pèse sur le cœur."
+            ],
+            "questions": [
+              "Que faites-vous entre deux messes ?",
+              "Pourquoi Homais vous cherche-t-il querelle ?",
+              "Quelle confiture préférez-vous après la messe ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 8,
+        "palette": "prune",
+        "figure": {
+          "corps": "voute",
+          "nez": "busque",
+          "cheveux": "court",
+          "chapeau": "coiffe",
+          "col": "chale",
+          "garni": "aucun",
+          "objet": "pieces",
+          "bas": "robe",
+          "accent": "mil"
+        },
+        "words": {
+          "en": {
+            "role": "Thrifty mother-in-law",
+            "opening": [
+              "Here they throw money around like crumbs.",
+              "How long do you keep an old coat?"
+            ],
+            "questions": [
+              "How do you count every coin at home?",
+              "Why do you scold Emma’s spending?",
+              "What do you want Berthe to learn?"
+            ]
+          },
+          "fr": {
+            "name": "Madame Bovary mère",
+            "role": "Belle-mère économe",
+            "opening": [
+              "Ils jettent l’argent comme des miettes ici.",
+              "Combien de temps gardez-vous un vieux manteau ?"
+            ],
+            "questions": [
+              "Comment comptez-vous chaque sou à la maison ?",
+              "Pourquoi grondez-vous les dépenses d’Emma ?",
+              "Que voulez-vous apprendre à Berthe ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 9,
+        "palette": "tilleul",
+        "figure": {
+          "corps": "enfant",
+          "nez": "court",
+          "cheveux": "natte",
+          "chapeau": "ruban",
+          "col": "claudine",
+          "garni": "aucun",
+          "objet": "jouet",
+          "bas": "jupe",
+          "tissu": "toit",
+          "accent": "lum",
+          "taille": 0.72
+        },
+        "words": {
+          "en": {
+            "role": "Little daughter",
+            "opening": [
+              "Nobody really wants to play with me.",
+              "How do you build a fort at your place?"
+            ],
+            "questions": [
+              "What do you like to draw when you’re alone?",
+              "Where does your papa take you walking?",
+              "How would you teach me your best game?"
+            ]
+          },
+          "fr": {
+            "role": "Petite fille",
+            "opening": [
+              "Personne ne veut vraiment jouer avec moi.",
+              "Comment construit-on un fort chez vous ?"
+            ],
+            "questions": [
+              "Qu’aimez-vous dessiner quand vous êtes seule ?",
+              "Où votre papa vous emmène-t-il marcher ?",
+              "Comment m’apprendriez-vous votre meilleur jeu ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 10,
+        "palette": "cobalt",
+        "figure": {
+          "corps": "enfant",
+          "nez": "court",
+          "cheveux": "court",
+          "chapeau": "casquette",
+          "col": "claudine",
+          "garni": "tablier",
+          "objet": "fioles",
+          "bas": "pantalon",
+          "taille": 0.98
+        },
+        "words": {
+          "en": {
+            "role": "Shy apprentice",
+            "opening": [
+              "These jars are bigger than my arms.",
+              "What’s a hard job you’ve already learned?"
+            ],
+            "questions": [
+              "What must you learn at Homais’s shop?",
+              "Why do you help Madame Bovary so often?",
+              "Which jar intimidates you most here?"
+            ]
+          },
+          "fr": {
+            "role": "Apprenti timide",
+            "opening": [
+              "Ces bocaux sont plus gros que mes bras.",
+              "Quel travail difficile avez-vous déjà appris ?"
+            ],
+            "questions": [
+              "Que devez-vous apprendre chez Homais ?",
+              "Pourquoi aidez-vous si souvent Madame Bovary ?",
+              "Quel bocal vous intimide le plus ici ?"
+            ]
+          }
+        }
+      }
+    ]
+  },
   "passageIndex": {
     "model": "bge-m3",
     "vectorSize": 1024,

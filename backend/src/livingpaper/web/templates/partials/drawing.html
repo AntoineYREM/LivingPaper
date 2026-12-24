@@ -1,0 +1,13 @@
+{#- The pictures (js/drawings.js draws them). who: a Drawn (web/drawings.py). #}
+{% macro picture(kind, who, class="") -%}
+<span class="view ink-{{ who.palette }}{{ ' ' ~ class if class }}" aria-hidden="true" data-draw="{{ kind }}" data-landscape="{{ who.landscape }}" data-figure="{{ who.figure }}" data-place="{{ who.place }}"{% if who.scene %} data-scene="{{ who.scene }}"{% endif %}></span>
+{%- endmacro %}
+
+{% macro avatar(who) -%}
+<span class="avatar ink-{{ who.palette }}" aria-hidden="true" data-draw="avatar" data-figure="{{ who.figure }}"></span>
+{%- endmacro %}
+
+{#- The band of a book: its ten first characters in the panorama. #}
+{% macro strip(cast) -%}
+<span class="strip" aria-hidden="true">{% for who in cast[:10] %}{{ picture("slice", who) }}{% endfor %}</span>
+{%- endmacro %}

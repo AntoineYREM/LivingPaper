@@ -1,0 +1,68 @@
+/*
+  The pictures: landscapes and characters drawn by js/drawings.js with the inks of a palette (palettes.css).
+*/
+
+/* Before it is drawn, or without JavaScript, a picture is the sky of its palette over its ground. */
+.view {
+  display: block;
+  overflow: hidden;
+  background: linear-gradient(var(--s1), var(--s3) 70%, var(--sol) 70%);
+}
+
+.view svg {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.plates {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The stars come out at night only. */
+.draw-stars {
+  opacity: var(--nuit);
+}
+
+/* At night, a standing character takes the light: the same pieces, with four inks made lighter. By day nothing changes. */
+.draw-day {
+  --day-sol: var(--sol);
+  --day-pres: var(--pres);
+  --day-mil: var(--mil);
+  --day-toit: var(--toit);
+}
+
+.draw-lit {
+  --sol: color-mix(in srgb, var(--omb) calc(var(--nuit) * 42%), var(--day-sol));
+  --pres: color-mix(in srgb, var(--omb) calc(var(--nuit) * 78%), var(--day-pres));
+  --mil: color-mix(in srgb, var(--mur) calc(var(--nuit) * 60%), var(--day-mil));
+  --toit: color-mix(in oklch, var(--a) calc(var(--nuit) * 42%), var(--day-toit));
+}
+
+/* The panorama of a book, one slice for each character, side by side. */
+.strip {
+  display: flex;
+}
+
+.strip .view {
+  flex: 1 1 0;
+  min-width: 0;
+  aspect-ratio: 200 / 440;
+}
+
+.avatar {
+  flex: none;
+  display: block;
+  width: 3.125rem;
+  height: 3.125rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--s3);
+}
+
+.avatar svg {
+  width: 100%;
+  height: 100%;
+}

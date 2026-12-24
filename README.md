@@ -24,7 +24,7 @@ book](#the-passages-of-the-book-optional) and their vectors, made with `bge-m3`.
 
 ## Screenshots
 
-The shipped examples, in the interface. Black ink on white paper, like a printed novel.
+The shipped examples, in the interface. The pictures show the look of version 0.9; the next one is illustrated.
 
 | The examples | The characters of a book | Chat with a character |
 |---|---|---|

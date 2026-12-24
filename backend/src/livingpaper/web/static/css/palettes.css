@@ -1,0 +1,314 @@
+/*
+  The inks of the drawings: 16 palettes, one class each. A character has one palette, chosen with the scenery of its book
+  (domain/scenery.py), and everything of that character is printed with it: its picture, its card, its chat.
+  The twelve inks are those of js/landscapes.js (a browser test checks that they are equal), named as in the kit: three skies
+  (s1, s2, s3), the sun or the moon (a), three distances (loin, mil, pres), the ground (sol), walls and their shade (mur, omb), roofs
+  (toit) and lights (lum). ble: wheat, always golden. nuit: 1 when the landscape is dark.
+  Two more are for the interface: clair, the light ink of the buttons on the ground; fond, the pale sky behind the messages.
+  White on --sol, --clair on --sol, and --sol on white reach WCAG AA (tests/web/test_design_system.py). No words on --fond itself:
+  it is dark in the palettes of the night.
+*/
+
+.ink-corail {
+  --s1: #f4866f;
+  --s2: #f8a78c;
+  --s3: #fccab4;
+  --a: #fff3d0;
+  --loin: #d0708a;
+  --mil: #9a4a78;
+  --pres: #672f60;
+  --sol: #3a1d44;
+  --mur: #ffede4;
+  --omb: #ebb4ac;
+  --toit: #d23b3f;
+  --lum: #ffd25e;
+  --ble: #ffd25e;
+  --nuit: 0;
+  --clair: #ffd25e;
+  --fond: #fccab4;
+}
+
+.ink-brique {
+  --s1: #e5573c;
+  --s2: #ee7c57;
+  --s3: #f6a57e;
+  --a: #ffe9a8;
+  --loin: #b93c3a;
+  --mil: #8e2b35;
+  --pres: #66202e;
+  --sol: #3f1523;
+  --mur: #ffeadb;
+  --omb: #f0b79a;
+  --toit: #1f5560;
+  --lum: #ffd25e;
+  --ble: #ffd25e;
+  --nuit: 0;
+  --clair: #ffd25e;
+  --fond: #f6a57e;
+}
+
+.ink-safran {
+  --s1: #f9b21f;
+  --s2: #fbc648;
+  --s3: #fddc83;
+  --a: #ffffff;
+  --loin: #e98932;
+  --mil: #c9572c;
+  --pres: #933425;
+  --sol: #561d1d;
+  --mur: #fff8e6;
+  --omb: #f3ce95;
+  --toit: #17606a;
+  --lum: #17606a;
+  --ble: #ffe48a;
+  --nuit: 0;
+  --clair: #ffe48a;
+  --fond: #fbc648;
+}
+
+.ink-citron {
+  --s1: #ffdb2e;
+  --s2: #ffe561;
+  --s3: #fff09b;
+  --a: #f2603c;
+  --loin: #a5c548;
+  --mil: #5b9c56;
+  --pres: #2c6e50;
+  --sol: #154639;
+  --mur: #ffffff;
+  --omb: #dde5b9;
+  --toit: #e4483b;
+  --lum: #174a40;
+  --ble: #ffdb2e;
+  --nuit: 0;
+  --clair: #ffdb2e;
+  --fond: #ffdb2e;
+}
+
+.ink-tilleul {
+  --s1: #bfd45c;
+  --s2: #d2e082;
+  --s3: #e6eeb2;
+  --a: #ffffff;
+  --loin: #95ab42;
+  --mil: #687f33;
+  --pres: #475c2a;
+  --sol: #2a3b1f;
+  --mur: #ffffff;
+  --omb: #dae2b9;
+  --toit: #b8432c;
+  --lum: #f6c23f;
+  --ble: #f6c23f;
+  --nuit: 0;
+  --clair: #f6c23f;
+  --fond: #d2e082;
+}
+
+.ink-prairie {
+  --s1: #7cc8e0;
+  --s2: #a5dae6;
+  --s3: #d3eeea;
+  --a: #ffd63f;
+  --loin: #8cc065;
+  --mil: #569848;
+  --pres: #2f6f3d;
+  --sol: #14412c;
+  --mur: #ffffff;
+  --omb: #d6e3cb;
+  --toit: #db463a;
+  --lum: #2b5f7a;
+  --ble: #ffd63f;
+  --nuit: 0;
+  --clair: #ffd63f;
+  --fond: #a5dae6;
+}
+
+.ink-celadon {
+  --s1: #72c6ae;
+  --s2: #9bd7c0;
+  --s3: #c8ead7;
+  --a: #fff3b0;
+  --loin: #57a395;
+  --mil: #2a7c75;
+  --pres: #185a5a;
+  --sol: #0d3a41;
+  --mur: #ffffff;
+  --omb: #c5dfd9;
+  --toit: #e55f3b;
+  --lum: #f8c64b;
+  --ble: #f8c64b;
+  --nuit: 0;
+  --clair: #f8c64b;
+  --fond: #9bd7c0;
+}
+
+.ink-lagune {
+  --s1: #0f7886;
+  --s2: #22929a;
+  --s3: #4cafac;
+  --a: #ffe08a;
+  --loin: #0e6474;
+  --mil: #0b5063;
+  --pres: #093d50;
+  --sol: #062838;
+  --mur: #e6f6ef;
+  --omb: #a2d2cb;
+  --toit: #f4785a;
+  --lum: #ffd25e;
+  --ble: #ffd25e;
+  --nuit: 1;
+  --clair: #ffd25e;
+  --fond: #3d9192;
+}
+
+.ink-givre {
+  --s1: #b4dbec;
+  --s2: #cfe8f2;
+  --s3: #e9f5fa;
+  --a: #f26b4e;
+  --loin: #96c0d8;
+  --mil: #689bbd;
+  --pres: #396f94;
+  --sol: #1a4060;
+  --mur: #ffffff;
+  --omb: #c2dae8;
+  --toit: #c9413a;
+  --lum: #f7b93e;
+  --ble: #f7b93e;
+  --nuit: 0;
+  --clair: #f7b93e;
+  --fond: #b4dbec;
+}
+
+.ink-cobalt {
+  --s1: #3b78da;
+  --s2: #689be7;
+  --s3: #a2c4f3;
+  --a: #ffe37a;
+  --loin: #2e5dbd;
+  --mil: #21479a;
+  --pres: #193377;
+  --sol: #111f4b;
+  --mur: #ffffff;
+  --omb: #c0d3f3;
+  --toit: #f0633e;
+  --lum: #ffd25e;
+  --ble: #ffd25e;
+  --nuit: 0;
+  --clair: #ffd25e;
+  --fond: #a2c4f3;
+}
+
+.ink-nuit {
+  --s1: #14245a;
+  --s2: #1f3677;
+  --s3: #2f4f98;
+  --a: #fff0b8;
+  --loin: #1a2d69;
+  --mil: #13225a;
+  --pres: #0e1a48;
+  --sol: #0a1233;
+  --mur: #93a9e2;
+  --omb: #6c83c6;
+  --toit: #d0566e;
+  --lum: #ffd25e;
+  --ble: #ffd25e;
+  --nuit: 1;
+  --clair: #ffd25e;
+  --fond: #274282;
+}
+
+.ink-ardoise {
+  --s1: #96adc0;
+  --s2: #b5c6d3;
+  --s3: #d6e0e7;
+  --a: #ffffff;
+  --loin: #778fa5;
+  --mil: #526b85;
+  --pres: #384e65;
+  --sol: #203144;
+  --mur: #fafbfc;
+  --omb: #c5d1db;
+  --toit: #8f3636;
+  --lum: #f2b544;
+  --ble: #f2b544;
+  --nuit: 0;
+  --clair: #f2b544;
+  --fond: #b5c6d3;
+}
+
+.ink-mauve {
+  --s1: #b39be2;
+  --s2: #cab7ec;
+  --s3: #e3d7f6;
+  --a: #ffe37a;
+  --loin: #8d75c8;
+  --mil: #6750a7;
+  --pres: #473781;
+  --sol: #2b2156;
+  --mur: #ffffff;
+  --omb: #d5c8ee;
+  --toit: #e0507a;
+  --lum: #f8c64b;
+  --ble: #f8c64b;
+  --nuit: 0;
+  --clair: #f8c64b;
+  --fond: #e3d7f6;
+}
+
+.ink-prune {
+  --s1: #4a2a6b;
+  --s2: #653b82;
+  --s3: #89539c;
+  --a: #ffd9a0;
+  --loin: #3f2560;
+  --mil: #341d52;
+  --pres: #291642;
+  --sol: #1c0f30;
+  --mur: #c9a2d8;
+  --omb: #9b6fb2;
+  --toit: #e8637a;
+  --lum: #ffd25e;
+  --ble: #ffd25e;
+  --nuit: 1;
+  --clair: #ffd25e;
+  --fond: #714484;
+}
+
+.ink-rose {
+  --s1: #f38fb1;
+  --s2: #f7aec6;
+  --s3: #fbd0dc;
+  --a: #ffffff;
+  --loin: #da6793;
+  --mil: #a93d72;
+  --pres: #792756;
+  --sol: #4a153a;
+  --mur: #fff6f6;
+  --omb: #f2bdcb;
+  --toit: #256a70;
+  --lum: #f7c548;
+  --ble: #f7c548;
+  --nuit: 0;
+  --clair: #f7c548;
+  --fond: #fbd0dc;
+}
+
+.ink-braise {
+  --s1: #5e1231;
+  --s2: #911d39;
+  --s3: #cc3c3c;
+  --a: #ffa04e;
+  --loin: #741532;
+  --mil: #54102b;
+  --pres: #3b0b23;
+  --sol: #250718;
+  --mur: #ee9a80;
+  --omb: #bb5f59;
+  --toit: #30091f;
+  --lum: #ffc24b;
+  --ble: #ffc24b;
+  --nuit: 1;
+  --clair: #ffc24b;
+  --fond: #a73034;
+}

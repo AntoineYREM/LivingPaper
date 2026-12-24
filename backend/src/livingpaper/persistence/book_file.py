@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
 from livingpaper.domain.book import SOURCE_LANGUAGE, Book, BookId, BookStatus, BookTexts, Character
+from livingpaper.domain.scenery import read_scenery, scenery_document
 
 # 2 added the story of the book (storySummary). 3: the id is a slug of the title instead of 32 hexadecimal characters. 4 added the
 # short summary of the plot (plotSummary), and the passages in the file of an export or an example (passageIndex).
@@ -101,6 +102,8 @@ class _BookShape(_Shape):
     finished_at: str | None = None
     characters: list[_CharacterShape | None] | None = None
     translations: dict[str, _TranslationShape] | None = None
+    # Read by read_scenery, which keeps what it knows: a wrong word in a picture is no reason to refuse a book.
+    scenery: Any = None
     passage_index: _PassageIndexShape | None = None
 
 
@@ -253,6 +256,7 @@ def _to_book(shape: _BookShape, moments: list[datetime | None], expected_id: Boo
         ],
     )
     book.translations = _translations(shape, book)
+    book.scenery = read_scenery(shape.scenery, [character.position for character in book.characters])
     violations = book.find_limit_violations()
     if violations:
         raise BookFileError(f"text longer than allowed: {', '.join(violations)}")
@@ -328,6 +332,7 @@ def book_to_document(book: Book, passage_index: dict[str, Any] | None = None) ->
             ],
         ),
         ("translations", _translations_document(book)),
+        ("scenery", scenery_document(book.scenery) if book.scenery else None),
         ("passageIndex", passage_index),
     ]
     return {name: value for name, value in fields if value is not None}

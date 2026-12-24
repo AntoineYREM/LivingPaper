@@ -126,7 +126,7 @@ def test_the_chat_page_gives_the_script_its_words_and_where_to_send(make_app: Ap
 
     page = Site(make_app, book).client.get(f"/books/{book.id}/characters/1/chat").text
 
-    assert 'class="is-chat"' in page and f'data-endpoint="/books/{book.id}/characters/1/chat?handler=Message"' in page
+    assert ' is-chat"' in page and f'data-endpoint="/books/{book.id}/characters/1/chat?handler=Message"' in page
     texts = json.loads(
         page[page.index('id="chat-texts">') + len('id="chat-texts">') : page.index("</script>", page.index('id="chat-texts"'))]
     )

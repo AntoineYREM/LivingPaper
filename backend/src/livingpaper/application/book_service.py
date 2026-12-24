@@ -198,6 +198,8 @@ class BookService:
             )
             if changed.short_description != book.characters[index].short_description:
                 book.forget_description(position)
+            if changed.name != book.characters[index].name and book.scenery is not None:
+                book.scenery = book.scenery.without_name(position)
             book.characters[index] = changed
             self.books.save(book)
             return UpdateCharacterResult(CharacterUpdateOutcome.SAVED, character=changed)

@@ -236,13 +236,17 @@ through the Jinja filters `paris`, `day` and `money`.
 
 ## UI rules
 
-- Visual identity: a **printed novel**. Black text on white paper, refined serif typography (headings and body),
-  generous margins and line spacing, small details such as drop caps or ornaments. Sober, centered layout with a
-  maximum width. Works on phone and desktop. Decisions and tokens live in `DESIGN.md`.
+- Visual identity: an **illustrated edition**, chosen by the owner (PAPER-168). Black text on white paper in one strong serif
+  (Vollkorn), and large flat pictures of landscapes and characters, drawn in the browser by two kits (`js/landscapes.js`,
+  `js/figures.js`, `js/scenes.js`, called by `js/drawings.js`) with the inks of a palette. Works on phone and desktop. Decisions and
+  tokens live in `DESIGN.md`. A picture is decoration: the words of the page say everything.
+- A book carries its `scenery` (`domain/scenery.py`): the pieces of its landscape, and for each character a palette, clothes, a role
+  and first words by language. It only names pieces of the kits; unknown words are dropped, and a book without one gets a simple
+  scenery. The words of the server and of the kits are the same lists (checked in `tests/e2e/test_drawings.py`).
 - Use the `emil-design-eng` skill (https://github.com/emilkowalski/skills) for design and motion decisions when it is
   installed, and the Impeccable skill for critique and finishing. `PRODUCT.md` (what the product is for), `DESIGN.md`
   (the visual system) and `.impeccable/` (surface briefs, `design.json`) hold their context: read them before touching
-  the interface. Colors, sizes and spaces live in `backend/src/livingpaper/web/static/css/tokens.css` only; tests check contrast (AA) from it.
+  the interface. Colors, sizes and spaces live in `backend/src/livingpaper/web/static/css/tokens.css` only, and the inks of the 16 palettes in `palettes.css`; tests check contrast (AA) from both.
 - `/design` shows every component with sample content. It exists in development only.
 - Every form field has a visible label; keyboard navigation is preserved; errors are shown in the interface.
 - Every user-facing string lives in JSON translation files (`web/translations/en.json`, `fr.json`: flat

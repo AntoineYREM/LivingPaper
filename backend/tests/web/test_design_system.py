@@ -1,6 +1,6 @@
 """The visual identity of the application (PAPER-16, DESIGN.md) checked on the style sheets themselves: contrast is computed from
-the tokens, colors are written once, nothing is loaded from outside the application, and one motion only. Then what every page
-shows: the icon of the site (an open book) and the version. And no text promises what the application does not do (PAPER-58,
+the tokens and the palettes, colors are written once, nothing is loaded from outside the application, and one motion only. Then
+what every page shows: the icon of the site (an open book) and the version. And no text promises what the application does not do (PAPER-58,
 PAPER-60)."""
 
 import json
@@ -11,10 +11,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from livingpaper.domain.scenery import PALETTES
 from livingpaper.web.config import REPOSITORY_ROOT, WEB
 
 STATIC = WEB / "static"
-ALL_CSS = ["tokens.css", "base.css", "components.css", "design.css"]
+ALL_CSS = ["tokens.css", "palettes.css", "base.css", "components.css", "drawings.css", "design.css"]
+COLOR_FILES = {"tokens.css", "palettes.css"}
 COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 TOKEN = re.compile(r"--([a-z0-9-]+)\s*:\s*([^;]+);")
 COLOR_LITERAL = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\blab\(|\bhwb\(")
@@ -84,6 +86,29 @@ def test_every_text_and_control_color_meets_its_contrast_ratio_on_its_ground(
     assert contrast(declared[foreground], declared[background]) >= minimum, f"{foreground} on {background}"
 
 
+def palettes() -> dict[str, dict[str, str]]:
+    rules = re.findall(r"\.ink-([a-z]+)\s*\{([^}]*)\}", without_comments(css("palettes.css")))
+    return {name: {match.group(1): match.group(2).strip() for match in TOKEN.finditer(rule)} for name, rule in rules}
+
+
+def test_there_is_a_class_of_inks_for_each_palette_of_the_sceneries() -> None:
+    assert set(palettes()) == set(PALETTES)
+    assert {frozenset(inks) for inks in palettes().values()} == {
+        frozenset(
+            ["s1", "s2", "s3", "a", "loin", "mil", "pres", "sol", "mur", "omb", "toit", "lum", "ble", "nuit", "clair", "fond"]
+        )
+    }
+
+
+@pytest.mark.parametrize("palette", PALETTES)
+def test_every_palette_can_be_read(palette: str) -> None:
+    inks, declared = palettes()[palette], tokens()
+
+    assert contrast(declared["color-paper"], inks["sol"]) >= 7, "white words on the ground, and the ground as an ink on paper"
+    assert contrast(inks["sol"], declared["color-wash"]) >= 4.5, "a quiet button under the pointer"
+    assert contrast(inks["clair"], inks["sol"]) >= 4.5, "a light button on the ground"
+
+
 def test_the_paper_is_white_and_the_ink_is_black_or_nearly_black() -> None:
     declared = tokens()
 
@@ -96,7 +121,7 @@ def test_the_paper_is_white_and_the_ink_is_black_or_nearly_black() -> None:
 
 def test_colors_are_written_only_in_the_tokens() -> None:
     for name in ALL_CSS:
-        if name != "tokens.css":
+        if name not in COLOR_FILES:
             assert COLOR_LITERAL.findall(without_comments(css(name))) == [], (
                 f"{name} must use the color tokens, not a color value"
             )
@@ -105,7 +130,10 @@ def test_colors_are_written_only_in_the_tokens() -> None:
 def test_every_token_used_in_the_style_sheets_is_defined() -> None:
     used = set(re.findall(r"var\(--([a-z0-9-]+)", all_css()))
 
-    assert sorted(used - tokens().keys()) == [], "every var(--token) must be declared in tokens.css"
+    inks = set().union(*palettes().values())
+    # drawings.css keeps four inks of the day aside, to make them lighter at night.
+    local = {"day-sol", "day-pres", "day-mil", "day-toit"}
+    assert sorted(used - tokens().keys() - inks - local) == [], "every var(--token) must be declared in tokens.css"
 
 
 def test_every_color_token_is_used_so_no_dead_color_stays_in_the_system() -> None:

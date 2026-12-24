@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- New look, the illustrated edition (PAPER-168): one strong serif (Vollkorn) on white paper, pages in the ink of a palette, and
+  pictures of landscapes and characters drawn in the browser by two kits of flat shapes, without any image file. A book carries its
+  scenery in its JSON file (`scenery`: landscape, and for each character a palette, clothes, a role and first words in English and
+  French). The field is optional, and older files are still read; the three examples have theirs.
+
 ### Fixed
 
 - Review of platform mode (PAPER-141):

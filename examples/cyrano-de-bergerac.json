@@ -131,6 +131,431 @@
       ]
     }
   },
+  "scenery": {
+    "landscape": {
+      "sky": "nuages",
+      "horizon": "toits",
+      "subject": "demeure",
+      "companions": [
+        "lanterne",
+        "maison"
+      ],
+      "foreground": "balustrade",
+      "year": 1640,
+      "imaginary": false,
+      "seed": 11
+    },
+    "characters": [
+      {
+        "position": 1,
+        "palette": "cobalt",
+        "scene": "balcon",
+        "figure": {
+          "nez": "grand",
+          "cheveux": "boucles",
+          "chapeau": "feutre",
+          "col": "rabat",
+          "dos": "capeEpee",
+          "garni": "echarpe",
+          "objet": "lettres",
+          "bas": "bottes"
+        },
+        "words": {
+          "en": {
+            "role": "Poet swordsman",
+            "opening": [
+              "Everyone stares at my nose, never my verses.",
+              "What do you notice first in someone?"
+            ],
+            "questions": [
+              "How do you rhyme during a duel?",
+              "Why do you help Christian with Roxane?",
+              "What would you do without your panache?"
+            ]
+          },
+          "fr": {
+            "role": "Poète bretteur",
+            "opening": [
+              "On ne regarde que mon nez, jamais mes vers.",
+              "Qu’est-ce qui vous frappe d’abord chez quelqu’un ?"
+            ],
+            "questions": [
+              "Comment rimez-vous pendant un duel ?",
+              "Pourquoi aidez-vous Christian auprès de Roxane ?",
+              "Que feriez-vous sans votre panache ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 2,
+        "palette": "rose",
+        "figure": {
+          "corps": "fin",
+          "nez": "court",
+          "cheveux": "chignon",
+          "col": "dentelle",
+          "garni": "ceinture",
+          "objet": "eventail",
+          "tissu": "toit",
+          "accent": "lum"
+        },
+        "words": {
+          "en": {
+            "role": "Witty beauty",
+            "opening": [
+              "A flat compliment bores me more than an insult.",
+              "What pretty line has someone already found for you?"
+            ],
+            "questions": [
+              "What do you read in a salon?",
+              "What do you love in Christian’s letters?",
+              "What do you do with a dull letter?"
+            ]
+          },
+          "fr": {
+            "role": "Précieuse",
+            "opening": [
+              "Un compliment plat m’ennuie plus qu’une insulte.",
+              "Quelle jolie phrase a-t-on déjà trouvée pour vous ?"
+            ],
+            "questions": [
+              "Que lisez-vous dans un salon ?",
+              "Qu’aimez-vous dans les lettres de Christian ?",
+              "Que faites-vous d’une lettre trop plate ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 3,
+        "palette": "braise",
+        "figure": {
+          "nez": "droit",
+          "cheveux": "boucles",
+          "col": "rabat",
+          "dos": "epee",
+          "garni": "echarpe",
+          "objet": "rose",
+          "bas": "bottes",
+          "teinte": "mil"
+        },
+        "words": {
+          "en": {
+            "role": "Handsome cadet",
+            "opening": [
+              "I’ve got the face. I’m missing the words.",
+              "How would you say something tender yourself?"
+            ],
+            "questions": [
+              "Why do words escape you so much?",
+              "What do you ask Cyrano for Roxane?",
+              "Who would write your letters for you?"
+            ]
+          },
+          "fr": {
+            "role": "Cadet beau",
+            "opening": [
+              "J’ai le visage. Il me manque les mots.",
+              "Vous, comment diriez-vous quelque chose de tendre ?"
+            ],
+            "questions": [
+              "Pourquoi les mots vous échappent-ils tant ?",
+              "Que demandez-vous à Cyrano pour Roxane ?",
+              "Qui écrirait vos lettres à votre place ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 4,
+        "palette": "ardoise",
+        "figure": {
+          "nez": "busque",
+          "cheveux": "perruque",
+          "poils": "mouche",
+          "chapeau": "large",
+          "col": "dentelle",
+          "dos": "cape",
+          "objet": "pieces",
+          "bas": "culottes",
+          "cape": "toit"
+        },
+        "words": {
+          "en": {
+            "role": "Powerful count",
+            "opening": [
+              "At court they fear me more than they love me.",
+              "How does one earn your respect, in your view?"
+            ],
+            "questions": [
+              "How many men obey your command?",
+              "What do you think of Cyrano de Bergerac?",
+              "Who would dare speak to you calmly?"
+            ]
+          },
+          "fr": {
+            "name": "Comte de Guiche",
+            "role": "Comte influent",
+            "opening": [
+              "À la cour, on me craint plus qu’on m’aime.",
+              "Comment gagne-t-on votre respect, selon vous ?"
+            ],
+            "questions": [
+              "Combien d’hommes obéissent à votre ordre ?",
+              "Que pensez-vous de Cyrano de Bergerac ?",
+              "Qui oserait vous parler sans trembler ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 5,
+        "palette": "celadon",
+        "figure": {
+          "nez": "rond",
+          "cheveux": "court",
+          "poils": "barbe",
+          "col": "rabat",
+          "dos": "epee",
+          "garni": "ceinture",
+          "objet": "panier",
+          "bas": "bottes"
+        },
+        "words": {
+          "en": {
+            "role": "Loyal friend",
+            "opening": [
+              "My friend risks everything for a scrap of honor.",
+              "Do you also have a friend impossible to calm?"
+            ],
+            "questions": [
+              "How do you calm a friend too proud?",
+              "How does Cyrano take your advice?",
+              "What do you fear most for your friend?"
+            ]
+          },
+          "fr": {
+            "role": "Ami loyal",
+            "opening": [
+              "Mon ami risque tout pour un peu d’honneur.",
+              "Vous avez aussi un ami impossible à calmer ?"
+            ],
+            "questions": [
+              "Comment calmez-vous un ami trop fier ?",
+              "Comment Cyrano accueille-t-il vos conseils ?",
+              "Que craignez-vous le plus pour votre ami ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 6,
+        "palette": "safran",
+        "figure": {
+          "corps": "rond",
+          "nez": "rond",
+          "cheveux": "couronne",
+          "poils": "moustache",
+          "chapeau": "toque",
+          "col": "claudine",
+          "garni": "tablier",
+          "objet": "gateau"
+        },
+        "words": {
+          "en": {
+            "role": "Pastry-cook poet",
+            "opening": [
+              "I pay fine verses in whole tarts.",
+              "Name me a cake, I’ll make a poem of it."
+            ],
+            "questions": [
+              "Which tart do you bake best?",
+              "Why does Cyrano come to you so often?",
+              "How many poets do you feed for free?"
+            ]
+          },
+          "fr": {
+            "role": "Pâtissier poète",
+            "opening": [
+              "Je paie les beaux vers en tartes entières.",
+              "Proposez-moi un gâteau, j’en fais un poème."
+            ],
+            "questions": [
+              "Quelle tarte préparez-vous le mieux ?",
+              "Pourquoi Cyrano vient-il si souvent chez vous ?",
+              "Combien de poètes nourrissez-vous gratuitement ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 7,
+        "palette": "brique",
+        "figure": {
+          "corps": "armure",
+          "nez": "busque",
+          "cheveux": "court",
+          "poils": "barbe",
+          "chapeau": "feutre",
+          "col": "rabat",
+          "dos": "epee",
+          "garni": "echarpe",
+          "objet": "lunette",
+          "bas": "bottes"
+        },
+        "words": {
+          "en": {
+            "role": "Gascon captain",
+            "opening": [
+              "My Gascon cadets are worth a whole army.",
+              "Tell me a feat worthy of my cadets."
+            ],
+            "questions": [
+              "What do you shout before a Gascon charge?",
+              "What do your cadets do when Cyrano arrives?",
+              "What quality do you demand of a Gascon?"
+            ]
+          },
+          "fr": {
+            "role": "Capitaine gascon",
+            "opening": [
+              "Mes cadets gascons valent bien une armée.",
+              "Racontez-moi un exploit digne de mes cadets."
+            ],
+            "questions": [
+              "Que crie-t-on avant une charge gasconne ?",
+              "Que font vos cadets quand Cyrano arrive ?",
+              "Quelle qualité exigez-vous d’un vrai Gascon ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 8,
+        "palette": "prune",
+        "figure": {
+          "corps": "voute",
+          "nez": "rond",
+          "cheveux": "longs",
+          "chapeau": "rond",
+          "col": "jabot",
+          "garni": "boutons",
+          "objet": "bouteille",
+          "bas": "culottes"
+        },
+        "words": {
+          "en": {
+            "role": "Ballad writer",
+            "opening": [
+              "A good ballad wounds harder than a sword.",
+              "Who around you deserves a ballad?"
+            ],
+            "questions": [
+              "What is your latest ballad about?",
+              "Why is De Guiche after you?",
+              "Who would you never dare sing about?"
+            ]
+          },
+          "fr": {
+            "name": "Lignière",
+            "role": "Auteur de ballades",
+            "opening": [
+              "Une bonne ballade blesse plus qu’une épée.",
+              "Qui mériterait une ballade, autour de vous ?"
+            ],
+            "questions": [
+              "Sur quoi porte votre dernière ballade ?",
+              "Pourquoi De Guiche s’en prend-il à vous ?",
+              "Sur qui n’oseriez-vous jamais chanter ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 9,
+        "palette": "citron",
+        "figure": {
+          "corps": "rond",
+          "nez": "rond",
+          "cheveux": "couronne",
+          "chapeau": "laurier",
+          "col": "fraise",
+          "dos": "cape",
+          "garni": "drape",
+          "objet": "masque",
+          "bas": "culottes",
+          "cape": "toit"
+        },
+        "words": {
+          "en": {
+            "role": "Tragic actor",
+            "opening": [
+              "The stage is forbidden to me for a month.",
+              "Which tragedy would you like to hear me play?"
+            ],
+            "questions": [
+              "Which role do you love playing most?",
+              "What did Cyrano shout at you onstage?",
+              "How do you bear a month offstage?"
+            ]
+          },
+          "fr": {
+            "role": "Acteur tragique",
+            "opening": [
+              "La scène m’est interdite pour un mois.",
+              "Quelle tragédie voudriez-vous m’entendre jouer ?"
+            ],
+            "questions": [
+              "Quel rôle aimez-vous jouer le plus ?",
+              "Que vous a crié Cyrano au théâtre ?",
+              "Comment supportiez-vous un mois sans scène ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 10,
+        "palette": "mauve",
+        "figure": {
+          "nez": "pointu",
+          "cheveux": "perruque",
+          "col": "jabot",
+          "dos": "epee",
+          "garni": "gilet",
+          "objet": "canne",
+          "bas": "culottes"
+        },
+        "words": {
+          "en": {
+            "role": "Vain viscount",
+            "opening": [
+              "Witty remarks are not my department.",
+              "Tell me what you like about my outfit."
+            ],
+            "questions": [
+              "Where do you find your finest clothes?",
+              "Why did you mock Cyrano’s nose?",
+              "What would you say without your lace?"
+            ]
+          },
+          "fr": {
+            "name": "Vicomte de Valvert",
+            "role": "Vicomte élégant",
+            "opening": [
+              "Les mots d’esprit, ce n’est pas mon rayon.",
+              "Dites-moi ce qui plaît dans mon habit."
+            ],
+            "questions": [
+              "Où trouvez-vous vos plus beaux habits ?",
+              "Pourquoi avez-vous moqué le nez de Cyrano ?",
+              "Que diriez-vous sans vos dentelles ?"
+            ]
+          }
+        }
+      }
+    ]
+  },
   "passageIndex": {
     "model": "bge-m3",
     "vectorSize": 1024,

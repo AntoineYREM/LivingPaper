@@ -23,6 +23,7 @@ from livingpaper.application.passages import (
 from livingpaper.domain.book import Book, BookId, BookStatus
 from livingpaper.domain.character_validation import CharacterDraft
 from livingpaper.domain.limits import BookLimits
+from livingpaper.domain.scenery import CharacterLook, CharacterWords, Landscape, Scenery
 from livingpaper.persistence.file_book_text_store import FileBookTextStore
 from livingpaper.persistence.json_book_repository import JsonBookRepository
 from livingpaper.persistence.json_example_catalog import JsonExampleCatalog
@@ -406,3 +407,21 @@ def test_a_character_saved_while_an_indexing_writes_its_progress_is_kept(tmp_pat
     assert saved is not None
     assert saved.characters[0].name == "Argan Purgon"
     assert saved.index_done == 5
+
+
+def test_a_renamed_character_loses_its_translated_name_and_keeps_its_look(tmp_path: Path) -> None:
+    books = service(tmp_path)
+    book = complete_book()
+    words = {"fr": CharacterWords(name="Argan le malade", role="Malade")}
+    book.scenery = Scenery(Landscape(), {1: CharacterLook("prune", words=words), 2: CharacterLook("rose", words=words)})
+    books.books.save(book)
+
+    books.update_character(book.id, 1, CharacterDraft("Argan", "A patient.", "I am Argan."))
+    unchanged = books.books.get(book.id)
+    books.update_character(book.id, 1, CharacterDraft("Argan Purgon", "A patient.", "I am Argan."))
+    renamed = books.books.get(book.id)
+
+    assert unchanged is not None and unchanged.scenery == book.scenery
+    assert renamed is not None and renamed.scenery is not None
+    assert renamed.scenery.looks[1] == CharacterLook("prune", words={"fr": CharacterWords(role="Malade")})
+    assert renamed.scenery.looks[2] == book.scenery.looks[2]

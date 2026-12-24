@@ -457,6 +457,7 @@ class _AnalysisRun:
             ]
             book.summary = state["summary"]
             book.translations = {}
+            book.scenery = None
             book.story_summary = story
             book.story_summary_partial = notes_of.has_gaps(parts) or story is None
             book.plot_summary = plot

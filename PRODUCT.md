@@ -60,9 +60,9 @@ Terminology: "book", "character", "profile", "analysis", "provider" (an address 
 ## Brand Commitments
 
 - Name: LivingPaper. Tagline: "Chat with the characters of your books."
-- Visual direction, binding and chosen by the owner: the interface evokes **a printed novel**. Black text on white
-  paper, refined serif typography for headings and body, generous margins and line spacing, small typographic details
-  such as drop caps or ornaments. Sober, centered layout with a maximum width. Works on phone and desktop.
+- Visual direction, binding and chosen by the owner in December 2026: **an illustrated edition**. Black text on white paper in one
+  strong serif, and large flat pictures of the landscapes and characters of the books, printed in the few colors of a character. The
+  chat looks and works like a messaging application. Works on phone and desktop. See `DESIGN.md`.
 - No decorative animation: the only motion says that an analysis is at work, and stops for who asks for less motion. Fonts are free (SIL OFL), served by the application itself (no CDN), so it works offline and
   leaks nothing.
 

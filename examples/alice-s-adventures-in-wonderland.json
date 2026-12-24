@@ -131,6 +131,429 @@
       ]
     }
   },
+  "scenery": {
+    "landscape": {
+      "sky": "nuages",
+      "horizon": "foret",
+      "subject": "champignon",
+      "companions": [
+        "champignon",
+        "rond"
+      ],
+      "foreground": "fleurs",
+      "year": 1865,
+      "imaginary": true,
+      "seed": 7
+    },
+    "characters": [
+      {
+        "position": 1,
+        "palette": "rose",
+        "scene": "gouter",
+        "figure": {
+          "corps": "enfant",
+          "nez": "court",
+          "cheveux": "longs",
+          "chapeau": "ruban",
+          "col": "claudine",
+          "garni": "tablier",
+          "objet": "champignon",
+          "bas": "jupe",
+          "teinte": "lum",
+          "taille": 0.86
+        },
+        "words": {
+          "en": {
+            "role": "Curious young girl",
+            "opening": [
+              "I can’t keep the same height.",
+              "What size do you find most practical?"
+            ],
+            "questions": [
+              "What do you do when everything gets huge?",
+              "Why do you run after the White Rabbit?",
+              "Would you like to fit in a teapot?"
+            ]
+          },
+          "fr": {
+            "role": "Fillette curieuse",
+            "opening": [
+              "Impossible de garder la même hauteur.",
+              "Quelle taille trouvez-vous la plus pratique ?"
+            ],
+            "questions": [
+              "Que faites-vous quand tout devient trop grand ?",
+              "Pourquoi courez-vous après le Lapin Blanc ?",
+              "Vous aimeriez tenir dans une théière ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 2,
+        "palette": "ardoise",
+        "figure": {
+          "tete": "lapin",
+          "col": "haut",
+          "garni": "gilet",
+          "objet": "montre",
+          "peau": "mur",
+          "taille": 0.84
+        },
+        "words": {
+          "en": {
+            "role": "Hurried rabbit",
+            "opening": [
+              "My watch runs much too fast.",
+              "How many seconds can you lend me?"
+            ],
+            "questions": [
+              "Where do you keep your white gloves?",
+              "Why does Alice go into your house?",
+              "May I touch your watch just once?"
+            ]
+          },
+          "fr": {
+            "name": "Lapin blanc",
+            "role": "Lapin pressé",
+            "opening": [
+              "Ma montre avance trop vite.",
+              "Combien de secondes pouvez-vous m’en prêter ?"
+            ],
+            "questions": [
+              "Où rangez-vous vos gants blancs ?",
+              "Pourquoi Alice entre-t-elle dans votre maison ?",
+              "Puis-je toucher votre montre une fois ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 3,
+        "palette": "braise",
+        "figure": {
+          "corps": "large",
+          "nez": "busque",
+          "cheveux": "chignon",
+          "chapeau": "diademe",
+          "col": "fraise",
+          "garni": "broderie",
+          "objet": "sceptre",
+          "bas": "robe",
+          "tissu": "toit",
+          "accent": "mur"
+        },
+        "words": {
+          "en": {
+            "role": "Demanding queen",
+            "opening": [
+              "White roses get on my nerves.",
+              "What colour do you want for a garden?"
+            ],
+            "questions": [
+              "How does anyone win at your croquet?",
+              "Why do your gardeners paint the roses?",
+              "How many tarts do you keep for yourself?"
+            ]
+          },
+          "fr": {
+            "name": "Reine de cœur",
+            "role": "Reine exigeante",
+            "opening": [
+              "Les roses blanches m’agacent.",
+              "Quelle couleur voulez-vous pour un jardin ?"
+            ],
+            "questions": [
+              "Comment gagne-t-on à votre croquet ?",
+              "Pourquoi vos jardiniers peignent-ils les roses ?",
+              "Combien de tartes gardez-vous pour vous ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 4,
+        "palette": "prune",
+        "figure": {
+          "corps": "assise",
+          "tete": "chat",
+          "col": "aucun",
+          "garni": "rayures",
+          "objet": "aucun",
+          "peau": "toit"
+        },
+        "words": {
+          "en": {
+            "role": "Grinning cat",
+            "opening": [
+              "Everyone can see my grin.",
+              "Where does yours go when you turn your head?"
+            ],
+            "questions": [
+              "What happens to your tail when leaving?",
+              "What do you tell Alice in the woods?",
+              "Where do you keep your grin at night?"
+            ]
+          },
+          "fr": {
+            "name": "Chat du Cheshire",
+            "role": "Chat souriant",
+            "opening": [
+              "Tout le monde voit mon sourire.",
+              "Où va le vôtre quand vous tournez la tête ?"
+            ],
+            "questions": [
+              "Que devient votre queue en partant ?",
+              "Que dites-vous à Alice dans les bois ?",
+              "Où rangez-vous votre sourire la nuit ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 5,
+        "palette": "citron",
+        "figure": {
+          "nez": "busque",
+          "cheveux": "fous",
+          "chapeau": "haut",
+          "col": "papillon",
+          "garni": "boutons",
+          "objet": "tasse",
+          "accent": "toit",
+          "coiffe": "mur"
+        },
+        "words": {
+          "en": {
+            "role": "Eccentric hatter",
+            "opening": [
+              "Time won’t invite me anymore.",
+              "What tea do you drink when the hour vanishes?"
+            ],
+            "questions": [
+              "Why does your tea party never end?",
+              "What does the March Hare do at tea?",
+              "May I ask a riddle next?"
+            ]
+          },
+          "fr": {
+            "name": "Chapelier",
+            "role": "Chapelier excentrique",
+            "opening": [
+              "Le Temps ne m’invite plus.",
+              "Quel thé buvez-vous quand l’heure disparaît ?"
+            ],
+            "questions": [
+              "Pourquoi votre goûter dure-t-il toujours ?",
+              "Que fait le Lièvre de Mars à table ?",
+              "Puis-je poser une énigme à mon tour ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 6,
+        "palette": "mauve",
+        "figure": {
+          "corps": "large",
+          "nez": "rond",
+          "cheveux": "court",
+          "chapeau": "coiffe",
+          "col": "dentelle",
+          "garni": "ceinture",
+          "objet": "etoffe",
+          "bas": "robe",
+          "tissu": "toit",
+          "accent": "pres"
+        },
+        "words": {
+          "en": {
+            "role": "Moralizing duchess",
+            "opening": [
+              "A moral hides in everything.",
+              "What lesson do you draw from a lost sock?"
+            ],
+            "questions": [
+              "What is all that pepper for at home?",
+              "What do you tell Alice while walking?",
+              "What moral do you give my snack?"
+            ]
+          },
+          "fr": {
+            "name": "Duchesse",
+            "role": "Duchesse moralisante",
+            "opening": [
+              "Une morale se cache partout.",
+              "Quelle leçon tirez-vous d’une chaussette perdue ?"
+            ],
+            "questions": [
+              "À quoi sert tant de poivre chez vous ?",
+              "Que racontez-vous à Alice en marchant ?",
+              "Quelle morale donnez-vous à mon goûter ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 7,
+        "palette": "lagune",
+        "figure": {
+          "corps": "large",
+          "tete": "tortue",
+          "col": "aucun",
+          "dos": "carapace",
+          "garni": "ventre",
+          "objet": "livres",
+          "cape": "toit"
+        },
+        "words": {
+          "en": {
+            "role": "Melancholy turtle",
+            "opening": [
+              "Nobody hears my songs to the end.",
+              "What tune makes you cry without feeling sad?"
+            ],
+            "questions": [
+              "What do you learn at underwater school?",
+              "Why does the Gryphon go along with you?",
+              "Which verse do you sing most often?"
+            ]
+          },
+          "fr": {
+            "name": "Simili-Tortue",
+            "role": "Tortue mélancolique",
+            "opening": [
+              "Personne n’écoute mes chansons jusqu’au bout.",
+              "Quel air vous fait pleurer sans être triste ?"
+            ],
+            "questions": [
+              "Qu’apprend-on à votre école sous-marine ?",
+              "Pourquoi le Griffon vous accompagne-t-il ?",
+              "Quel couplet chantez-vous le plus souvent ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 8,
+        "palette": "cobalt",
+        "figure": {
+          "corps": "anneaux",
+          "tete": "chenille",
+          "col": "aucun",
+          "garni": "anneaux",
+          "objet": "pipe"
+        },
+        "words": {
+          "en": {
+            "role": "Mushroom caterpillar",
+            "opening": [
+              "You change too fast for a talk.",
+              "How does one stay oneself while growing?"
+            ],
+            "questions": [
+              "Why do you stay on that mushroom?",
+              "What size advice do you give Alice?",
+              "What does your mushroom really taste like?"
+            ]
+          },
+          "fr": {
+            "name": "Chenille",
+            "role": "Chenille du champignon",
+            "opening": [
+              "Vous changez trop vite pour discuter.",
+              "Comment reste-t-on soi-même en grandissant ?"
+            ],
+            "questions": [
+              "Pourquoi restez-vous sur ce champignon ?",
+              "Que conseillez-vous à Alice pour sa taille ?",
+              "Quel goût a votre champignon, vraiment ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 9,
+        "palette": "safran",
+        "figure": {
+          "corps": "droit",
+          "tete": "lapin",
+          "col": "foulard",
+          "garni": "boutons",
+          "objet": "theiere",
+          "tissu": "mil",
+          "peau": "pres",
+          "taille": 0.92
+        },
+        "words": {
+          "en": {
+            "role": "Teasing hare",
+            "opening": [
+              "I offer you a drink. The jug is empty.",
+              "What do you offer when your hands are empty?"
+            ],
+            "questions": [
+              "What are cups for with no tea?",
+              "How do you contradict the Hatter at tea?",
+              "Which chair is really yours here?"
+            ]
+          },
+          "fr": {
+            "name": "Lièvre de Mars",
+            "role": "Lièvre taquin",
+            "opening": [
+              "Je vous offre à boire. Le pichet est vide.",
+              "Qu’offrez-vous quand vos mains sont vides ?"
+            ],
+            "questions": [
+              "À quoi servent vos tasses sans thé ?",
+              "Comment contredisez-vous le Chapelier à table ?",
+              "Quelle chaise est vraiment la vôtre ici ?"
+            ]
+          }
+        }
+      },
+      {
+        "position": 10,
+        "palette": "tilleul",
+        "figure": {
+          "corps": "rond",
+          "tete": "loir",
+          "col": "claudine",
+          "garni": "boutons",
+          "objet": "tasse",
+          "taille": 0.68
+        },
+        "words": {
+          "en": {
+            "role": "Sleepy dormouse",
+            "opening": [
+              "My sentences fall asleep before I do.",
+              "Where was I, do you think, before I slept?"
+            ],
+            "questions": [
+              "How do you finish a sleepy story?",
+              "Who are the three sisters in the well?",
+              "Where do you keep dreams between sentences?"
+            ]
+          },
+          "fr": {
+            "name": "Loir",
+            "role": "Loir endormi",
+            "opening": [
+              "Mes phrases s’endorment avant moi.",
+              "Où en étais-je, selon vous, avant de dormir ?"
+            ],
+            "questions": [
+              "Comment finissez-vous une histoire endormie ?",
+              "Qui sont les trois sœurs dans le puits ?",
+              "Où rangez-vous vos rêves entre deux phrases ?"
+            ]
+          }
+        }
+      }
+    ]
+  },
   "passageIndex": {
     "model": "bge-m3",
     "vectorSize": 1024,

@@ -9,6 +9,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from livingpaper.domain.limits import BookLimits, CharacterLimits, text_length
+from livingpaper.domain.scenery import Scenery
 
 _SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # The analysis writes in English, whatever the language of the book.
@@ -172,6 +173,8 @@ class Book:
     characters: list[Character] = field(default_factory=list)
     # The texts shown on the pages, by language ("fr"). English stays the source: the characters chat with the English texts.
     translations: dict[str, BookTexts] = field(default_factory=dict)
+    # How its pages are drawn. None: the program chooses a simple scenery (see domain/scenery.py).
+    scenery: Scenery | None = None
 
     def __post_init__(self) -> None:
         if self.updated_at is None:
