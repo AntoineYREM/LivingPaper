@@ -158,12 +158,54 @@
 
 .intro h1 {
   margin-block: 0;
-  font-size: clamp(2.375rem, 1.5rem + 3.6vw, 5rem);
-  line-height: 1.02;
+  max-width: 28ch;
+  font-size: clamp(2.25rem, 1.5rem + 3vw, 4.25rem);
+  line-height: 1.04;
+  text-wrap: balance;
 }
 
 .intro .lead {
   margin: 0.7em 0 0;
+}
+
+.start {
+  margin: 0;
+  padding: 0 var(--gutter) var(--space-4);
+  font-size: var(--text-xl);
+}
+
+/* What happens here, in three short steps: one line on a large screen. */
+.steps {
+  padding: 0 var(--gutter) var(--space-6);
+}
+
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) clamp(2rem, 4.4vw, 4.5rem);
+  max-width: none;
+  margin: 0;
+  padding: var(--space-4) 0;
+  border-block: var(--rule-width) solid var(--color-rule);
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps li {
+  margin: 0;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step) ". ";
+  font-weight: 700;
+}
+
+.steps p {
+  max-width: none;
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
 }
 
 .invites {
@@ -661,6 +703,10 @@
 
   .page-head .lead {
     font-size: 1.0625rem;
+  }
+
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .invites {

@@ -163,7 +163,9 @@ In the running head, at the right of the brand: one semi-bold button per languag
 - A band in the darkest ink of the character: the way back, the name, the role, a line it says and the chat button, beside its picture.
   The page takes the palette of the character (buttons, drop cap).
 
-### Home (`.invites`, `.invite`, PAPER-159, PAPER-174)
+### Home (`.invites`, `.invite`, `.steps`, PAPER-159, PAPER-174, PAPER-175)
+- The title says what one does here, and one sentence says that an AI answers, that it has read the book, and that nothing is asked.
+  Under the characters, three short steps between hairlines, then the warning about the ending.
 - Three characters side by side on paper, each the start of a conversation: a round portrait, the name, the book, then two bubbles of
   the chat. The gray one is the first line of the character (its description when it has none). The dark one, in its ink, is a
   question: one link that opens the chat and sends it (`?question=1`, the first idea of the chat). Under it, a quiet link opens the

@@ -369,6 +369,9 @@ def test_the_admin_offers_the_included_books_and_the_home_page_says_their_first_
     assert english.text.count('/chat?question=1"') == 3
     assert 'href="/books/madame-bovary/characters/1/chat"' in english.text
     assert "Comment rimez-vous pendant un duel ?" in text_of(french.text)
+    # PAPER-175: the page says what the site is, and that an AI answers.
+    assert "An AI has read the whole book" in text_of(english.text) and "Une IA a lu le livre" in text_of(french.text)
+    assert "Start with a question" in text_of(english.text)
     assert "I can’t keep the same height." in text_of(english.text)
     assert "On ne regarde que mon nez, jamais mes vers." in text_of(french.text)
     # The class of a visitor is asked for here too, by the form of the Class tab.
@@ -382,3 +385,4 @@ def test_with_no_model_the_characters_lead_to_their_profile(platform: tuple[Test
     home = client.get("/").text
 
     assert home.count('class="invite ink-') == 3 and "/chat" not in home
+    assert "Start with a question" not in home

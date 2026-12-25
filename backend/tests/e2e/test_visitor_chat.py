@@ -97,7 +97,7 @@ def test_the_admin_offers_an_example_and_a_visitor_chats_until_the_budget(
 
         page.get_by_role("button", name="Sign out").click()
         page.goto("/")
-        expect(page.locator("h1")).to_have_text("Choose a character, write to them.")
+        expect(page.locator("h1")).to_have_text("Chat with the characters of great books")
         expect(page.locator(".invite")).to_have_count(3)
         expect(page.get_by_role("link", name="Sign in").first).to_be_visible()
         page.get_by_role("link", name=re.compile(r"^Write something else to ")).first.click()

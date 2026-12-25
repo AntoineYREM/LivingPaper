@@ -1,4 +1,4 @@
-{#- The home page of a visitor: three characters, each with a question that starts the chat in one click. #}
+{#- The home page of a visitor: what the site is, then three characters, each with a question that starts the chat in one click. #}
 {% extends "layout.html" %}
 {% import "partials/drawing.html" as draw %}
 {% block title %}{{ t("public.home.title") }}{% endblock %}
@@ -15,6 +15,8 @@
 </div>
 
 {% if choices %}
+<section aria-labelledby="start">
+<h2 class="start" id="start">{{ t("public.home.start") if chat_available else t("book.cast.title") }}</h2>
 <ul class="invites">
     {% for item in choices %}
     {% set who = drawn(item.book, item.character) %}
@@ -23,7 +25,7 @@
         <div class="invite__who">
             {{ draw.avatar(who) }}
             <div>
-                <h2 class="invite__name">{{ who.name }}</h2>
+                <h3 class="invite__name">{{ who.name }}</h3>
                 <p class="invite__book">{{ item.book.title }}</p>
             </div>
         </div>
@@ -43,6 +45,17 @@
     </li>
     {% endfor %}
 </ul>
+{% if chat_available %}
+<div class="steps">
+    <ol>
+        {% for step in ("public.home.step1", "public.home.step2", "public.home.step3") %}
+        <li><strong>{{ t(step) }}</strong> {{ t(step ~ ".more") }}</li>
+        {% endfor %}
+    </ol>
+    <p>{{ t("public.home.spoilers") }}</p>
+</div>
+{% endif %}
+</section>
 {% endif %}
 
 <section class="page page--wide" aria-labelledby="offered">
