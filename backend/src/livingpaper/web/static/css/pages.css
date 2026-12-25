@@ -149,7 +149,7 @@
   font-weight: 600;
 }
 
-/* ---- Home: three large pictures, each one link ---- */
+/* ---- Home: three characters, each the start of a conversation ---- */
 
 .intro {
   max-width: none;
@@ -166,90 +166,111 @@
   margin: 0.7em 0 0;
 }
 
-.choose {
+.invites {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6) clamp(2rem, 4.4vw, 4.5rem);
   max-width: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--gutter) var(--space-6);
   list-style: none;
 }
 
-.choose li {
+/* The lines of the three stand at the same height. */
+.invite {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  align-content: start;
+  gap: var(--space-3);
   margin: 0;
+  padding-block-start: var(--space-5);
+  border-block-start: var(--rule-width) solid var(--color-rule);
 }
 
-.plate {
+.invite__who {
   display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--sol);
-  color: var(--color-paper);
-  text-decoration: none;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block-end: var(--space-2);
 }
 
-.plate:focus-visible {
-  outline-offset: -7px;
+.invite__who .avatar {
+  width: 6rem;
+  height: 6rem;
 }
 
-.plate .view {
-  aspect-ratio: 700 / 760;
-}
-
-.plate__words {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: var(--space-3) clamp(1.25rem, 2.4vw, 2.5rem) clamp(1.625rem, 2.6vw, 2.625rem);
-}
-
-.plate__line {
-  display: block;
-  margin-block-end: 1.3rem;
-  font-size: clamp(1.625rem, 2.35vw, 2.375rem);
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.14;
-  text-wrap: balance;
-}
-
-/* A description, not a line of the character: it can be long. */
-.plate__line--told {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
+.invite__name {
+  margin: 0;
   font-size: var(--text-lg);
-  font-weight: 400;
-  line-height: 1.35;
+  line-height: 1.15;
 }
 
-.plate__name {
-  font-size: clamp(1.1875rem, 1.4vw, 1.4375rem);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.plate__book {
-  margin-block: 0.2em 1.3rem;
-  font-size: 1.0625rem;
+.invite__book {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
   font-style: italic;
 }
 
-.plate__action {
+/* The bubbles of the chat: what the character says first, and what the reader can answer. */
+.invite__line,
+.invite__ask {
+  max-width: 100%;
+  margin: 0;
+  padding: 0.6rem 1.1rem 0.65rem;
+  border-radius: 1.25rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.invite__line {
+  justify-self: start;
+  align-self: start;
+  border-end-start-radius: var(--radius);
+  background: color-mix(in srgb, var(--sol) 8%, var(--color-paper));
+}
+
+.invite__ask {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  margin-block-start: auto;
-  border-block-end: 2px solid currentColor;
+  justify-self: end;
+  align-self: start;
+  min-height: var(--control-height);
+  border-end-end-radius: var(--radius);
+  background: var(--sol);
+  color: var(--color-paper);
   font-weight: 600;
+  text-decoration: none;
 }
 
-.plate:hover .plate__action {
-  border-block-end-width: 4px;
-  margin-block-end: -2px;
+.invite__ask .arrow {
+  flex: none;
+}
+
+.invite__ask:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.invite__ask:focus-visible {
+  outline-color: var(--sol);
+}
+
+.invite__other {
+  justify-self: end;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  text-align: end;
+}
+
+.invite__other:hover {
+  color: var(--color-ink);
 }
 
 /* ---- A list of books: the title beside the ten characters of the book ---- */
@@ -642,42 +663,19 @@
     font-size: 1.0625rem;
   }
 
-  /* On a phone a picture lies beside its words, so the three are soon seen. */
-  .choose {
+  .invites {
     grid-template-columns: minmax(0, 1fr);
+    padding-block-end: var(--space-5);
   }
 
-  .plate {
-    display: grid;
-    grid-template-columns: 43% minmax(0, 1fr);
+  .invite {
+    grid-row: auto;
+    grid-template-rows: none;
   }
 
-  .plate .view {
-    aspect-ratio: auto;
-    height: 100%;
-    min-height: 18.75rem;
-  }
-
-  .plate__words {
-    padding: 1.125rem;
-  }
-
-  .plate__line {
-    margin-block-end: 0.8rem;
-    font-size: var(--text-lg);
-  }
-
-  .plate__line--told {
-    font-size: 1.0625rem;
-  }
-
-  .plate__name {
-    font-size: 1.125rem;
-  }
-
-  .plate__book {
-    margin-block-end: 0.8rem;
-    font-size: var(--text-sm);
+  .invite__who .avatar {
+    width: 4.5rem;
+    height: 4.5rem;
   }
 
   .books__item {

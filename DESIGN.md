@@ -98,7 +98,7 @@ of the analysis; a book without a scenery gets a simple one, always the same.
 - **slice**: a piece of the panorama of the book with its character, a tenth of it when there are ten; the slices side by side make
   the `strip` of a book, which keeps its height when there are fewer.
 - **portrait**: a wider frame of the same panorama. **scene**: the large picture of a featured character; the three shipped books have
-  one drawn by hand (`js/scenes.js`). **view**: the picture of a page heading. **avatar**: the head in a disc.
+  one drawn by hand (`js/scenes.js`); no page shows it since the plainer home (PAPER-174). **view**: the picture of a page heading. **avatar**: the head in a disc.
 - A character keeps its palette, its clothes and its place in the panorama on every page.
 - Pictures are decoration: `aria-hidden`, and the page says everything in words. Without JavaScript the sky and the ground stay.
 - A picture is drawn when it is about to be seen, and the landscape of a book only once per page.
@@ -163,10 +163,12 @@ In the running head, at the right of the brand: one semi-bold button per languag
 - A band in the darkest ink of the character: the way back, the name, the role, a line it says and the chat button, beside its picture.
   The page takes the palette of the character (buttons, drop cap).
 
-### Home (`.choose`, `.plate`, PAPER-159, PAPER-169)
-- Three large pictures side by side, one per featured character; each is one link that opens the chat. Under the picture, on the
-  darkest ink of its palette: a line the character says (its description when it has none), its name, its book, "Chat" with an arrow.
-  On a phone the picture stands on the left of its words. Below: all the books, then a band to enter a class (`.class-band`).
+### Home (`.invites`, `.invite`, PAPER-159, PAPER-174)
+- Three characters side by side on paper, each the start of a conversation: a round portrait, the name, the book, then two bubbles of
+  the chat. The gray one is the first line of the character (its description when it has none). The dark one, in its ink, is a
+  question: one link that opens the chat and sends it (`?question=1`, the first idea of the chat). Under it, a quiet link opens the
+  chat with nothing sent. On a phone the three are one under the other. The owner found the three large pictures that stood here
+  too busy. Below: all the books, then a band to enter a class (`.class-band`).
 
 ### The head of a working page (`.page-head`, PAPER-171)
 - Every other page opens with a band in the darkest ink of its palette: the way back, the title, one sentence, and beside them the

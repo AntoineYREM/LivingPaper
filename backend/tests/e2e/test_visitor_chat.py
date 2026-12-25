@@ -98,13 +98,27 @@ def test_the_admin_offers_an_example_and_a_visitor_chats_until_the_budget(
         page.get_by_role("button", name="Sign out").click()
         page.goto("/")
         expect(page.locator("h1")).to_have_text("Choose a character, write to them.")
-        expect(page.locator(".plate")).to_have_count(3)
+        expect(page.locator(".invite")).to_have_count(3)
         expect(page.get_by_role("link", name="Sign in").first).to_be_visible()
-        page.get_by_role("link", name=re.compile(r"^Chat with ")).first.click()
+        page.get_by_role("link", name=re.compile(r"^Write something else to ")).first.click()
         expect(page.locator("#chat-message")).to_be_visible()
         page.locator("#chat-message").fill("Hello")
         page.get_by_role("button", name="Send").click()
         expect(page.get_by_text(REPLY)).to_be_visible()
+
+        # PAPER-174: the question of a character starts the chat, once: a reload finds the conversation and sends nothing.
+        page.goto("/")
+        ask = page.locator(".invite__ask").first
+        question = ask.locator("span").last.inner_text()
+        ask.click()
+        expect(page.locator(".message--user")).to_contain_text(question)
+        expect(page.get_by_text(REPLY)).to_be_visible()
+        expect(page).to_have_url(re.compile(r"/chat\?conversation=[0-9a-f]+$"))
+        asked = llm.chat_requests
+        page.reload()
+        expect(page.locator(".message--user")).to_have_count(1)
+        expect(page.locator(".message--character")).to_have_count(1)
+        assert llm.chat_requests == asked
 
         _sign_in_admin(page, secret)
         page.goto("/admin/budgets")
@@ -114,7 +128,7 @@ def test_the_admin_offers_an_example_and_a_visitor_chats_until_the_budget(
         expect(page.locator("#visitor-budget")).to_have_value("0")
         page.get_by_role("button", name="Sign out").click()
         page.goto("/")
-        page.get_by_role("link", name=re.compile(r"^Chat with ")).first.click()
+        page.get_by_role("link", name=re.compile(r"^Write something else to ")).first.click()
         page.locator("#chat-message").fill("Again")
         page.get_by_role("button", name="Send").click()
         expect(page.get_by_text("The characters are resting for today. Come back tomorrow.")).to_be_visible()
@@ -217,10 +231,24 @@ def test_a_visitor_chats_with_the_content_security_policy_on(
         csp = home.headers.get("content-security-policy", "")
         assert {"https://challenges.cloudflare.com"} <= set(re.split(r"[\s;]+", csp))
         assert "unsafe-inline" not in csp
-        page.get_by_role("link", name=re.compile(r"^Chat with ")).first.click()
+        page.get_by_role("link", name=re.compile(r"^Write something else to ")).first.click()
         expect(page.locator("#chat-message")).to_be_visible()
         page.locator("#chat-message").fill("Hello")
         page.get_by_role("button", name="Send").click()
         expect(page.get_by_text(REPLY)).to_be_visible()
+
+        # PAPER-174: a question chosen on the home page waits in the field for the robot check, then goes by itself.
+        page.unroute("https://challenges.cloudflare.com/**")
+        page.route("https://challenges.cloudflare.com/**", lambda route: route.fulfill(status=200, body=""))
+        page.goto("/")
+        ask = page.locator(".invite__ask").first
+        question = ask.locator("span").last.inner_text()
+        ask.click()
+        expect(page.locator("#chat-message")).to_have_value(question)
+        expect(page.locator(".message")).to_have_count(0)
+        page.evaluate(TURNSTILE_SCRIPT)
+        expect(page.locator(".message--user")).to_contain_text(question)
+        expect(page.get_by_text(REPLY)).to_be_visible()
+        expect(page.locator("#chat-message")).to_have_value("")
     finally:
         context.close()

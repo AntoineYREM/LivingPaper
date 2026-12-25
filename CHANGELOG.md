@@ -13,8 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   pictures of landscapes and characters drawn in the browser by two kits of flat shapes, without any image file. A book carries its
   scenery in its JSON file (`scenery`: landscape, and for each character a palette, clothes, a role and first words in English and
   French). The field is optional, and older files are still read; the three examples have theirs.
-- Illustrated pages (PAPER-169): the home page of a visitor shows three large pictures with a line each character says, all the
-  books with their ten characters, and a form to enter a class; the page of a book opens with its characters side by side in one
+- The home page of a visitor (PAPER-169, PAPER-174): three characters, each with its portrait, a line it says and a question that starts
+  the conversation in one click; then all the books with their ten characters, and a form to enter a class.
+- Illustrated pages (PAPER-169): the page of a book opens with its characters side by side in one
   landscape; the page of a character with its portrait, its role and its first words; the library, the examples and the home page of
   a student show the characters too.
 - New chat page (PAPER-170, PAPER-173): a plain messaging page, with the character as a round portrait and in its own color. It speaks

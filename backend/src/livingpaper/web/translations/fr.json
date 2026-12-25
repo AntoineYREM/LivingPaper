@@ -486,7 +486,9 @@
   "import.error.conflict": "Un livre de la bibliothèque a le même titre ou le même identifiant.",
 
   "public.home.title": "Choisissez un personnage, écrivez-lui.",
-  "public.home.lead": "Un clic, et la conversation commence. Il connaît tout son livre, y compris la fin.",
+  "public.home.lead": "Envoyez une question d’un clic, et il vous répond. Il connaît tout son livre, y compris la fin.",
+  "public.home.ask": "Demander à {name} :",
+  "public.home.write": "Écrire autre chose à {name}",
   "public.books.characters.one": "{count} personnage",
   "public.books.characters.other": "{count} personnages",
   "admin.starters.title": "Le plus rapide",

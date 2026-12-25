@@ -47,7 +47,7 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   already analyzed: they can be read without a key, chatting with their characters needs an LLM chosen for the chat).
 - **Platform mode** (`MODE=platform`, PAPER-144 to PAPER-148): the admin signs in, lands on a dashboard (`/admin`), then on **Public offer** (`/admin/offer`) chooses
   the chat model for the public and for classes, which finished books are offered (only public-domain books and translations),
-  and the 3 featured characters. A visitor with no session lands on a choice of those characters (one click opens the chat)
+  and the 3 featured characters. A visitor with no session lands on a choice of those characters (one click sends a question and opens the chat)
   and the other offered books, with a Class tab and a Sign in link (one page for the admin and the teachers); "My library" and the settings are hidden. Visitors chat with the model for
   the public only, within a daily budget (1 USD for the site, 0.05 USD per visitor), a rate limit, one reply at a time per
   visitor and, when Turnstile is configured, a check before the first message. The cost of each call is stored without the

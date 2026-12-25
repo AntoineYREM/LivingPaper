@@ -364,8 +364,11 @@ def test_the_admin_offers_the_included_books_and_the_home_page_says_their_first_
 
     assert posted.status_code == 302
     assert "handler=Starters" in before and "handler=Starters" not in after
-    assert english.text.count('class="plate ink-') == 3
+    assert english.text.count('class="invite ink-') == 3
+    # Each character has a question that starts the chat, by its number, and a way in without one.
+    assert english.text.count('/chat?question=1"') == 3
     assert 'href="/books/madame-bovary/characters/1/chat"' in english.text
+    assert "Comment rimez-vous pendant un duel ?" in text_of(french.text)
     assert "I can’t keep the same height." in text_of(english.text)
     assert "On ne regarde que mon nez, jamais mes vers." in text_of(french.text)
     # The class of a visitor is asked for here too, by the form of the Class tab.
@@ -378,4 +381,4 @@ def test_with_no_model_the_characters_lead_to_their_profile(platform: tuple[Test
 
     home = client.get("/").text
 
-    assert home.count('class="plate ink-') == 3 and "/chat" not in home
+    assert home.count('class="invite ink-') == 3 and "/chat" not in home

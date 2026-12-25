@@ -497,4 +497,36 @@
   }
   showIntro();
   reveal();
+
+  // A question chosen on the home page (?question=1, the first idea): it is sent at once, as if it were pressed here. The address holds
+  // its number only, so no link can make a reader say something else, and it loses it, so a reload sends nothing again.
+  const address = new URL(window.location.href);
+  const asked = address.searchParams.get('question');
+  if (asked === null) {
+    return;
+  }
+
+  address.searchParams.delete('question');
+  window.history.replaceState({}, '', address);
+  const idea = intro.querySelectorAll('.chat__starter')[Number(asked) - 1];
+  if (!idea || !empty()) {
+    return;
+  }
+
+  if (!document.querySelector('.cf-turnstile')) {
+    idea.click();
+    return;
+  }
+
+  // The robot check comes first: the question waits in the field, where the reader can also change it or send it.
+  write(idea.textContent);
+  const waiting = setInterval(() => {
+    if (busy || !empty() || field.value !== idea.textContent) {
+      clearInterval(waiting);
+    } else if (turnstileToken() !== '') {
+      clearInterval(waiting);
+      write('');
+      idea.click();
+    }
+  }, 200);
 })();

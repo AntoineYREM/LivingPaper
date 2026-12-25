@@ -1,4 +1,4 @@
-{#- The home page of a visitor: choose a character, and the chat opens. The whole plate is one link. #}
+{#- The home page of a visitor: three characters, each with a question that starts the chat in one click. #}
 {% extends "layout.html" %}
 {% import "partials/drawing.html" as draw %}
 {% block title %}{{ t("public.home.title") }}{% endblock %}
@@ -15,28 +15,31 @@
 </div>
 
 {% if choices %}
-<ul class="choose">
+<ul class="invites">
     {% for item in choices %}
     {% set who = drawn(item.book, item.character) %}
     {% set sheet = "/books/" ~ item.book.id ~ "/characters/" ~ item.character.position %}
-    {% set action = t("chat.start", name=who.name) if chat_available else t("book.cast.profileLabel", name=who.name) %}
-    <li>
-        <a class="plate ink-{{ who.palette }}" href="{{ sheet }}{{ "/chat" if chat_available }}" aria-label="{{ action }}" aria-describedby="choice-{{ loop.index }}">
-            {{ draw.picture("scene", who) }}
-            <span class="plate__words">
-                <span id="choice-{{ loop.index }}">
-                    {% if who.opening %}
-                    {{ draw.says(who, "plate__line") }}
-                    {% else %}
-                    {% set told = item.book.description_in(item.character, language) %}
-                    <span class="plate__line plate__line--told" lang="{{ told.language }}">{{ told.text }}</span>
-                    {% endif %}
-                </span>
-                <strong class="plate__name">{{ who.name }}</strong>
-                <span class="plate__book">{{ item.book.title }}</span>
-                <span class="plate__action">{{ t("chat.cast") if chat_available else t("book.cast.profile") }} {{ draw.arrow() }}</span>
-            </span>
-        </a>
+    <li class="invite ink-{{ who.palette }}">
+        <div class="invite__who">
+            {{ draw.avatar(who) }}
+            <div>
+                <h2 class="invite__name">{{ who.name }}</h2>
+                <p class="invite__book">{{ item.book.title }}</p>
+            </div>
+        </div>
+        {% if who.opening %}
+        <p class="invite__line" lang="{{ who.language }}">{{ who.opening[0] }}</p>
+        {% else %}
+        {% set told = item.book.description_in(item.character, language) %}
+        <p class="invite__line" lang="{{ told.language }}">{{ told.text }}</p>
+        {% endif %}
+        {% if chat_available %}
+        {#- The first idea of the chat (chat.html): the address holds its number only, and chat.js sends it. #}
+        <a class="invite__ask" href="{{ sheet }}/chat?question=1"><span class="visually-hidden">{{ t("public.home.ask", name=who.name) }}</span> <span{% if who.questions %} lang="{{ who.language }}"{% endif %}>{{ who.questions[0] if who.questions else t("chat.starter.who") }}</span>{{ draw.arrow() }}</a>
+        <a class="invite__other" href="{{ sheet }}/chat">{{ t("public.home.write", name=who.name) }}</a>
+        {% else %}
+        <a class="invite__other" href="{{ sheet }}">{{ t("book.cast.profileLabel", name=who.name) }}</a>
+        {% endif %}
     </li>
     {% endfor %}
 </ul>
