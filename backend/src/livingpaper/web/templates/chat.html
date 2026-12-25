@@ -1,5 +1,5 @@
 {#- The chat with a character. It needs JavaScript (see pages/chat.py). The script receives the words it shows as JSON (chat-texts).
-    The look is in css/chat.css: the character sits at a table in the place of its book. #}
+    The look is in css/chat.css: a plain messaging page, with the character as a round portrait. #}
 {% extends "layout.html" %}
 {% import "partials/drawing.html" as draw %}
 {% set who = drawn(book, character) %}
@@ -33,7 +33,7 @@
     </div>
 </noscript>
 
-<div class="chat js-only" id="chat" data-state="wait" data-phase="{{ 'talk' if history_messages else 'opening' }}"{% if blocked %} data-closed{% endif %} data-endpoint="{{ sheet }}/chat?handler=Message{{ "&" ~ trial_query if trial }}" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
+<div class="chat js-only" id="chat" data-phase="{{ 'talk' if history_messages else 'opening' }}"{% if blocked %} data-closed{% endif %} data-endpoint="{{ sheet }}/chat?handler=Message{{ "&" ~ trial_query if trial }}" data-max-length="{{ max_length }}" data-conversation-id="{{ conversation_id }}" data-kept="{{ '1' if kept else '' }}"{% if student_signed_in %} data-found-again="1"{% endif %}>
     <nav class="contacts" id="chat-contacts" aria-labelledby="chat-contacts-title">
         <div class="contacts__head">
             <h2 class="contacts__title" id="chat-contacts-title"><a href="/books/{{ book.id }}{{ asked }}" data-leaves>{{ book.title }}</a></h2>
@@ -87,11 +87,6 @@
         </div>
 
         <div class="chat__area">
-            <div class="chat__scene" aria-hidden="true">
-                <div class="view chat__place" id="chat-place" data-draw="place" data-landscape="{{ who.landscape }}"></div>
-                <div class="chat__table"></div>
-                <div class="chat__figure" id="chat-figure" data-draw="seat" data-figure="{{ who.figure }}"></div>
-            </div>
             <div class="chat__window" id="chat-window" role="group" tabindex="0" aria-labelledby="chat-name">
                 <div class="chat__column">
                     {% include "partials/spoilers.html" %}
@@ -158,7 +153,7 @@
             {% endif %}
             {#- Shown when the conversation is over: closed by the site, or full. #}
             <p class="chat__help" id="chat-help"{% if not blocked %} hidden{% endif %}><a href="tel:3114"><b>3114</b> {{ t("chat.help.suicide") }}</a><a href="tel:119"><b>119</b> {{ t("chat.help.child") }}</a></p>
-            <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button button--light" href="{{ sheet }}/chat{{ asked }}">{{ t("chat.new") }}</a></p>
+            <p id="chat-new"{% if not blocked %} hidden{% endif %}><a class="button" href="{{ sheet }}/chat{{ asked }}">{{ t("chat.new") }}</a></p>
             <p class="chat__fine">{% if not blocked %}<span class="chat__hint" id="chat-hint">{{ t("chat.hint") }}</span> {% endif +%}
                 {% if student_signed_in %}{{ t("chat.kept.student") }}{% elif kept %}{{ t("chat.kept") }}{% elif trial %}{{ t("chat.trial", name=trial.name) }}{% else %}{{ t("chat.unsaved") }}{% endif %}</p>
         </div>

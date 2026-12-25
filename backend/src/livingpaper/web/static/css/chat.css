@@ -1,8 +1,8 @@
 /*
-  The chat (PAPER-170): the character sits at a table, in the place of its book, and writes back. The page is as high as the screen and
-  never scrolls: the conversation does. On a large screen the other characters of the book stay on the left; on a phone they are in a
-  drawer, and the character moves from a large picture to the head of the page as soon as the talk begins.
-  chat.js writes on .chat: data-state (wait, listen, write, answered: the pose), data-phase (opening, talk), data-keyboard, data-closed.
+  The chat: a plain messaging page (PAPER-173). Paper, the bubbles of two people, and one color, the ink of the character; its drawing is
+  only its round portrait. The page is as high as the screen and never scrolls: the conversation does. On a large screen the other
+  characters of the book stay on the left; on a phone they are in a drawer.
+  chat.js writes on .chat: data-phase (opening, talk) and data-keyboard.
 */
 
 .is-chat {
@@ -51,6 +51,7 @@
 .contacts {
   min-height: 0;
   overflow-y: auto;
+  border-inline-end: 1px solid var(--color-rule);
   background: var(--color-paper);
   scrollbar-width: thin;
   scrollbar-color: var(--color-rule-strong) transparent;
@@ -102,9 +103,8 @@
 }
 
 .contacts__link[aria-current] {
-  background: var(--sol);
-  color: var(--color-paper);
-  outline-color: var(--color-paper);
+  background: var(--color-wash);
+  box-shadow: inset 4px 0 var(--sol);
 }
 
 .contacts__name {
@@ -119,10 +119,6 @@
   color: var(--color-ink-soft);
   font-size: 0.9375rem;
   line-height: 1.25;
-}
-
-[aria-current] .contacts__role {
-  color: inherit;
 }
 
 .chat__veil {
@@ -140,12 +136,12 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--sol);
-  color: var(--color-paper);
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 .talk :focus-visible {
-  outline-color: var(--color-paper);
+  outline-color: var(--sol);
 }
 
 .chat-head {
@@ -154,6 +150,7 @@
   gap: var(--space-2);
   min-height: 4.5rem;
   padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--color-rule);
 }
 
 .chat-head__back,
@@ -183,7 +180,7 @@
 .chat-head__back:hover,
 .chat-head__action:hover,
 .chat-head__who:hover {
-  background: color-mix(in srgb, var(--color-paper) 14%, transparent);
+  background: var(--color-wash);
 }
 
 #chat-contacts-open {
@@ -232,11 +229,12 @@
 
 .chat-head__status {
   margin: 0;
+  color: var(--color-ink-soft);
   font-size: 1rem;
   line-height: 1.25;
 }
 
-/* ---- What there is to know of the character, and the question before leaving: white sheets over the picture ---- */
+/* ---- What there is to know of the character, and the question before leaving: white sheets over the talk ---- */
 
 .chat-sheet {
   position: absolute;
@@ -261,12 +259,6 @@
   color: inherit;
 }
 
-.talk .chat-sheet :focus-visible,
-.talk .chat-leave :focus-visible,
-.talk .chat__starters :focus-visible {
-  outline-color: var(--sol);
-}
-
 .chat-leave {
   z-index: 5;
   display: flex;
@@ -274,6 +266,7 @@
   align-items: center;
   gap: var(--space-2) var(--space-5);
   padding: var(--space-3) var(--space-5);
+  border-block-end: 1px solid var(--color-rule);
   background: var(--color-paper);
   color: var(--sol);
 }
@@ -288,147 +281,26 @@
   gap: var(--space-3);
 }
 
-/* ---- The place, and someone at the table ---- */
-
-.chat__area {
-  --seat: min(28.75rem, 66cqh, 36cqw);
-  --table: calc(var(--seat) * 22 / 450);
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  container-type: size;
-}
-
-.chat__scene {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.chat__place {
-  position: absolute;
-  inset: 0 0 var(--table);
-}
-
-.chat__table {
-  position: absolute;
-  inset: auto 0 0;
-  height: var(--table);
-  background: linear-gradient(var(--mur) 62%, var(--omb) 0);
-}
-
-.chat__figure {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: clamp(0rem, 1.4cqw, 1.25rem);
-  height: var(--seat);
-  aspect-ratio: 480 / 450;
-}
-
-/* The sun or the moon, behind the head. */
-.chat__figure::before {
-  content: "";
-  position: absolute;
-  inset-block-start: 4%;
-  inset-inline-start: 0;
-  width: 76%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--moon, var(--a));
-}
-
-[data-closed] .chat__figure {
-  visibility: hidden;
-}
-
-/* The pose: the neck, the arm, the forearm and the bust turn around their joints. */
-.chat {
-  --neck: 0deg;
-  --arm: -8deg;
-  --forearm: -41deg;
-  --bust: 0deg;
-}
-
-.chat[data-state="listen"] {
-  --neck: -5deg;
-  --arm: -2deg;
-  --forearm: -50deg;
-  --bust: 5deg;
-}
-
-.chat[data-state="write"] {
-  --neck: 19deg;
-  --arm: -17deg;
-  --forearm: -36deg;
-  --bust: 4deg;
-}
-
-.chat[data-state="answered"] {
-  --neck: -6deg;
-  --arm: -16deg;
-  --forearm: -104deg;
-  --bust: -1deg;
-}
-
-.perso {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  overflow: visible;
-}
-
-.perso .tete {
-  transform: translate(172px, 188px);
-}
-
-.perso .nuque {
-  transform: rotate(var(--neck));
-}
-
-.perso .bras {
-  transform: translate(168px, 236px) rotate(var(--arm));
-}
-
-.perso .avant {
-  transform: translate(0, 112px) rotate(var(--forearm));
-}
-
-.perso .main {
-  transform: translate(0, 88px);
-}
-
-.perso .buste {
-  transform: translate(170px, 440px) rotate(var(--bust)) translate(-170px, -440px);
-}
-
-.perso :is(.plume, .paume) {
-  visibility: hidden;
-}
-
-[data-state="write"] .perso .plume,
-[data-state="answered"] .perso .paume {
-  visibility: visible;
-}
-
-[data-state="write"] .perso .plume-posee,
-[data-state="answered"] .perso .poing {
-  visibility: hidden;
-}
-
 /* ---- The conversation ---- */
 
-.chat__window {
-  position: absolute;
-  inset: 0 0 var(--table);
+.chat__area {
+  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-height: 0;
+}
+
+.chat__window {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-4) clamp(1.25rem, 4cqw, 3.5rem) var(--space-4) calc(var(--seat) * 0.93 + 1.625rem);
+  padding: var(--space-4) var(--space-5);
   scrollbar-width: thin;
-  scrollbar-color: var(--sol) transparent;
+  scrollbar-color: var(--color-rule-strong) transparent;
 }
 
 .chat__window:focus-visible {
@@ -441,17 +313,15 @@
   flex-direction: column;
   width: 100%;
   max-width: 44rem;
+  margin-inline: auto;
 }
 
 /* The warning stands at the top, and what is said at the bottom, near the field. */
 .chat__column > .spoilers {
   align-self: center;
   margin: 0 0 auto;
-  padding: var(--space-1) var(--space-4);
-  border-radius: var(--radius-chat);
-  background: var(--color-paper);
-  color: var(--sol);
-  font-size: 1rem;
+  color: var(--color-ink-soft);
+  font-size: 0.9375rem;
   text-align: center;
 }
 
@@ -517,8 +387,8 @@
   margin: 0;
   padding: 0.55rem 1.05rem 0.6rem;
   border-radius: 1.25rem;
-  background: var(--color-paper);
-  color: var(--sol);
+  background: color-mix(in srgb, var(--sol) 8%, var(--color-paper));
+  color: var(--color-ink);
   line-height: 1.38;
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -527,7 +397,6 @@
 .message--character .message__text p,
 .chat__opening li {
   width: fit-content;
-  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--sol) 55%, transparent));
 }
 
 .message--character .message__text p:last-child,
@@ -547,18 +416,18 @@
   clip-path: path("M14 0V17H0Q11 13 12 0Z");
 }
 
-/* The reader writes in the light ink, with an outline that holds on a pale sky. */
+/* The reader writes on the ink of the character. */
 .message--user .message__text {
-  border: 2px solid var(--sol);
   border-end-end-radius: var(--radius);
-  background: var(--clair);
+  background: var(--sol);
+  color: var(--color-paper);
 }
 
 .message--user .message__text::after {
   content: "";
   position: absolute;
-  inset-block-end: -2px;
-  inset-inline-end: -13px;
+  inset-block-end: 0;
+  inset-inline-end: -11px;
   width: 13px;
   height: 17px;
   background: var(--sol);
@@ -569,15 +438,14 @@
   margin: 0;
 }
 
-/* What the site says in the conversation, and how a reply was written differently: on paper, never on the sky. */
+/* What the site says in the conversation, and how a reply was written differently: smaller, and never in a bubble. */
 .message__note,
 .message--site .message__text {
   align-self: flex-start;
   margin: var(--space-1) 0 0;
-  padding: var(--space-1) var(--space-4);
-  border-radius: var(--radius-chat);
-  background: var(--color-paper);
-  color: var(--sol);
+  padding: 0;
+  background: none;
+  color: var(--color-ink-soft);
   font-size: 1rem;
 }
 
@@ -607,24 +475,16 @@
   background: radial-gradient(circle closest-side, currentColor 96%, transparent) 0 / 33.3% 100%;
 }
 
-/* At the opening, the first line of the character is written large. It is a bubble as the others once the talk has begun. */
+/* At the opening, the first line of the character is written larger. It is a bubble as the others once the talk has begun. */
 [data-phase="opening"] .chat__opening li:first-child {
-  padding: 0.36em 0.52em 0.4em;
-  border-radius: 1.625rem;
-  font-size: clamp(2.25rem, 4cqw, 3.125rem);
+  font-size: 1.5rem;
   font-weight: 700;
-  letter-spacing: var(--tracking-tight);
-  line-height: 1.06;
+  line-height: 1.25;
   text-wrap: balance;
 }
 
-[data-phase="opening"] .chat__opening li:first-child:last-child {
-  border-end-start-radius: var(--radius);
-}
-
 [data-phase="opening"] .chat__opening li.is-long:first-child {
-  font-size: clamp(1.5rem, 3cqw, 2.25rem);
-  line-height: 1.14;
+  font-size: 1.25rem;
 }
 
 /* ---- Ideas of a message ---- */
@@ -644,18 +504,12 @@
 .chat__description {
   align-self: flex-start;
   max-width: 33rem;
-  padding: var(--space-3) var(--space-4);
-  border-radius: 1.25rem;
-  background: var(--color-paper);
-  color: var(--sol);
 }
 
 .chat__ask {
-  padding: 0.1rem var(--space-3);
-  border-radius: var(--space-4);
-  background: var(--sol);
+  padding-inline: var(--space-3);
+  color: var(--color-ink-soft);
   font-size: 1rem;
-  font-weight: 600;
 }
 
 .chat__starters {
@@ -668,19 +522,18 @@
 .chat__starter {
   min-height: var(--tap-min);
   padding: 0.4rem 1.05rem;
-  border: 2px solid var(--sol);
+  border: 1px solid var(--color-rule-strong);
   border-radius: var(--radius-chat);
   background: var(--color-paper);
   color: var(--sol);
   font: inherit;
-  font-weight: 600;
   line-height: 1.25;
   text-align: start;
   cursor: pointer;
 }
 
 .chat__starter:hover {
-  background: var(--clair);
+  background: var(--color-wash);
 }
 
 .chat__window .alert {
@@ -693,8 +546,9 @@
 .chat__jump {
   position: absolute;
   z-index: 2;
-  inset-block-end: calc(var(--table) + var(--space-3));
-  inset-inline-start: calc(var(--seat) * 0.93 + 1.625rem);
+  inset-block-end: var(--space-3);
+  inset-inline-start: 50%;
+  translate: -50% 0;
   min-height: var(--tap-min);
   padding: var(--space-1) var(--space-5);
   border: 2px solid var(--color-paper);
@@ -703,6 +557,7 @@
   color: var(--color-paper);
   font: inherit;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -710,6 +565,13 @@
 
 .chat__foot {
   padding: var(--space-2) var(--space-5) max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--color-rule);
+}
+
+/* As wide as the conversation above it. */
+.chat__foot > * {
+  max-width: 44rem;
+  margin-inline: auto;
 }
 
 .chat__composer .field {
@@ -739,10 +601,10 @@
   height: var(--control-height);
   max-height: 9rem;
   padding: 0.65rem 1.125rem;
-  border: 0;
+  border: 1px solid var(--color-rule-strong);
   border-radius: var(--radius-chat) var(--radius-chat) var(--space-1) var(--radius-chat);
   background: var(--color-paper);
-  color: var(--sol);
+  color: var(--color-ink);
   line-height: 1.4;
   resize: none;
   field-sizing: content;
@@ -762,10 +624,10 @@
   gap: var(--space-2);
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-5);
-  border: 2px solid var(--clair);
+  border: 1px solid var(--sol);
   border-radius: var(--radius-chat);
-  background: var(--clair);
-  color: var(--sol);
+  background: var(--sol);
+  color: var(--color-paper);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -777,47 +639,43 @@
 }
 
 .chat__send:disabled {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--color-paper) 22%, var(--sol));
-  color: var(--color-paper);
+  border-color: var(--color-rule);
+  background: var(--color-wash);
+  color: var(--color-ink-faint);
   cursor: default;
   text-decoration: none;
 }
 
 .chat__ideas {
   padding-inline: var(--space-4);
-  background: none;
-  color: var(--color-paper);
+  border-color: var(--color-rule-strong);
+  background: var(--color-paper);
+  color: var(--color-ink);
   font-weight: 600;
 }
 
-.chat__ideas:hover {
-  background: color-mix(in srgb, var(--color-paper) 14%, transparent);
-}
-
+.chat__ideas:hover,
 .chat__ideas[aria-expanded="true"] {
-  border-color: var(--color-paper);
-  background: var(--color-paper);
-  color: var(--sol);
+  background: var(--color-wash);
 }
 
 .chat__fine {
-  max-width: none;
-  margin: var(--space-2) 0 0;
+  margin-block: var(--space-2) 0;
+  color: var(--color-ink-soft);
   font-size: 0.9375rem;
   line-height: 1.35;
 }
 
 /* The conversation is over: closed by the site, or full. */
 #chat-new {
-  margin: var(--space-2) 0;
+  margin-block: var(--space-2);
 }
 
 .chat__help {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-5);
-  margin: var(--space-1) 0 0;
+  margin-block: var(--space-1) 0;
 }
 
 .chat__help a {
@@ -828,33 +686,11 @@
   color: inherit;
 }
 
-/* ---- Movement: what the character is doing, for who has not asked for less of it ---- */
+/* ---- Movement: a reply is on its way, for who has not asked for less of it ---- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .perso :is(.nuque, .bras, .avant, .buste) {
-    transition: transform var(--duration-pose) var(--ease-out);
-  }
-
-  [data-state="write"] .perso .main {
-    animation: chat-hand 550ms ease-in-out infinite alternate;
-  }
-
   .message--pending .message__text p::after {
     animation: chat-dots 1200ms steps(4, jump-none) infinite;
-  }
-}
-
-@keyframes chat-hand {
-  from {
-    transform: translate(-5px, 90px);
-  }
-
-  40% {
-    transform: translate(2px, 86px);
-  }
-
-  to {
-    transform: translate(9px, 89px);
   }
 }
 
@@ -894,13 +730,11 @@
   }
 }
 
-/* ---- A phone: one picture that changes its place, large under the head at first, then small inside it ---- */
+/* ---- A phone ---- */
 
 @media (max-width: 51rem) {
   .chat {
     --bar: 4.5rem;
-    --vignette: 5.75rem;
-    --scene: clamp(9rem, 27dvh, 18.75rem);
   }
 
   .chat-head {
@@ -923,10 +757,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .chat-head .avatar {
-    display: none;
   }
 
   .chat-head__who {
@@ -965,40 +795,11 @@
     box-shadow: 0 0.875rem 1.875rem -0.625rem color-mix(in srgb, var(--color-ink) 60%, transparent);
   }
 
-  .chat__area {
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-    background: var(--fond);
-    container-type: normal;
-  }
-
-  .chat__scene {
-    --seat: calc(100cqh * 450 / var(--frame, 450));
-    --table: max(3px, calc(var(--seat) * 22 / 450));
-    z-index: 3;
-    inset: 0 auto auto 0;
-    width: 100%;
-    height: var(--scene);
-    overflow: hidden;
-    container-type: size;
-  }
-
-  .chat__figure {
-    inset-inline-start: 3cqw;
-  }
-
   .chat__window {
-    position: relative;
-    inset: auto;
-    flex: 1;
-    min-height: 0;
-    margin-block-start: var(--scene);
     padding: var(--space-3) var(--space-4) var(--space-3) 1.25rem;
   }
 
   .chat__column > .spoilers {
-    padding: 0.15rem var(--space-3);
     font-size: 0.875rem;
   }
 
@@ -1010,14 +811,6 @@
     max-width: 86%;
   }
 
-  [data-phase="opening"] .chat__opening li:first-child {
-    font-size: min(1.8125rem, 7.6vw);
-  }
-
-  [data-phase="opening"] .chat__opening li.is-long:first-child {
-    font-size: 1.375rem;
-  }
-
   .chat__intro {
     margin-block-start: var(--space-3);
   }
@@ -1027,13 +820,6 @@
     font-size: 1rem;
   }
 
-  .chat__jump {
-    inset-block-end: var(--space-3);
-    inset-inline-start: 50%;
-    translate: -50% 0;
-    white-space: nowrap;
-  }
-
   .chat__foot {
     position: relative;
     padding: var(--space-1) var(--space-3) max(var(--space-2), env(safe-area-inset-bottom, 0px));
@@ -1041,6 +827,7 @@
 
   .chat__composer .field__label {
     font-size: 1rem;
+    margin-block-end: 0.375rem;
   }
 
   .chat__line {
@@ -1073,47 +860,9 @@
     display: none;
   }
 
-  /* The talk has begun, or the keyboard is open: the same table, in the head of the page. So small, the landscape would blur its
-     outline: only the sky stays. */
-  .chat:is([data-phase="talk"], [data-keyboard]) .chat__scene {
-    inset-block-start: calc(var(--bar) * -1);
-    inset-inline-start: 3rem;
-    width: var(--vignette);
-    height: var(--bar);
-  }
-
-  .chat:is([data-phase="talk"], [data-keyboard]) .chat__place {
-    background: var(--s2);
-  }
-
-  .chat:is([data-phase="talk"], [data-keyboard]) .chat__place svg {
-    display: none;
-  }
-
-  .chat:is([data-phase="talk"], [data-keyboard]) .chat-head__who {
-    padding-inline-start: calc(var(--vignette) + var(--space-2));
-  }
-
-  .chat:is([data-phase="talk"], [data-keyboard]) .chat__window {
-    margin-block-start: 0;
-  }
-
-  .chat:is([data-phase="talk"], [data-keyboard])[data-state="listen"] {
-    --neck: -9deg;
-    --bust: 11deg;
-  }
-
-  .chat[data-closed] .chat__scene {
-    visibility: hidden;
-  }
-
-  .chat[data-closed][data-phase="talk"] .chat-head__who {
-    padding-inline-start: var(--space-2);
-  }
-
+  /* The keyboard is open: the talk takes the room that is left. */
   .chat[data-keyboard] {
     --bar: 4rem;
-    --vignette: 5.25rem;
   }
 
   .chat[data-keyboard] .textarea {
@@ -1122,20 +871,5 @@
 
   .chat[data-keyboard] .chat__fine {
     display: none;
-  }
-
-  .chat[data-keyboard] [data-phase="opening"] .chat__opening li:first-child {
-    font-size: 1.5rem;
-  }
-}
-
-/* A short phone: the words come before the picture. */
-@media (max-width: 51rem) and (max-height: 42rem) {
-  .chat {
-    --scene: clamp(6rem, 20dvh, 9rem);
-  }
-
-  [data-phase="opening"] .chat__opening li:first-child {
-    font-size: 1.5rem;
   }
 }

@@ -224,7 +224,7 @@
   function dessine(f) {
     const g = (f.graine || 1) * 97, r = alea(g), h = HORIZONS[f.horizon], s = SUJETS[f.sujet];
     const large = f.sujet === 'pont' || f.sujet === 'train', cote = r() < .5 ? -1 : 1;
-    const astre = f.sansAstre ? -900 : s.vide ? CX + cote * 90 : CX + cote * 235;
+    const astre = s.vide ? CX + cote * 90 : CX + cote * 235;
     const comp = f.compagnons || [];
     let t = bandes(g) + CIELS[f.ciel].f(alea(g + 7), astre) + h.f(g, alea(g + 11));
     if (comp.length) t += PLACES.filter(x => !(large && Math.abs(x - CX) < 420)).map((x, i) => { const c = COMPAGNONS[comp[i % comp.length]]; return G(x + (r() - .5) * 40, BASE + 8 + r() * 16, .72 + r() * .42, c.f); }).join('');

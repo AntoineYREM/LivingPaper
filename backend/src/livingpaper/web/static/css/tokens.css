@@ -70,6 +70,5 @@
 
   /* ---- Motion: feedback, never decoration ---- */
   --duration-quick: 120ms;
-  --duration-pose: 420ms;         /* a character that changes its pose */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }

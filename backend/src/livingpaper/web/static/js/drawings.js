@@ -1,7 +1,7 @@
 /* Draws the pictures of a page. The page writes the words (web/drawings.py) on an empty element with a palette class:
      <span class="view ink-cobalt" data-draw="portrait" data-landscape="{...}" data-figure="{...}" data-place="0"></span>
    data-draw: slice (a piece of the panorama, with its character), portrait (wider), scene (the large picture of a home page), view
-   (the picture of a page heading), avatar (the head alone), seat and place (the chat). A picture is drawn when it is about to be seen. Pictures are decoration:
+   (the picture of a page heading), avatar (the head alone). A picture is drawn when it is about to be seen. Pictures are decoration:
    the words of the page say everything, and without JavaScript the element keeps the colors of its palette. */
 (() => {
   'use strict';
@@ -19,7 +19,7 @@
     if (!known.has(key)) {
       const id = `landscape-${known.size}`;
       known.set(key, id);
-      plates.insertAdjacentHTML('beforeend', Kit.symbole(id, { ...Kit.corrige(sheet).fiche, sansAstre: sheet.sansAstre }));
+      plates.insertAdjacentHTML('beforeend', Kit.symbole(id, Kit.corrige(sheet).fiche));
     }
     return `<use href="#${known.get(key)}" width="${Kit.L}" height="${Kit.H}"/>`;
   };
@@ -48,13 +48,6 @@
       return frame(Math.round(Math.max(0, 760 - width * 0.42)), Math.round(width), landscape(d.landscape) + Perso.debout(d.figure, { x: 750, y: 856, echelle: 1.6 }));
     },
     avatar: (d) => Perso.avatar(d.figure),
-    /* The chat: someone seated at a table, and the place behind, without its sun (it is behind the head) and with the subject of the
-       book beside the character. On a phone, the whole panorama, without the top of its sky. */
-    seat: (d) => Perso.assis(d.figure),
-    place: (d) => {
-      const land = landscape({ ...d.landscape, sansAstre: true });
-      return window.matchMedia('(max-width: 51rem)').matches ? frame(0, 1540, land).replace('0 0 1540 900', '0 340 1540 560') : frame(610, 1330, land);
-    },
   };
 
   const draw = (element) => {

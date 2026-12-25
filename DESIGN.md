@@ -84,7 +84,7 @@ white only, which had stood since PAPER-16.
 WCAG AA; a test computes it, for the 16 palettes too.
 
 **The Ground Rule.** White words go on `--sol`, and the light ink `--clair` may be used on it. No words go straight on a sky (`--s1` to
-`--s3`, `--fond`): it is light by day and dark at night.
+`--s3`): it is light by day and dark at night.
 
 **The Word Beside The Color Rule.** A state color is always paired with a word, never color alone.
 
@@ -175,7 +175,7 @@ In the running head, at the right of the brand: one semi-bold button per languag
   (library), a traveler (add), a mechanic (settings), a lighthouse keeper (admin), a teacher with books, a child with a school bag
   (class), someone with a key (sign-in and passwords), scales (privacy), a lantern (errors).
 - Under the head the page stays plain: lists, forms and figures carry no picture.
-- A conversation read again by a teacher or the admin (`.transcript`) keeps the bubbles of the chat, on a wash ground, with the names.
+- A conversation read again by a teacher or the admin (`.transcript`) keeps the bubbles of the chat, in a hairline frame, with the names.
 
 ### Conversations of a student (`.talks`)
 - One line each: the head of the character in a disc, its name, the book and the first words, the date. The line is one link.
@@ -206,25 +206,25 @@ In the running head, at the right of the brand: one semi-bold button per languag
 ### Confirming a deletion (`.confirm`)
 - A native `<details>`: its `<summary>` is a small danger button ("Delete"), which unfolds a warning and the confirming button ("Confirm the deletion"), set off by a red rule on the left. No script and no browser dialog; keyboard and screen readers get it for free. The summary carries an accessible label that names what is deleted. Added with PAPER-5 (`/Settings`).
 
-### Chat (`css/chat.css`, PAPER-170)
-- A messaging page in the inks of the character, as high as the screen; only the conversation scrolls (`.chat__window`). The character
-  sits at a table in the place of its book, in front of its sun or moon. Its pose says what it does (`data-state` on `.chat`): it waits,
-  listens while the reader writes, writes, then has answered. The same is said in words under its name.
-- Before the first message (`data-phase="opening"`), the first line of the character is written very large, its second as a bubble,
+### Chat (`css/chat.css`, PAPER-170, PAPER-173)
+- A plain messaging page on paper, as high as the screen; only the conversation scrolls (`.chat__window`). The owner found the first
+  version, with the character at a table in the landscape of its book, too busy (PAPER-173): nothing is drawn behind the messages. The
+  character is its round portrait, in the head and in the list of the characters. The line under its name says what it does: it
+  listens while the reader writes, then it writes.
+- One color, the darkest ink of the character (`--sol`): the bubbles of the reader (white words on it) and Send. The bubbles of the
+  character are the same ink at 8% on paper, with words in ink, one bubble for each line of its reply. Hairlines part the head, the
+  conversation, the field and the list. What the site says (closed, interrupted) is a soft line, never a bubble.
+- The conversation and the field are one column of 44rem, in the middle.
+- Before the first message (`data-phase="opening"`), the first line of the character is written larger, its second as a bubble,
   then three ideas of a message; an idea is sent at once. Afterwards the button "Ideas" shows those that are left. A book without
   first words shows the description of the character and three general questions.
-- The character answers on white paper, one bubble for each line of its reply; the reader writes in the light ink (`--clair`) with an outline
-  that holds on a pale sky. What the site says (closed, interrupted) is a white note, never a bubble of the character. No word is
-  set directly on the sky.
 - The other characters of the book stand on the left with their heads; under 73.7rem they are in a drawer (Escape closes it). The name
   opens what there is to know of the character. A link that leaves asks first, in the page, when the talk would be lost.
-- On a phone the picture is large at the opening, then goes into the head of the page, and at once when the keyboard opens
-  (`data-keyboard`, measured by `chat.js` on the part of the page that is seen, since Safari does not shrink the page).
-- A conversation closed by the site: the character has left the table, the field gives its place to the two numbers to call and to "New
-  conversation".
+- When the keyboard of a phone opens (`data-keyboard`, measured by `chat.js` on the part of the page that is seen, since Safari does
+  not shrink the page), the head and the field get shorter.
+- A conversation closed by the site: the field gives its place to the two numbers to call and to "New conversation".
 - The field is one line (`--control-height`), grows with its text up to 9rem, then scrolls; Send stays on the screen.
-- Motion, only without `prefers-reduced-motion`: the change of pose, the hand that writes (`chat-hand`) and the dots of a reply on its
-  way (`chat-dots`). They say that the reply is being written.
+- Motion, only without `prefers-reduced-motion`: the dots of a reply on its way (`chat-dots`).
 
 ### Chat on a small screen and empty conversation (PAPER-43)
 - The head is one line (`.chat-head`), over the thick rule of a running head: "Back" (a 44px target, named in full for a screen reader), the name of the character in semi-bold (the h1), the title of the book in faint italic. The running head of the application is hidden (only when JavaScript runs: without it there is no chat and the menu stays). When chat is off, the page keeps its menu, crumb and large title.

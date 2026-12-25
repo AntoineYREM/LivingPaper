@@ -234,11 +234,6 @@
         "purpose": "Color feedback on buttons and field borders."
       },
       {
-        "name": "duration-pose",
-        "value": "420ms",
-        "purpose": "A character of the chat that changes its pose."
-      },
-      {
         "name": "ease-out",
         "value": "cubic-bezier(0.22, 1, 0.36, 1)",
         "purpose": "The only easing."
@@ -288,9 +283,9 @@
       "name": "Chat Bubbles",
       "kind": "custom",
       "refersTo": "message-character",
-      "description": "The character on white paper, the reader in the light ink with an outline.",
+      "description": "The character on its ink at 8%, the reader in white on the ink of the character.",
       "html": "<div class=\"ds-talk\"><p>We only look at my nose.</p><p class=\"ds-me\">Why?</p></div>",
-      "css": ".ds-talk { display: grid; gap: .5rem; padding: 1.5rem; background: #3b74d8; font: 1.125rem/1.4 'Vollkorn Variable', Georgia, serif; } .ds-talk p { justify-self: start; margin: 0; padding: .5rem 1.1rem; border-radius: 1.5rem; background: #ffffff; } .ds-talk .ds-me { justify-self: end; background: #ffd25e; }"
+      "css": ".ds-talk { display: grid; gap: .5rem; padding: 1.5rem; background: #ffffff; font: 1.125rem/1.4 'Vollkorn Variable', Georgia, serif; } .ds-talk p { justify-self: start; margin: 0; padding: .5rem 1.1rem; border-radius: 1.25rem; background: #ecedf1; } .ds-talk .ds-me { justify-self: end; background: #14204a; color: #ffffff; }"
     }
   ],
   "narrative": {
@@ -301,7 +296,7 @@
       "White paper, nearly black ink, and 16 palettes: a page is printed with one of them.",
       "Pictures use the whole width of the screen, without frame, corner or shadow.",
       "A list opens with a heavy rule; its lines are parted by hairlines.",
-      "The chat looks and works like a messaging application, with the character at its table."
+      "The chat looks and works like a messaging application: a plain page, with the character as a round portrait."
     ],
     "rules": [
       {

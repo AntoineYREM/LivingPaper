@@ -17,9 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   books with their ten characters, and a form to enter a class; the page of a book opens with its characters side by side in one
   landscape; the page of a character with its portrait, its role and its first words; the library, the examples and the home page of
   a student show the characters too.
-- New chat page (PAPER-170): the character sits at a table in the place of its book, listens while you write and writes back; it speaks
-  first, and three ideas of a message are offered. The other characters of the book are one click away. On a phone the picture goes
-  into the head of the page once the talk begins. New prompt `chat.opening`: the character knows the first words the page showed.
+- New chat page (PAPER-170, PAPER-173): a plain messaging page, with the character as a round portrait and in its own color. It speaks
+  first, and three ideas of a message are offered. The other characters of the book are one click away. New prompt `chat.opening`: the character knows the first words the page showed.
 - Every other page opens with a picture too (PAPER-171): library, examples, settings, classes, students, admin, sign-in, privacy and
   errors, each kind of page with its own character and colors.
 - The analysis chooses the pictures of the book (PAPER-172): one more step picks a landscape, a color and clothes for each character,

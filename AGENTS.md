@@ -256,8 +256,8 @@ through the Jinja filters `paris`, `day` and `money`.
   Never hard-code text in views or code. A test fails when a key is missing in a language. English is the source; French is
   offered too, and `fr.json` is kept up to date. Adding a language means copying `en.json`, translating
   it and adding the language to the configured list.
-- No decorative animation; respect `prefers-reduced-motion`. The motions (an analysis at work on the page of a book, a
-  character of the chat that changes its pose and writes) are described in `DESIGN.md`; a test refuses any other.
+- No decorative animation; respect `prefers-reduced-motion`. The motions (an analysis at work on the page of a book, the
+  dots of a reply on its way in the chat) are described in `DESIGN.md`; a test refuses any other.
 - Support recent Chrome, Edge, Firefox and Safari.
 
 ## Workflow for agents

@@ -253,23 +253,30 @@ def test_closing_or_reloading_the_conversation_makes_the_browser_ask(journey: Jo
 # ---- PAPER-170: the character, the ideas and the other characters ----
 
 
-def test_the_character_listens_while_the_reader_writes_and_answers(journey: Journey) -> None:
+def test_the_line_under_the_name_says_that_the_character_listens_then_writes(journey: Journey) -> None:
     page = journey.page
     open_the_chat(journey)
-    chat = page.locator("#chat")
-    expect(chat).to_have_attribute("data-state", "wait")
+    chat, status = page.locator("#chat"), page.locator("#chat-status")
+    at_rest = status.inner_text()
     expect(chat).to_have_attribute("data-phase", "opening")
-    expect(page.locator("#chat-figure svg")).to_have_count(1)
 
     page.locator("#chat-message").fill("Bon")
-    expect(chat).to_have_attribute("data-state", "listen")
+    expect(status).to_have_text("is listening")
     journey.llm.hold_the_chat_after_the_first_piece()
     page.get_by_role("button", name="Send").tap()
-    expect(chat).to_have_attribute("data-state", "write")
+    expect(status).to_have_text("is writing…")
     expect(chat).to_have_attribute("data-phase", "talk")
-    expect(page.locator("#chat-status")).to_have_text("is writing…")
     journey.llm.release()
-    expect(chat).to_have_attribute("data-state", "answered")
+    expect(status).to_have_text(at_rest)
+
+
+def test_the_only_drawing_beside_the_talk_is_the_portrait_of_the_character(journey: Journey) -> None:
+    """PAPER-173: nothing is drawn behind the messages."""
+    page = journey.page
+    open_the_chat(journey)
+
+    expect(page.locator(".chat-head .avatar > svg")).to_be_visible()
+    assert page.locator("#chat-talk [data-draw]").count() == 1
 
 
 def test_the_ideas_come_back_with_their_button_without_the_one_already_sent(journey: Journey) -> None:

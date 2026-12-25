@@ -36,41 +36,11 @@
 
   // ---- The character ----
 
-  // Its pose says what it is doing: wait, listen (the reader writes), write, answered (for a while).
+  // The line under its name says what it is doing: it listens while the reader writes, then it writes.
   const role = status.textContent;
-  let resting;
-  const pose = (state) => {
-    clearTimeout(resting);
-    root.dataset.state = state;
-    status.textContent = 'closed' in root.dataset ? texts.closed : { write: texts.isWriting, listen: texts.listens }[state] || role;
-    if (state === 'answered') {
-      resting = setTimeout(() => pose(field && field.value ? 'listen' : 'wait'), 6000);
-    }
+  const doing = (what) => {
+    status.textContent = 'closed' in root.dataset ? texts.closed : { write: texts.isWriting, listen: texts.listens }[what] || role;
   };
-
-  const figure = document.getElementById('chat-figure');
-  const place = document.getElementById('chat-place');
-  const drawScene = () => {
-    const { Drawings, Kit } = window;
-    Drawings.draw(figure);
-    Drawings.draw(place);
-    // A tall hat or long ears: the head is measured, so the small picture of a phone holds it.
-    const size = JSON.parse(figure.dataset.figure).taille || 1;
-    const head = figure.querySelector('.nuque').getBBox();
-    const top = 428 * (1 - size) + size * (188 + head.y);
-    root.style.setProperty('--frame', Math.round(Math.max(424, 466 - top)));
-    // A skin of nearly the ink of the sun would vanish in front of it.
-    const palette = [...document.body.classList].find((name) => name.startsWith('ink-')).slice(4);
-    const inks = ['a', JSON.parse(figure.dataset.figure).peau || 'sol'].map((ink) => Kit.couleur(palette, ink));
-    if ([1, 3, 5].every((at) => Math.abs(parseInt(inks[0].slice(at, at + 2), 16) - parseInt(inks[1].slice(at, at + 2), 16)) < 60)) {
-      figure.style.setProperty('--moon', 'var(--toit)');
-    }
-  };
-  drawScene();
-  window.matchMedia('(max-width: 51rem)').addEventListener('change', () => {
-    place.replaceChildren();
-    window.Drawings.draw(place);
-  });
 
   const errorTitle = errorBox.querySelector('.alert__title');
 
@@ -154,7 +124,7 @@
       fit();
       reveal(); // The window got shorter: keep its end in view.
       if (!busy) {
-        pose(field.value ? 'listen' : 'wait');
+        doing(field.value ? 'listen' : 'wait');
       }
     });
     ideas.addEventListener('click', () => {
@@ -360,7 +330,7 @@
     follow = true; // Sending is going back to the talk.
     sendButton.disabled = true;
     clearError();
-    pose('write');
+    doing('write');
     messages.push({ role: 'user', content: text });
     const mine = addMessage(texts.you, text, 'user', false);
     const theirs = addMessage(texts.name, texts.writing, 'character', true);
@@ -471,7 +441,7 @@
     }
 
     if (blocked) {
-      // The site speaks, not the character, which has left the table.
+      // The site speaks, not the character, which is gone.
       theirs.item.className = 'message message--site';
       theirs.item.querySelector('.message__who').remove();
       root.toggleAttribute('data-closed', true);
@@ -488,12 +458,12 @@
     }
 
     busy = false;
-    pose(failure || calm || blocked ? 'wait' : 'answered');
+    doing(field.value ? 'listen' : 'wait');
     return !failure && !calm;
   };
 
   if (!field) {
-    pose('wait'); // A closed conversation is only read again.
+    doing('wait'); // A closed conversation is only read again.
     follow = true;
     reveal();
     return;

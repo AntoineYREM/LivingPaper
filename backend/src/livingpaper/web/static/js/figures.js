@@ -1,7 +1,7 @@
-/* The kit of characters. A sheet of words (body, hair, hat, collar, object: see domain/scenery.py) gives one person in three views:
-   seated at a table, standing in a landscape, or as an avatar. No piece is drawn for a single character.
+/* The kit of characters. A sheet of words (body, hair, hat, collar, object: see domain/scenery.py) gives one person in two views:
+   standing in a landscape, or as an avatar. No piece is drawn for a single character.
    The pieces name the inks of the landscape (--sol, --toit: see css/palettes.css). An unknown word takes a neutral piece.
-   Seated, the pose comes from the style sheet ([data-state], see css/chat.css). No inline style is written: the content security
+   No inline style is written: the content security
    policy of the site refuses it. */
 (function (racine) {
   const v = c => c === 'ble' ? 'var(--ble,var(--lum))' : `var(--${c})`;
@@ -323,8 +323,8 @@
   };
   const mis = (liste, k, ...x) => typeof liste[k] === 'function' ? liste[k](...x) : '';
 
-  /* At night (--nuit: 1) the landscape is dark: standing, a character takes the light (see .draw-lit in css/drawings.css). Seated or
-     as an avatar, there is already a pale disc behind. */
+  /* At night (--nuit: 1) the landscape is dark: standing, a character takes the light (see .draw-lit in css/drawings.css). As an
+     avatar, there is already a pale disc behind. */
   const eclaire = t => `<g class="draw-day"><g class="draw-lit">${t}</g></g>`;
 
   const second = p => p.peau === 'sol' ? 'pres' : p.peau === 'mur' ? 'omb' : 'sol';
@@ -356,30 +356,10 @@
   const habit = (d, p, ombre) => doux(p,  p.corps === 'armure' ? P(d, 'omb') + P(d, 'sol', 'opacity=".2"') : P(d, etoffe(p)) + P(d, 'sol', `opacity="${ombre}"`));
   const garniture = (d, p, x) => decoupe(d, G(x, 0, (p.corps === 'armure' && p.garni !== 'plaques' ? GARNI.plaques() : '') + mis(GARNI, p.garni, p.accent)));
 
-  /* ================= seated ================= */
-  /** The whole character at a table. Frame of 480 × 450, table top at 428. */
-  function assis(fiche) {
-    const p = corrige(fiche), k = p.taille, m = MEMBRES[espece(p)](p), [dx, dy] = decale(p), av = STATURES[p.corps].av || 0;
-    const plume = P('M0 0C6-34 26-78 62-104C66-70 42-26 6-4Z', 'mur') + T('M-4 8L50-86', 'omb', 3), autre = etoffe(p);
-    return `<svg class="perso" viewBox="0 0 480 450" aria-hidden="true" focusable="false"><clipPath id="perso-table"><rect x="-60" y="-200" width="600" height="628"/></clipPath>
-      ${G(415, 438, mis(OBJETS, p.objet, p.accent), 1)}
-      ${P('M262 446L276 431H350L344 446Z', 'mur')}${P('M262 446H344L343 449H261Z', 'omb')}${T('M286 435H338M282 440H326', 'pres', 1.6, 'opacity=".6"')}
-      <g class="encrier">${`<g class="plume-posee">${G(364, 414, plume, .8)}</g>`}${P('M350 440Q348 418 358 416V410H372V416Q382 418 380 440Z', 'sol')}${T('M356 428V434', 'mur', 2.6)}</g>
-      <g transform="translate(${n2(170 * (1 - k))} ${n2(428 * (1 - k))}) scale(${k})">
-      <g clip-path="url(#perso-table)"><g class="buste">${mis(DOS, p.dos, p.cape, p.accent)}
-        ${espece(p) === 'articule' ? T('M206 262Q258 300 256 330T262 410', p.peau, 14) : T('M206 262Q250 330 262 410', autre, 34) + T('M206 262Q250 330 262 410', 'sol', 34, 'opacity=".55"')}
-        ${habit(torse(p), p, '.36')}${cou(p, dx, dy)}${garniture(torse(p), p, av)}${p.corps === 'insecte' ? COQUE_ASSISE(p) : ''}
-      </g></g>
-      <g class="buste">${E(272, 431, espece(p) === 'articule' ? 9 : 17, espece(p) === 'articule' ? 5 : 8, p.peau, 'class="autre-main"')}<g class="tete" transform="translate(172 188)"><g class="nuque">${G(dx, dy, tete(p))}</g></g>${G(dx, dy, mis(COLS, p.col, p.accent))}
-        <g class="bras" transform="translate(168 236) rotate(-10)">${m.haut}${epaule(p)}<g class="avant" transform="translate(0 112) rotate(-30)">${m.bas}<g class="main" transform="translate(0 88)">
-          <g class="plume" visibility="hidden">${G(10, 24, plume, 1, 58)}</g>
-          <g class="poing">${m.poing}</g>
-          <g class="paume" visibility="hidden">${m.paume}</g>
-          ${m.bout}</g></g></g></g></g></svg>`;
-  }
+  /* ================= an avatar ================= */
   const COQUE_ASSISE = p => P('M150 190C84 204 40 262 38 334C38 384 46 420 52 444H150C172 360 176 260 150 190Z', p.peau) + T('M50 290Q110 270 168 284M42 340Q100 322 166 334M46 392Q100 376 158 388', 'omb', 4, pli);
 
-  /** The same, framed on the head: the avatar. */
+  /** The bust, framed on the head. */
   function avatar(fiche) {
     const p = corrige(fiche), [dx, dy] = decale(p);
     const cadre = p.tete === 'lapin' || p.tete === 'ane' || p.chapeau === 'haut' ? '30 -34 284 284' : /^(martien|insecte|chenille|loup|renard|robot|oiseau|cheval)$/.test(p.tete) || /^(toque|diademe|heaume|globe|cimier|fourrure|feutre)$/.test(p.chapeau) ? '40 4 262 262' : '52 26 236 236';
@@ -465,7 +445,7 @@
     }
     const brasProche = S.sol || p.corps === 'tentacules' && !O ? '' : `<g transform="translate(${ex} ${ey}) scale(${kb})"><g transform="rotate(${b})">${m.haut}${epaule(p)}<g transform="translate(0 112) rotate(${f})">${m.bas}<g transform="translate(0 88)">${tenue[0] === 'paume' && O || monte && !O ? m.paume : m.poing}${m.bout}</g></g></g></g>`;
     const da = `M${ex + 34} ${ey + 8}Q${ex + 62} ${ey + 60} ${ex + 72} ${ey + 122 * (S.petit ? .8 : 1)}`, brasLoin = S.sol || espece(p) === 'tentacule' ? '' : T(da, p.tissu, S.petit ? 22 : 27) + T(da, 'sol', S.petit ? 22 : 27, 'opacity=".6"') + C(ex + 73, ey + 136 * (S.petit ? .8 : 1), 12, p.peau);
-    /* collars, trimmings and bags are those of the seated view, moved to the neck */
+    /* collars, trimmings and bags are those of the avatar, moved to the neck */
     const [tx, ty] = decale(p), ax = cx - 172 - tx, ay = cy - 188 - ty;
     const dos = p.dos === 'aucun' ? '' : DOS_DEBOUT[p.dos] ? G(cx * .6, cy + 388, DOS_DEBOUT[p.dos](p.cape, p.accent)) : G(cx - 172, cy - 188, mis(DOS, p.dos, p.cape, p.accent));
     const q = (S.bete || p.col === 'aucun' || bas === 'pattes') && QUEUES[p.tete] ? G(...(ATTACHES[p.corps] || [-84 - e, -150 * (h / 196)]), QUEUES[p.tete](S.bete ? etoffe(p) : p.peau)) : p.dos === 'queue' ? G(-84 - e, -150, QUEUES.chat(p.cape)) : '';
@@ -478,5 +458,5 @@
     return `<g transform="${place}scale(${options.miroir ? -s : s} ${s}) translate(${S.dx || 8} 0)">${eclaire(corps + (pose === 'salue' ? tenu + brasProche + chef : chef + tenu + brasProche))}</g>`;
   }
 
-  racine.Perso = { assis, debout, avatar, corrige, LISTES, TETES, ENCRES };
+  racine.Perso = { debout, avatar, corrige, LISTES, TETES, ENCRES };
 })(window);

@@ -94,9 +94,7 @@ def palettes() -> dict[str, dict[str, str]]:
 def test_there_is_a_class_of_inks_for_each_palette_of_the_sceneries() -> None:
     assert set(palettes()) == set(PALETTES)
     assert {frozenset(inks) for inks in palettes().values()} == {
-        frozenset(
-            ["s1", "s2", "s3", "a", "loin", "mil", "pres", "sol", "mur", "omb", "toit", "lum", "ble", "nuit", "clair", "fond"]
-        )
+        frozenset(["s1", "s2", "s3", "a", "loin", "mil", "pres", "sol", "mur", "omb", "toit", "lum", "ble", "nuit", "clair"])
     }
 
 
@@ -133,8 +131,8 @@ def test_every_token_used_in_the_style_sheets_is_defined() -> None:
     inks = set().union(*palettes().values())
     # drawings.css keeps four inks of the day aside, to make them lighter at night.
     local = {"day-sol", "day-pres", "day-mil", "day-toit"}
-    # chat.css: the joints of the pose, the frame of the picture on a phone, and what chat.js measures.
-    local |= {"neck", "arm", "forearm", "bust", "seat", "table", "bar", "vignette", "scene", "frame", "moon", "visible-height"}
+    # chat.css: the head of a phone, and what chat.js measures.
+    local |= {"bar", "visible-height"}
     assert sorted(used - tokens().keys() - inks - local) == [], "every var(--token) must be declared in tokens.css"
 
 
@@ -175,13 +173,12 @@ def test_every_font_the_style_sheets_declare_is_served_by_the_application_with_i
 
 
 def test_the_animations_only_say_what_is_at_work_and_the_reduced_motion_preference_is_respected() -> None:
-    """No decoration: the dots of an analysis at work (PAPER-104), and a character that is writing its reply (PAPER-170)."""
+    """No decoration: the dots of an analysis at work (PAPER-104), and those of a reply on its way (PAPER-170)."""
     text = all_css()
 
-    assert re.findall(r"@keyframes\s+([a-z-]+)", text, re.IGNORECASE) == ["toc-walk", "chat-hand", "chat-dots"]
+    assert re.findall(r"@keyframes\s+([a-z-]+)", text, re.IGNORECASE) == ["toc-walk", "chat-dots"]
     assert [m.group(0) for m in re.finditer(r"\banimation(-name)?\s*:(?!\s*none)[^;]+;", text)] == [
         "animation: toc-walk 900ms linear infinite;",
-        "animation: chat-hand 550ms ease-in-out infinite alternate;",
         "animation: chat-dots 1200ms steps(4, jump-none) infinite;",
     ]
     chat = css("chat.css")

@@ -4,9 +4,8 @@
   The twelve inks are those of js/landscapes.js (a browser test checks that they are equal), named as in the kit: three skies
   (s1, s2, s3), the sun or the moon (a), three distances (loin, mil, pres), the ground (sol), walls and their shade (mur, omb), roofs
   (toit) and lights (lum). ble: wheat, always golden. nuit: 1 when the landscape is dark.
-  Two more are for the interface: clair, the light ink of the buttons on the ground; fond, the pale sky behind the messages.
-  White on --sol, --clair on --sol, and --sol on white reach WCAG AA (tests/web/test_design_system.py). No words on --fond itself:
-  it is dark in the palettes of the night.
+  One more is for the interface: clair, the light ink of the buttons on the ground.
+  White on --sol, --clair on --sol, and --sol on white reach WCAG AA (tests/web/test_design_system.py).
 */
 
 .ink-corail {
@@ -25,7 +24,6 @@
   --ble: #ffd25e;
   --nuit: 0;
   --clair: #ffd25e;
-  --fond: #fccab4;
 }
 
 .ink-brique {
@@ -44,7 +42,6 @@
   --ble: #ffd25e;
   --nuit: 0;
   --clair: #ffd25e;
-  --fond: #f6a57e;
 }
 
 .ink-safran {
@@ -63,7 +60,6 @@
   --ble: #ffe48a;
   --nuit: 0;
   --clair: #ffe48a;
-  --fond: #fbc648;
 }
 
 .ink-citron {
@@ -82,7 +78,6 @@
   --ble: #ffdb2e;
   --nuit: 0;
   --clair: #ffdb2e;
-  --fond: #ffdb2e;
 }
 
 .ink-tilleul {
@@ -101,7 +96,6 @@
   --ble: #f6c23f;
   --nuit: 0;
   --clair: #f6c23f;
-  --fond: #d2e082;
 }
 
 .ink-prairie {
@@ -120,7 +114,6 @@
   --ble: #ffd63f;
   --nuit: 0;
   --clair: #ffd63f;
-  --fond: #a5dae6;
 }
 
 .ink-celadon {
@@ -139,7 +132,6 @@
   --ble: #f8c64b;
   --nuit: 0;
   --clair: #f8c64b;
-  --fond: #9bd7c0;
 }
 
 .ink-lagune {
@@ -158,7 +150,6 @@
   --ble: #ffd25e;
   --nuit: 1;
   --clair: #ffd25e;
-  --fond: #3d9192;
 }
 
 .ink-givre {
@@ -177,7 +168,6 @@
   --ble: #f7b93e;
   --nuit: 0;
   --clair: #f7b93e;
-  --fond: #b4dbec;
 }
 
 .ink-cobalt {
@@ -196,7 +186,6 @@
   --ble: #ffd25e;
   --nuit: 0;
   --clair: #ffd25e;
-  --fond: #a2c4f3;
 }
 
 .ink-nuit {
@@ -215,7 +204,6 @@
   --ble: #ffd25e;
   --nuit: 1;
   --clair: #ffd25e;
-  --fond: #274282;
 }
 
 .ink-ardoise {
@@ -234,7 +222,6 @@
   --ble: #f2b544;
   --nuit: 0;
   --clair: #f2b544;
-  --fond: #b5c6d3;
 }
 
 .ink-mauve {
@@ -253,7 +240,6 @@
   --ble: #f8c64b;
   --nuit: 0;
   --clair: #f8c64b;
-  --fond: #e3d7f6;
 }
 
 .ink-prune {
@@ -272,7 +258,6 @@
   --ble: #ffd25e;
   --nuit: 1;
   --clair: #ffd25e;
-  --fond: #714484;
 }
 
 .ink-rose {
@@ -291,7 +276,6 @@
   --ble: #f7c548;
   --nuit: 0;
   --clair: #f7c548;
-  --fond: #fbd0dc;
 }
 
 .ink-braise {
@@ -310,5 +294,4 @@
   --ble: #ffc24b;
   --nuit: 1;
   --clair: #ffc24b;
-  --fond: #a73034;
 }
