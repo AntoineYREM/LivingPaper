@@ -6,6 +6,7 @@ import json
 import re
 import threading
 from collections.abc import AsyncIterator, Iterator, MutableMapping
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
@@ -18,9 +19,11 @@ from starlette.requests import ClientDisconnect
 from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
 from livingpaper.domain.costs import tokens_from_letters
 from livingpaper.domain.providers import KeptModel, LlmSettings, ModelKind, ProviderAccount
+from livingpaper.infrastructure.langchain_models import LangChainChatModelFactory, close_http_clients
 from livingpaper.web.csrf import HEADER_NAME
 from livingpaper.web.visitor_id import COOKIE_NAME
 from tests.chat_fakes import ChatModels
+from tests.e2e.fake_llm import FIRST_PIECE, FakeLlm
 from tests.web.conftest import AppFactory
 from tests.web.pages_helpers import text_of
 from tests.web.platform_helpers import FrozenClock, make_admin, platform_app, sign_in, started, token_of
@@ -493,3 +496,69 @@ def test_a_visitor_never_opens_the_budget_pages(platform: tuple[TestClient, Fast
 
     assert client.get("/admin/budgets").status_code in {302, 403, 404}
     assert client.get("/admin/spending").status_code in {302, 403, 404}
+
+
+def test_a_visitor_who_leaves_in_the_middle_of_a_reply_still_pays_for_the_whole_prompt(
+    platform: tuple[TestClient, FastAPI, str],
+) -> None:
+    """Closing the page before the end is not a way to chat for free: the provider bills the prompt (profile, story) anyway."""
+    client, app, _ = platform
+    llm = FakeLlm()
+    llm.hold_the_chat_after_the_first_piece()
+    settings = app.state.llm_settings.repository.load()
+    settings.accounts[0] = replace(settings.accounts[0], base_url=llm.base_url)
+    app.state.llm_settings.repository.save(settings)
+    app.state.chat_models = LangChainChatModelFactory()
+    token = token_of(client, "/")
+    headers = [
+        (b"host", b"testserver"),
+        (b"content-type", b"application/json"),
+        (HEADER_NAME.lower().encode(), token.encode()),
+        (b"cookie", "; ".join(f"{name}={value}" for name, value in client.cookies.items()).encode()),
+    ]
+
+    async def leave_after_the_first_piece() -> None:
+        # As uvicorn: version 2.3, where Starlette cancels the reply when the browser leaves.
+        scope: dict[str, object] = {
+            "type": "http",
+            "asgi": {"version": "3.0", "spec_version": "2.3"},
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": chat_path(app).split("?")[0],
+            "raw_path": chat_path(app).split("?")[0].encode(),
+            "query_string": b"handler=Message",
+            "headers": headers,
+            "client": ("testclient", 50000),
+            "server": ("testserver", 80),
+            "app": app,
+        }
+        sent = [{"type": "http.request", "body": b'{"messages":[{"role":"user","content":"Hello"}]}', "more_body": False}]
+        first_piece = asyncio.Event()
+
+        async def receive() -> dict[str, object]:
+            if sent:
+                return sent.pop()
+            await first_piece.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message: MutableMapping[str, Any]) -> None:
+            if FIRST_PIECE.encode() in message.get("body", b""):
+                first_piece.set()
+
+        try:
+            await asyncio.wait_for(app(scope, receive, send), timeout=20)
+        finally:
+            await close_http_clients()
+
+    try:
+        asyncio.run(leave_after_the_first_piece())
+        rows = cost_rows(app)
+        prompt_letters = sum(len(message["content"]) for message in json.loads(llm.last_chat_body())["messages"])
+    finally:
+        llm.close()
+
+    assert sum(int(str(row[7])) for row in rows) >= tokens_from_letters(prompt_letters)
+    stored = app.state.conversations.list_newest()[0]
+    assert [message.content for message in stored.messages] == ["Hello", FIRST_PIECE.strip()]
+    assert not app.state.budgets._in_flight_visitors

@@ -11,14 +11,16 @@ object per line, so it can be shown while it is written:
   {"type":"done"}                the reply is complete
 The text of the messages is never logged: only counts and codes."""
 
+import asyncio
 import json
 import logging
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from anyio import CancelScope
 from fastapi import APIRouter, HTTPException, Request
 from starlette.background import BackgroundTask
 from starlette.responses import Response, StreamingResponse
@@ -257,7 +259,9 @@ class _ClosingStream(StreamingResponse):
             try:
                 close = getattr(self.body_iterator, "aclose", None)
                 if close is not None:
-                    await close()
+                    # Starlette cancels this task when the visitor leaves, and every wait after that: the closing is not.
+                    with CancelScope(shield=True):
+                        await close()
             finally:
                 # aclose on a generator that never started does not run its finally, so the slot is released here too.
                 if self._request is not None:
@@ -328,7 +332,7 @@ async def _events(
 ) -> AsyncIterator[str]:
     reply_text = ""
     opening = drawn(book, character, localizer_of(request).language).opening
-    reply = chat.reply(book, character, conversation, shelf, conversation_id, bill, opening)
+    reply = _in_its_own_task(chat.reply(book, character, conversation, shelf, conversation_id, bill, opening))
     try:
         if stored_id is not None:
             yield _line({"type": "conversation", "id": stored_id})
@@ -347,9 +351,8 @@ async def _events(
         yield _line({"type": "error", "code": str(ChatFailure.UNEXPECTED)})
     finally:
         try:
-            close_reply = getattr(reply, "aclose", None)
-            if close_reply is not None:
-                await close_reply()
+            with CancelScope(shield=True):
+                await reply.aclose()
         except Exception:
             logger.error("A reply of a character could not be closed.")
         try:
@@ -362,6 +365,29 @@ async def _events(
                     _store_bill(request, bill, conversation)
                 finally:
                     _release_reply(request)
+
+
+async def _in_its_own_task[T](items: AsyncIterator[T]) -> AsyncGenerator[T]:
+    """The same items, made in a task of their own. When the visitor leaves, that task is stopped and waited for: the calls to the
+    models have then counted their tokens, and the cost of a cut reply can be stored."""
+    ready: asyncio.Queue[T | None] = asyncio.Queue()
+
+    async def make() -> None:
+        try:
+            async for item in items:
+                ready.put_nowait(item)
+        finally:
+            ready.put_nowait(None)
+
+    task = asyncio.create_task(make())
+    try:
+        while (item := await ready.get()) is not None:
+            yield item
+        await task
+    finally:
+        task.cancel()
+        with CancelScope(shield=True):
+            await asyncio.wait({task})
 
 
 def _line(value: dict[str, str]) -> str:

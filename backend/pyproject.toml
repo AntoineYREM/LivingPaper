@@ -10,6 +10,9 @@ dependencies = [
     # The migrations of the database (accounts, conversations, costs: docs/architecture.md), run at each start so that the
     # tables are always those of the version that runs. MIT.
     "alembic>=1.20.1",
+    # Lets the end of a chat reply finish when the visitor leaves (CancelScope), so its cost is stored. Starlette, which cancels the
+    # reply, is built on it. MIT.
+    "anyio>=4",
     # Hashes the admin password and the recovery codes of platform mode (Argon2id). MIT.
     "argon2-cffi>=25.1.0",
     # Encrypts the API keys before they are written to data/settings.json (Fernet), in place of ASP.NET Data Protection.
