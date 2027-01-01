@@ -54,3 +54,11 @@ def test_a_post_is_never_redirected_so_a_form_keeps_working(make_app: AppFactory
 
     assert response.status_code != 301
     assert "location" not in response.headers
+
+
+def test_an_address_with_two_slashes_is_never_redirected_to_another_site(client: TestClient) -> None:
+    for address in ("//Evil.example/Page", "///Evil.example/Page"):
+        response = client.get(f"http://testserver{address}")
+
+        assert response.status_code == 404, address
+        assert "location" not in response.headers, address

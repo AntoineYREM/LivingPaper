@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Second review of the sensitive code (PAPER-141):
   - A reply cut because the visitor closed the page now counts its whole prompt in the budget.
+  - An address such as `//Site.com/Page` no longer sends the reader to another site.
 - Review of platform mode (PAPER-141):
   - On SQL Server, dates with microseconds were refused, so most writes (sign-in, messages, classes) failed. The stores are
     now tested on SQL Server in the CI, not only the migrations.

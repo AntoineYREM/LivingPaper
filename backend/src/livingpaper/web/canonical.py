@@ -32,7 +32,8 @@ class CanonicalAddressMiddleware:
         if scope["type"] == "http" and scope["method"] in ("GET", "HEAD"):
             path = scope["path"]
             canonical = canonical_path(path)
-            if canonical != path:
+            # "//Site.com/a" is not a page here, and a browser reads "//site.com/a" as the address of another site.
+            if canonical != path and not canonical.startswith("//"):
                 query = URL(scope=scope).query
                 response = RedirectResponse(canonical + (f"?{query}" if query else ""), status_code=301)
                 await response(scope, receive, send)
