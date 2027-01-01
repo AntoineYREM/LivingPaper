@@ -608,3 +608,20 @@ def test_a_teacher_is_warned_even_when_the_mail_to_the_admin_fails(
     _student_chat(client, app, class_id, code, book, HARM)
 
     assert [mail.to for mail in down.sent] == [TEACHER_EMAIL]
+
+
+@pytest.mark.parametrize("failure", ["", ChatProviderError(ChatFailureKind.EMPTY_REPLY, "empty")])
+def test_a_summary_that_fails_after_the_call_still_counts_in_the_budget(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock, failure: str | Exception
+) -> None:
+    client, app, secret, mailer = platform
+    class_id, code, book = _class_ready(client, app, secret, clock, mailer)
+    student_id, conversation_id = _student_chat(client, app, class_id, code, book)
+    app.state.chat_models.summary = failure
+    before = app.state.budgets.spent_by_class(class_id)
+    url = _conversation_url(class_id, student_id, conversation_id)
+
+    post_form(client, f"{url}/summarize", {}, page=url)
+
+    assert app.state.conversations.get(conversation_id).summary is None
+    assert app.state.budgets.spent_by_class(class_id) > before

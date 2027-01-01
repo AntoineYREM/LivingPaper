@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - An address such as `//Site.com/Page` no longer sends the reader to another site.
   - The browser of a visitor can no longer give the model replies that the character never wrote.
   - The teacher gets the alert e-mail about a student even when the one to the admin fails.
+  - A summary that fails after the model answered counts in the budget of the class.
 - Review of platform mode (PAPER-141):
   - On SQL Server, dates with microseconds were refused, so most writes (sign-in, messages, classes) failed. The stores are
     now tested on SQL Server in the CI, not only the migrations.

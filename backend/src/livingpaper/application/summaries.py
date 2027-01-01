@@ -166,11 +166,14 @@ class SummaryService:
             reply = await self.chat_models.create(provider).complete(messages, usage)
         except ChatProviderError as error:
             logger.warning("A summary could not be written: %s.", error.kind)
+            # A call that failed after it was answered is billed by the provider too. A call that never got there used no token.
+            if usage.input_tokens or usage.output_tokens:
+                self._store_cost(conversation.class_id or "", provider.id, usage, messages, "")
             return SummaryResult(conversation, SummaryRefusal.FAILED)
         text = reply.strip()
+        self._store_cost(conversation.class_id or "", provider.id, usage, messages, text)
         if not text:
             return SummaryResult(conversation, SummaryRefusal.FAILED)
-        self._store_cost(conversation.class_id or "", provider.id, usage, messages, text)
         saved = self.conversations.save_summary(conversation.id, text, len(conversation.messages))
         return SummaryResult(saved)
 
