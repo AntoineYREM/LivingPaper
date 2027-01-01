@@ -277,3 +277,23 @@ def test_a_second_click_on_approve_is_not_an_error_and_makes_no_second_account()
 
     assert clicks == [True, True]
     assert len(store.list_accounts()) == 1 and len(mailer.sent) == 1
+
+
+def test_a_second_invitation_changes_the_password_and_ends_the_sessions() -> None:
+    """The admin may send an invitation to a teacher who already has a password: whoever is signed in must leave."""
+    store = MemoryTeacherStore()
+    mail, mailer = _mail()
+    passwords = Argon2Passwords()
+    clock = FrozenClock(NOW)
+    request_teacher_account(store, MemoryAdmin(ADMIN), clock, "Ada", "ada@example.com", "West", "en")
+    approve_request(store, mail, clock, store.list_requests()[0].id)
+    first_link = mailer.sent[-1].body.split("token=")[1].split()[0]
+    set_password_from_link(store, mail, passwords, clock, first_link, "invitation", "a-teacher-password")
+    session = teacher_sign_in(store, passwords, clock, "ada@example.com", "a-teacher-password", "1.1.1.1", DUMMY)
+    send_invitation(store, mail, store.account_by_email("ada@example.com").id)  # type: ignore[union-attr]
+    second_link = mailer.sent[-1].body.split("token=")[1].split()[0]
+
+    status = set_password_from_link(store, mail, passwords, clock, second_link, "invitation", "a-new-teacher-pass")
+
+    assert status == "ok"
+    assert teacher_session_is_valid(store, clock, session.session_id) is None

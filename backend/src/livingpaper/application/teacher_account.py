@@ -2,14 +2,13 @@
 
 import logging
 import secrets
-import threading
 from dataclasses import dataclass, replace
 from datetime import UTC, timedelta
 from enum import StrEnum
 from typing import Protocol
 
 from livingpaper.application.accounts import AdminAccount, PasswordHasher
-from livingpaper.application.admin_account import hash_session_id
+from livingpaper.application.admin_account import SIGN_IN_GATE, hash_session_id
 from livingpaper.application.clock import Clock
 from livingpaper.application.mail import MailError
 from livingpaper.application.mail_service import MailService
@@ -19,7 +18,6 @@ from livingpaper.domain.mail import RESET_PURPOSE
 from livingpaper.domain.teachers import SESSION_DAYS, name_is_valid, school_is_valid
 
 logger = logging.getLogger(__name__)
-_TEACHER_GATE = threading.Lock()
 _ADMIN_LANGUAGE = "en"
 
 
@@ -192,8 +190,7 @@ def set_password_from_link(
     if consumed.status != "ok":
         return consumed.status
     store.replace_account(replace(account, password_hash=passwords.hash(password)))
-    if purpose == RESET_PURPOSE:
-        store.delete_sessions_of(account.id)
+    store.delete_sessions_of(account.id)
     return "ok"
 
 
@@ -217,10 +214,11 @@ def teacher_sign_in(
     ip_key: str,
     dummy_hash: str,
 ) -> TeacherSignInResult:
-    with _TEACHER_GATE:
+    with SIGN_IN_GATE:
         now = clock.now()
         normalized = normalize_email(email)
-        if store.is_locked("t-email", normalized, now) or store.is_locked("t-ip", ip_key, now):
+        # The same counts as the admin, who signs in on the same page: different ones would tell which e-mail is the admin.
+        if store.is_locked("email", normalized, now) or store.is_locked("ip", ip_key, now):
             passwords.verify(dummy_hash, password or "x")
             return TeacherSignInResult(False, True)
         account = store.account_by_email(normalized)
@@ -230,12 +228,12 @@ def teacher_sign_in(
         else:
             passwords.verify(dummy_hash, password or "x")
         if not password_ok or account is None:
-            store.record_failure("t-email", normalized, now)
-            store.record_failure("t-ip", ip_key, now)
-            locked = store.is_locked("t-email", normalized, now) or store.is_locked("t-ip", ip_key, now)
+            store.record_failure("email", normalized, now)
+            store.record_failure("ip", ip_key, now)
+            locked = store.is_locked("email", normalized, now) or store.is_locked("ip", ip_key, now)
             return TeacherSignInResult(False, locked)
-        store.clear_failures("t-email", normalized)
-        store.clear_failures("t-ip", ip_key)
+        store.clear_failures("email", normalized)
+        store.clear_failures("ip", ip_key)
         session_id = secrets.token_urlsafe(32)
         store.create_session(TeacherSession(hash_session_id(session_id), account.id, now + timedelta(days=SESSION_DAYS)))
         return TeacherSignInResult(True, False, session_id, account)

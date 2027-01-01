@@ -392,3 +392,17 @@ def test_wrong_codes_lock_the_sign_in_even_when_the_password_is_given_again(
 
     assert "Too many attempts" in text_of(last.text)
     assert again.status_code == 200 and "Too many attempts" in text_of(again.text)
+
+
+def test_wrong_tries_on_other_emails_do_not_tell_which_one_is_the_admin(platform: tuple[TestClient, str]) -> None:
+    client, _ = platform
+
+    def refusal(email: str) -> str:
+        page = client.post("/sign-in", data={FIELD_NAME: token_of(client), "email": email, "password": "wrong-password"}).text
+        return page[page.index('role="alert"') :].split("</div>")[0]
+
+    for number in range(5):
+        refusal(f"nobody{number}@example.com")
+
+    assert refusal(ADMIN_EMAIL) == refusal("someone@example.com")
+    assert "15" in refusal(ADMIN_EMAIL)

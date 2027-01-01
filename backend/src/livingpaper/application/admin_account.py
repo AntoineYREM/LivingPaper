@@ -24,8 +24,8 @@ from livingpaper.domain.accounts import (
 
 # Used when the e-mail is unknown, so a missing account takes about as long as a wrong password.
 _RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-# One sign-in or password reset at a time: TOTP, recovery codes and the 5-attempt lock are read then written.
-_ADMIN_GATE = threading.Lock()
+# One sign-in (admin or teacher) or password reset at a time: TOTP, recovery codes and the 5-attempt lock are read then written.
+SIGN_IN_GATE = threading.Lock()
 
 
 class AdminAlreadyExistsError(Exception):
@@ -80,7 +80,7 @@ def create_admin(store: AdminStore, passwords: PasswordHasher, email: str, passw
 def reset_admin_password(store: AdminStore, passwords: PasswordHasher, email: str, password: str) -> None:
     if not password_is_valid(password):
         raise AdminAccountError(f"The password must have {MIN_PASSWORD} to {MAX_PASSWORD} characters.")
-    with _ADMIN_GATE:
+    with SIGN_IN_GATE:
         existing = store.get()
         if existing is None or existing.email != normalize_email(email):
             raise AdminAlreadyExistsError("An admin already exists.")
@@ -93,7 +93,7 @@ def check_password(
 ) -> SignInResult:
     """The first step of the sign-in. ok opens no session: the second factor is still to be given. The failures counted before
     are cleared by the second step only, so guessing codes stays limited."""
-    with _ADMIN_GATE:
+    with SIGN_IN_GATE:
         now = clock.now()
         normalized = normalize_email(email)
         locked = _is_locked(store, normalized, ip, now)
@@ -120,7 +120,7 @@ def sign_in(
     password_checked: bool = False,
 ) -> SignInResult:
     """password_checked: the first step (check_password) accepted the password a moment ago."""
-    with _ADMIN_GATE:
+    with SIGN_IN_GATE:
         now = clock.now()
         normalized = normalize_email(email)
         if _is_locked(store, normalized, ip, now):
