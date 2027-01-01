@@ -625,3 +625,23 @@ def test_a_summary_that_fails_after_the_call_still_counts_in_the_budget(
 
     assert app.state.conversations.get(conversation_id).summary is None
     assert app.state.budgets.spent_by_class(class_id) > before
+
+
+def test_private_pages_are_not_kept_by_the_browser_of_a_shared_computer(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    """After the sign-out, the Back button must not show the pages of the student who used the computer before."""
+    client, app, secret, mailer = platform
+    class_id, code, _ = _class_ready(client, app, secret, clock, mailer)
+    teacher_page = client.get(f"/teacher/classes/{class_id}")
+    client.cookies.clear()
+    code_page = _join(client, code, "Julie M.")
+    home = client.get("/")
+    style = client.get("/css/tokens.css")
+    client.cookies.clear()
+    visitor_home = client.get("/")
+
+    for page in (teacher_page, code_page, home, client.get("/invitation?token=x"), client.get("/reset-password?token=x")):
+        assert page.headers.get("cache-control") == "no-store"
+    assert "cache-control" not in style.headers
+    assert "cache-control" not in visitor_home.headers

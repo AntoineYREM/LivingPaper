@@ -16,6 +16,9 @@ TURNSTILE_CSP = (
     "style-src 'self'; img-src 'self' data:; font-src 'self'"
 )
 
+# Pages that show a code, a link or a name typed before anyone is signed in.
+PRIVATE_PATHS = ("/sign-in", "/invitation", "/reset-password", "/class")
+
 
 class SecurityHeadersMiddleware:
     def __init__(self, app: ASGIApp) -> None:
@@ -34,9 +37,23 @@ class SecurityHeadersMiddleware:
                         headers[name] = value
                 if _turnstile_on(scope) and "Content-Security-Policy" not in headers:
                     headers["Content-Security-Policy"] = TURNSTILE_CSP
+                if _is_private_page(scope, headers) and "Cache-Control" not in headers:
+                    headers["Cache-Control"] = "no-store"
             await send(message)
 
         await self.app(scope, receive, send_with_headers)
+
+
+def _is_private_page(scope: Scope, headers: MutableHeaders) -> bool:
+    """A page of someone signed in, or of a sign-in. On a shared computer (a school), the browser must not show it again with the
+    Back button once that person left."""
+    if not headers.get("content-type", "").startswith("text/html"):
+        return False
+    # Written by AdminGuardMiddleware, in platform mode only.
+    state = scope.get("state", {})
+    if any(state.get(name) for name in ("admin_signed_in", "teacher_signed_in", "student_signed_in")):
+        return True
+    return any(scope["path"] == path or scope["path"].startswith(f"{path}/") for path in PRIVATE_PATHS)
 
 
 def _turnstile_on(scope: Scope) -> bool:

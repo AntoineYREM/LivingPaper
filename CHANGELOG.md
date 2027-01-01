@@ -40,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - The browser of a visitor can no longer give the model replies that the character never wrote.
   - The teacher gets the alert e-mail about a student even when the one to the admin fails.
   - A summary that fails after the model answered counts in the budget of the class.
+  - The pages of someone signed in are not kept by the browser (`no-store`): on a shared computer, Back shows nothing
+    after the sign-out.
 - Review of platform mode (PAPER-141):
   - On SQL Server, dates with microseconds were refused, so most writes (sign-in, messages, classes) failed. The stores are
     now tested on SQL Server in the CI, not only the migrations.
