@@ -42,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - A summary that fails after the model answered counts in the budget of the class.
   - The pages of someone signed in are not kept by the browser (`no-store`): on a shared computer, Back shows nothing
     after the sign-out.
+  - An IPv6 network (/64) counts as one address in the limits and the budgets by address.
 - Review of platform mode (PAPER-141):
   - On SQL Server, dates with microseconds were refused, so most writes (sign-in, messages, classes) failed. The stores are
     now tested on SQL Server in the CI, not only the migrations.

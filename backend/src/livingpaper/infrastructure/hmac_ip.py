@@ -2,11 +2,26 @@
 
 import hashlib
 import hmac
+import ipaddress
 import os
 import threading
 from pathlib import Path
 
 KEY_FILE_NAME = "ip.hmac.key"
+
+
+def _one_person(ip: str) -> str:
+    """The part of an address that stays the same for a person. A home gets a whole IPv6 network (/64) and can change address at
+    each request: the network counts, or the limits by address would stop nobody."""
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if isinstance(address, ipaddress.IPv4Address):
+        return str(address)
+    if address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    return str(ipaddress.IPv6Network((int(address), 64), strict=False))
 
 
 class HmacIpHasher:
@@ -16,7 +31,7 @@ class HmacIpHasher:
         self._lock = threading.Lock()
 
     def hash_ip(self, ip: str) -> str:
-        return hmac.new(self._secret(), ip.encode("utf-8"), hashlib.sha256).hexdigest()
+        return hmac.new(self._secret(), _one_person(ip).encode("utf-8"), hashlib.sha256).hexdigest()
 
     def _secret(self) -> bytes:
         with self._lock:
