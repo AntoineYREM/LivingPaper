@@ -1,0 +1,2038 @@
+[
+  {
+    "id": "bovary-en-new-01",
+    "question": "A notary ran away with money he was holding. Whose property was it, and what did the family then find out about that fortune?",
+    "expected": "That of the widow Dubuc (Heloise), Charles's first wife; it proved far smaller than had been claimed: the house was mortgaged to the foundations.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 429,
+        "score": 0.01
+      },
+      {
+        "number": 428,
+        "score": 0.01
+      },
+      {
+        "number": 427,
+        "score": 0.01
+      },
+      {
+        "number": 430,
+        "score": 0.01
+      },
+      {
+        "number": 431,
+        "score": 0.01
+      },
+      {
+        "number": 407,
+        "score": 0.01
+      },
+      {
+        "number": 442,
+        "score": 0.01
+      },
+      {
+        "number": 460,
+        "score": 0.01
+      },
+      {
+        "number": 284,
+        "score": 0.01
+      },
+      {
+        "number": 394,
+        "score": 0.01
+      },
+      {
+        "number": 27,
+        "score": 0.99
+      },
+      {
+        "number": 413,
+        "score": 0.02
+      },
+      {
+        "number": 28,
+        "score": 0.04
+      },
+      {
+        "number": 411,
+        "score": 0.02
+      },
+      {
+        "number": 25,
+        "score": 0.01
+      },
+      {
+        "number": 5,
+        "score": 0.01
+      },
+      {
+        "number": 260,
+        "score": 0.01
+      },
+      {
+        "number": 371,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1415.8333333333333,
+    "inputTokens": 7443,
+    "cost": 0.000156303,
+    "seconds": 0.54,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-02",
+    "question": "In the early days at Tostes, when Charles rode away in the morning, what did you do from your window?",
+    "expected": "She talked to him from above and blew at him a scrap of flower or leaf that she picked with her mouth.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 27,
+        "score": 0.06
+      },
+      {
+        "number": 28,
+        "score": 0.12
+      },
+      {
+        "number": 14,
+        "score": 0.05
+      },
+      {
+        "number": 24,
+        "score": 0.39
+      },
+      {
+        "number": 461,
+        "score": 0.03
+      },
+      {
+        "number": 25,
+        "score": 0.04
+      },
+      {
+        "number": 405,
+        "score": 0.04
+      },
+      {
+        "number": 422,
+        "score": 0.05
+      },
+      {
+        "number": 260,
+        "score": 0.03
+      },
+      {
+        "number": 394,
+        "score": 0.02
+      },
+      {
+        "number": 48,
+        "score": 0.85
+      },
+      {
+        "number": 47,
+        "score": 0.9
+      },
+      {
+        "number": 62,
+        "score": 0.06
+      },
+      {
+        "number": 63,
+        "score": 0.06
+      },
+      {
+        "number": 46,
+        "score": 0.09
+      },
+      {
+        "number": 45,
+        "score": 0.02
+      },
+      {
+        "number": 64,
+        "score": 0.05
+      },
+      {
+        "number": 60,
+        "score": 0.03
+      },
+      {
+        "number": 124,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1452.7368421052631,
+    "inputTokens": 7832,
+    "cost": 0.000164472,
+    "seconds": 0.44,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-03",
+    "question": "At the dinner at La Vaubyessard, which fruits did you see or taste for the first time?",
+    "expected": "Pomegranates (never seen) and pineapples (never tasted).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 80,
+        "score": 0.02
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 62,
+        "score": 0.01
+      },
+      {
+        "number": 385,
+        "score": 0.01
+      },
+      {
+        "number": 78,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.01
+      },
+      {
+        "number": 236,
+        "score": 0.02
+      },
+      {
+        "number": 363,
+        "score": 0.01
+      },
+      {
+        "number": 323,
+        "score": 0.01
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 68,
+        "score": 0.07
+      },
+      {
+        "number": 77,
+        "score": 0.02
+      },
+      {
+        "number": 204,
+        "score": 0.02
+      },
+      {
+        "number": 79,
+        "score": 0.02
+      },
+      {
+        "number": 65,
+        "score": 0.04
+      },
+      {
+        "number": 353,
+        "score": 0.01
+      },
+      {
+        "number": 69,
+        "score": 0.99
+      },
+      {
+        "number": 283,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1614.2631578947369,
+    "inputTokens": 8605,
+    "cost": 0.000180705,
+    "seconds": 0.49,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-04",
+    "question": "At Tostes you used to see a man walking up and down who lamented his wasted calling. What was his trade, and where did he dream of having a shop?",
+    "expected": "The hairdresser, who dreamed of a shop in a big town such as Rouen, overlooking the harbour near the theatre.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 80,
+        "score": 0.01
+      },
+      {
+        "number": 91,
+        "score": 1
+      },
+      {
+        "number": 283,
+        "score": 0.01
+      },
+      {
+        "number": 89,
+        "score": 0.01
+      },
+      {
+        "number": 385,
+        "score": 0.01
+      },
+      {
+        "number": 320,
+        "score": 0.01
+      },
+      {
+        "number": 120,
+        "score": 0.01
+      },
+      {
+        "number": 328,
+        "score": 0.01
+      },
+      {
+        "number": 450,
+        "score": 0.01
+      },
+      {
+        "number": 101,
+        "score": 0.01
+      },
+      {
+        "number": 123,
+        "score": 0.01
+      },
+      {
+        "number": 60,
+        "score": 0.01
+      },
+      {
+        "number": 62,
+        "score": 0.01
+      },
+      {
+        "number": 124,
+        "score": 0.01
+      },
+      {
+        "number": 14,
+        "score": 0.01
+      },
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 174,
+        "score": 0.01
+      },
+      {
+        "number": 47,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.01
+      },
+      {
+        "number": 45,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1560.75,
+    "inputTokens": 8659,
+    "cost": 0.000181839,
+    "seconds": 0.46,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-05",
+    "question": "On your first evening at Yonville, who was the fair-haired young man who dined with you, and where did he work?",
+    "expected": "Leon Dupuis, a clerk at the notary's, Monsieur Guillaumin.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 62,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.01
+      },
+      {
+        "number": 60,
+        "score": 0.01
+      },
+      {
+        "number": 124,
+        "score": 0.01
+      },
+      {
+        "number": 177,
+        "score": 0.02
+      },
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 317,
+        "score": 0.2
+      },
+      {
+        "number": 174,
+        "score": 0.01
+      },
+      {
+        "number": 102,
+        "score": 0.01
+      },
+      {
+        "number": 353,
+        "score": 0.07
+      },
+      {
+        "number": 116,
+        "score": 0.5
+      },
+      {
+        "number": 121,
+        "score": 0.39
+      },
+      {
+        "number": 112,
+        "score": 0.99
+      },
+      {
+        "number": 134,
+        "score": 0.1
+      },
+      {
+        "number": 103,
+        "score": 0.05
+      },
+      {
+        "number": 110,
+        "score": 0.02
+      },
+      {
+        "number": 138,
+        "score": 0.13
+      },
+      {
+        "number": 171,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1514.6666666666667,
+    "inputTokens": 7692,
+    "cost": 0.000161532,
+    "seconds": 0.42,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-06",
+    "question": "When you left the house of your baby's nurse, what did she ask you to give her?",
+    "expected": "Soap, and a pound of ground coffee (then something for her husband too).",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 112,
+        "score": 0.01
+      },
+      {
+        "number": 116,
+        "score": 0.04
+      },
+      {
+        "number": 121,
+        "score": 0.01
+      },
+      {
+        "number": 139,
+        "score": 0.01
+      },
+      {
+        "number": 140,
+        "score": 0.02
+      },
+      {
+        "number": 129,
+        "score": 0.01
+      },
+      {
+        "number": 134,
+        "score": 0.89
+      },
+      {
+        "number": 137,
+        "score": 0.01
+      },
+      {
+        "number": 381,
+        "score": 0.01
+      },
+      {
+        "number": 317,
+        "score": 0.02
+      },
+      {
+        "number": 133,
+        "score": 0.96
+      },
+      {
+        "number": 131,
+        "score": 0.04
+      },
+      {
+        "number": 132,
+        "score": 0.09
+      },
+      {
+        "number": 130,
+        "score": 0.04
+      },
+      {
+        "number": 418,
+        "score": 0.04
+      },
+      {
+        "number": 162,
+        "score": 0.01
+      },
+      {
+        "number": 417,
+        "score": 0.05
+      },
+      {
+        "number": 392,
+        "score": 0.01
+      },
+      {
+        "number": 163,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1474.842105263158,
+    "inputTokens": 8026,
+    "cost": 0.000168546,
+    "seconds": 0.58,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-07",
+    "question": "When you were playing the virtuous wife and hating Charles for it, what would you have liked him to do to you, and why?",
+    "expected": "To beat her, so that she might have a better right to hate him and take revenge.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 133,
+        "score": 0.03
+      },
+      {
+        "number": 392,
+        "score": 0.03
+      },
+      {
+        "number": 95,
+        "score": 0.02
+      },
+      {
+        "number": 313,
+        "score": 0.02
+      },
+      {
+        "number": 19,
+        "score": 0.01
+      },
+      {
+        "number": 8,
+        "score": 0.02
+      },
+      {
+        "number": 22,
+        "score": 0.01
+      },
+      {
+        "number": 430,
+        "score": 0.02
+      },
+      {
+        "number": 163,
+        "score": 0.02
+      },
+      {
+        "number": 393,
+        "score": 0.09
+      },
+      {
+        "number": 154,
+        "score": 0.99
+      },
+      {
+        "number": 316,
+        "score": 0.02
+      },
+      {
+        "number": 61,
+        "score": 0.03
+      },
+      {
+        "number": 7,
+        "score": 0.02
+      },
+      {
+        "number": 375,
+        "score": 0.02
+      },
+      {
+        "number": 48,
+        "score": 0.02
+      },
+      {
+        "number": 394,
+        "score": 0.02
+      },
+      {
+        "number": 87,
+        "score": 0.02
+      },
+      {
+        "number": 15,
+        "score": 0.04
+      },
+      {
+        "number": 268,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1515.2,
+    "inputTokens": 8509,
+    "cost": 0.000178689,
+    "seconds": 0.57,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-08",
+    "question": "In your restless days you claimed you could do something, and Charles dared you. What was it, and did you do it?",
+    "expected": "Drink a large glass of brandy; she drank it to the last drop.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 154,
+        "score": 0.09
+      },
+      {
+        "number": 7,
+        "score": 0.03
+      },
+      {
+        "number": 375,
+        "score": 0.25
+      },
+      {
+        "number": 95,
+        "score": 0.14
+      },
+      {
+        "number": 233,
+        "score": 0.51
+      },
+      {
+        "number": 394,
+        "score": 0.12
+      },
+      {
+        "number": 8,
+        "score": 0.04
+      },
+      {
+        "number": 268,
+        "score": 0.03
+      },
+      {
+        "number": 316,
+        "score": 0.29
+      },
+      {
+        "number": 257,
+        "score": 0.11
+      },
+      {
+        "number": 13,
+        "score": 0.08
+      },
+      {
+        "number": 9,
+        "score": 0.05
+      },
+      {
+        "number": 5,
+        "score": 0.04
+      },
+      {
+        "number": 290,
+        "score": 0.06
+      },
+      {
+        "number": 6,
+        "score": 0.03
+      },
+      {
+        "number": 376,
+        "score": 0.33
+      },
+      {
+        "number": 17,
+        "score": 0.06
+      },
+      {
+        "number": 393,
+        "score": 0.2
+      }
+    ],
+    "lettersPerPassage": 1509.0,
+    "inputTokens": 7545,
+    "cost": 0.000158445,
+    "seconds": 0.41,
+    "hitSplit": false
+  },
+  {
+    "id": "bovary-en-new-09",
+    "question": "At the agricultural show, who caused confusion by running back and forth to fetch chairs from the church?",
+    "expected": "Lestiboudois.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 58,
+        "score": 0.01
+      },
+      {
+        "number": 8,
+        "score": 0.01
+      },
+      {
+        "number": 471,
+        "score": 0.02
+      },
+      {
+        "number": 13,
+        "score": 0.01
+      },
+      {
+        "number": 9,
+        "score": 0.01
+      },
+      {
+        "number": 290,
+        "score": 0.01
+      },
+      {
+        "number": 42,
+        "score": 0.01
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      },
+      {
+        "number": 35,
+        "score": 0.02
+      },
+      {
+        "number": 346,
+        "score": 0.01
+      },
+      {
+        "number": 184,
+        "score": 0.02
+      },
+      {
+        "number": 193,
+        "score": 0.99
+      },
+      {
+        "number": 185,
+        "score": 0.03
+      },
+      {
+        "number": 186,
+        "score": 0.02
+      },
+      {
+        "number": 36,
+        "score": 0.02
+      },
+      {
+        "number": 18,
+        "score": 0.01
+      },
+      {
+        "number": 455,
+        "score": 0.01
+      },
+      {
+        "number": 190,
+        "score": 0.02
+      },
+      {
+        "number": 470,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1536.3157894736842,
+    "inputTokens": 8198,
+    "cost": 0.000172158,
+    "seconds": 0.39,
+    "hitSplit": false
+  },
+  {
+    "id": "bovary-en-new-10",
+    "question": "What finally decided you to go out riding with Monsieur Boulanger?",
+    "expected": "The riding-habit that Charles told her to order.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 193,
+        "score": 0.04
+      },
+      {
+        "number": 188,
+        "score": 0.04
+      },
+      {
+        "number": 470,
+        "score": 0.02
+      },
+      {
+        "number": 184,
+        "score": 0.01
+      },
+      {
+        "number": 185,
+        "score": 0.02
+      },
+      {
+        "number": 454,
+        "score": 0.01
+      },
+      {
+        "number": 99,
+        "score": 0.01
+      },
+      {
+        "number": 187,
+        "score": 0.02
+      },
+      {
+        "number": 190,
+        "score": 0.02
+      },
+      {
+        "number": 186,
+        "score": 0.02
+      },
+      {
+        "number": 216,
+        "score": 0.55
+      },
+      {
+        "number": 217,
+        "score": 0.99
+      },
+      {
+        "number": 323,
+        "score": 0.02
+      },
+      {
+        "number": 23,
+        "score": 0.02
+      },
+      {
+        "number": 379,
+        "score": 0.01
+      },
+      {
+        "number": 181,
+        "score": 0.03
+      },
+      {
+        "number": 191,
+        "score": 0.03
+      },
+      {
+        "number": 178,
+        "score": 0.02
+      },
+      {
+        "number": 317,
+        "score": 0.02
+      },
+      {
+        "number": 333,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1525.3,
+    "inputTokens": 8824,
+    "cost": 0.000185304,
+    "seconds": 0.55,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-11",
+    "question": "Whose book did Charles send for to Rouen to study the operation on the club-foot?",
+    "expected": "Doctor Duval's volume.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 217,
+        "score": 0.03
+      },
+      {
+        "number": 289,
+        "score": 0.01
+      },
+      {
+        "number": 239,
+        "score": 0.99
+      },
+      {
+        "number": 288,
+        "score": 0.02
+      },
+      {
+        "number": 23,
+        "score": 0.02
+      },
+      {
+        "number": 10,
+        "score": 0.01
+      },
+      {
+        "number": 244,
+        "score": 0.03
+      },
+      {
+        "number": 216,
+        "score": 0.03
+      },
+      {
+        "number": 22,
+        "score": 0.02
+      },
+      {
+        "number": 369,
+        "score": 0.01
+      },
+      {
+        "number": 238,
+        "score": 0.06
+      },
+      {
+        "number": 241,
+        "score": 0.03
+      },
+      {
+        "number": 243,
+        "score": 0.02
+      },
+      {
+        "number": 240,
+        "score": 0.04
+      },
+      {
+        "number": 12,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1462.5333333333333,
+    "inputTokens": 6328,
+    "cost": 0.000132888,
+    "seconds": 0.59,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-12",
+    "question": "When Lheureux pressed you to pay a bill, whose payment arrived just then, and what was in it?",
+    "expected": "Monsieur Derozeray's account: fifteen napoleons, which she kept.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 289,
+        "score": 0.01
+      },
+      {
+        "number": 239,
+        "score": 0.02
+      },
+      {
+        "number": 288,
+        "score": 0.03
+      },
+      {
+        "number": 373,
+        "score": 0.05
+      },
+      {
+        "number": 369,
+        "score": 0.03
+      },
+      {
+        "number": 290,
+        "score": 0.01
+      },
+      {
+        "number": 22,
+        "score": 0.01
+      },
+      {
+        "number": 393,
+        "score": 0.02
+      },
+      {
+        "number": 243,
+        "score": 0.01
+      },
+      {
+        "number": 348,
+        "score": 0.03
+      },
+      {
+        "number": 387,
+        "score": 0.03
+      },
+      {
+        "number": 260,
+        "score": 0.99
+      },
+      {
+        "number": 390,
+        "score": 0.11
+      },
+      {
+        "number": 372,
+        "score": 0.06
+      },
+      {
+        "number": 389,
+        "score": 0.03
+      },
+      {
+        "number": 370,
+        "score": 0.06
+      },
+      {
+        "number": 388,
+        "score": 0.05
+      }
+    ],
+    "lettersPerPassage": 1431.4117647058824,
+    "inputTokens": 7024,
+    "cost": 0.000147504,
+    "seconds": 0.48,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-13",
+    "question": "In the attic, with Rodolphe's letter, what humming did you hear from below, and who was making it?",
+    "expected": "Binet working at his lathe.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 260,
+        "score": 0.01
+      },
+      {
+        "number": 261,
+        "score": 0.01
+      },
+      {
+        "number": 388,
+        "score": 0.01
+      },
+      {
+        "number": 289,
+        "score": 0.01
+      },
+      {
+        "number": 387,
+        "score": 0.01
+      },
+      {
+        "number": 288,
+        "score": 0.01
+      },
+      {
+        "number": 391,
+        "score": 0.01
+      },
+      {
+        "number": 401,
+        "score": 0.01
+      },
+      {
+        "number": 373,
+        "score": 0.01
+      },
+      {
+        "number": 389,
+        "score": 0.01
+      },
+      {
+        "number": 281,
+        "score": 1
+      },
+      {
+        "number": 282,
+        "score": 0.02
+      },
+      {
+        "number": 280,
+        "score": 0.03
+      },
+      {
+        "number": 232,
+        "score": 0.01
+      },
+      {
+        "number": 283,
+        "score": 0.02
+      },
+      {
+        "number": 236,
+        "score": 0.01
+      },
+      {
+        "number": 231,
+        "score": 0.01
+      },
+      {
+        "number": 284,
+        "score": 0.01
+      },
+      {
+        "number": 279,
+        "score": 0.02
+      },
+      {
+        "number": 287,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1473.55,
+    "inputTokens": 8559,
+    "cost": 0.000179739,
+    "seconds": 0.49,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-14",
+    "question": "Homais urged Charles to take you to the theatre at Rouen: which singer was to give only one performance?",
+    "expected": "Lagardy.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 228,
+        "score": 0.01
+      },
+      {
+        "number": 232,
+        "score": 0.01
+      },
+      {
+        "number": 281,
+        "score": 0.02
+      },
+      {
+        "number": 229,
+        "score": 0.02
+      },
+      {
+        "number": 230,
+        "score": 0.01
+      },
+      {
+        "number": 415,
+        "score": 0.01
+      },
+      {
+        "number": 231,
+        "score": 0.01
+      },
+      {
+        "number": 282,
+        "score": 0.01
+      },
+      {
+        "number": 212,
+        "score": 0.02
+      },
+      {
+        "number": 463,
+        "score": 0.02
+      },
+      {
+        "number": 302,
+        "score": 1
+      },
+      {
+        "number": 303,
+        "score": 0.07
+      },
+      {
+        "number": 169,
+        "score": 0.01
+      },
+      {
+        "number": 164,
+        "score": 0.01
+      },
+      {
+        "number": 376,
+        "score": 0.01
+      },
+      {
+        "number": 300,
+        "score": 0.04
+      },
+      {
+        "number": 299,
+        "score": 0.79
+      },
+      {
+        "number": 167,
+        "score": 0.01
+      },
+      {
+        "number": 239,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1537.6315789473683,
+    "inputTokens": 8417,
+    "cost": 0.000176757,
+    "seconds": 0.42,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-15",
+    "question": "When you met Leon again in Rouen, he recalled a day when he followed you. What were you wearing on your head?",
+    "expected": "A bonnet with small blue flowers.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 302,
+        "score": 0.02
+      },
+      {
+        "number": 308,
+        "score": 0.02
+      },
+      {
+        "number": 307,
+        "score": 0.01
+      },
+      {
+        "number": 312,
+        "score": 0.02
+      },
+      {
+        "number": 315,
+        "score": 0.03
+      },
+      {
+        "number": 316,
+        "score": 0.02
+      },
+      {
+        "number": 169,
+        "score": 0.02
+      },
+      {
+        "number": 311,
+        "score": 0.01
+      },
+      {
+        "number": 165,
+        "score": 0.02
+      },
+      {
+        "number": 305,
+        "score": 0.02
+      },
+      {
+        "number": 323,
+        "score": 0.99
+      },
+      {
+        "number": 353,
+        "score": 0.03
+      },
+      {
+        "number": 318,
+        "score": 0.03
+      },
+      {
+        "number": 168,
+        "score": 0.02
+      },
+      {
+        "number": 317,
+        "score": 0.03
+      },
+      {
+        "number": 204,
+        "score": 0.02
+      },
+      {
+        "number": 320,
+        "score": 0.02
+      },
+      {
+        "number": 328,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1548.0555555555557,
+    "inputTokens": 7871,
+    "cost": 0.000165291,
+    "seconds": 0.37,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-16",
+    "question": "When Charles noticed the bouquet of violets after your return, where did you tell him it came from?",
+    "expected": "That she had just bought it from a beggar.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 344,
+        "score": 1
+      },
+      {
+        "number": 318,
+        "score": 0.01
+      },
+      {
+        "number": 323,
+        "score": 0.02
+      },
+      {
+        "number": 385,
+        "score": 0.02
+      },
+      {
+        "number": 142,
+        "score": 0.01
+      },
+      {
+        "number": 386,
+        "score": 0.01
+      },
+      {
+        "number": 321,
+        "score": 0.01
+      },
+      {
+        "number": 313,
+        "score": 0.02
+      },
+      {
+        "number": 461,
+        "score": 0.01
+      },
+      {
+        "number": 320,
+        "score": 0.01
+      },
+      {
+        "number": 316,
+        "score": 0.01
+      },
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 47,
+        "score": 0.01
+      },
+      {
+        "number": 255,
+        "score": 0.01
+      },
+      {
+        "number": 303,
+        "score": 0.01
+      },
+      {
+        "number": 283,
+        "score": 0.01
+      },
+      {
+        "number": 254,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1533.4705882352941,
+    "inputTokens": 7405,
+    "cost": 0.000155505,
+    "seconds": 0.4,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-17",
+    "question": "On the way back from Rouen, what did Hivert do to the blind man who clung to the coach?",
+    "expected": "He gave him sharp cuts with his whip, and the man fell back into the mud with a yell.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 364,
+        "score": 0.08
+      },
+      {
+        "number": 365,
+        "score": 0.99
+      },
+      {
+        "number": 336,
+        "score": 0.02
+      },
+      {
+        "number": 344,
+        "score": 0.02
+      },
+      {
+        "number": 303,
+        "score": 0.01
+      },
+      {
+        "number": 408,
+        "score": 0.03
+      },
+      {
+        "number": 406,
+        "score": 0.01
+      },
+      {
+        "number": 335,
+        "score": 0.01
+      },
+      {
+        "number": 178,
+        "score": 0.01
+      },
+      {
+        "number": 442,
+        "score": 0.01
+      },
+      {
+        "number": 357,
+        "score": 0.02
+      },
+      {
+        "number": 251,
+        "score": 0.01
+      },
+      {
+        "number": 110,
+        "score": 0.01
+      },
+      {
+        "number": 359,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1473.2142857142858,
+    "inputTokens": 6008,
+    "cost": 0.000126168,
+    "seconds": 0.43,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-18",
+    "question": "A stranger brought you a bill for seven hundred francs that you had signed. To whom had Lheureux passed it?",
+    "expected": "To Vincart.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 365,
+        "score": 0.04
+      },
+      {
+        "number": 364,
+        "score": 0.03
+      },
+      {
+        "number": 408,
+        "score": 0.02
+      },
+      {
+        "number": 390,
+        "score": 0.14
+      },
+      {
+        "number": 387,
+        "score": 0.99
+      },
+      {
+        "number": 260,
+        "score": 0.06
+      },
+      {
+        "number": 399,
+        "score": 0.18
+      },
+      {
+        "number": 388,
+        "score": 0.37
+      },
+      {
+        "number": 406,
+        "score": 0.02
+      },
+      {
+        "number": 389,
+        "score": 0.15
+      },
+      {
+        "number": 373,
+        "score": 0.09
+      },
+      {
+        "number": 372,
+        "score": 0.73
+      },
+      {
+        "number": 289,
+        "score": 0.02
+      },
+      {
+        "number": 288,
+        "score": 0.02
+      },
+      {
+        "number": 370,
+        "score": 0.03
+      },
+      {
+        "number": 371,
+        "score": 0.05
+      }
+    ],
+    "lettersPerPassage": 1448.25,
+    "inputTokens": 6878,
+    "cost": 0.000144438,
+    "seconds": 0.36,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-19",
+    "question": "On a ride home in the Hirondelle, what did you throw to the blind man, and what was it to you?",
+    "expected": "A five-franc piece, which was all the money she had.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 387,
+        "score": 0.03
+      },
+      {
+        "number": 390,
+        "score": 0.01
+      },
+      {
+        "number": 389,
+        "score": 0.01
+      },
+      {
+        "number": 260,
+        "score": 0.02
+      },
+      {
+        "number": 388,
+        "score": 0.02
+      },
+      {
+        "number": 372,
+        "score": 0.02
+      },
+      {
+        "number": 373,
+        "score": 0.02
+      },
+      {
+        "number": 399,
+        "score": 0.03
+      },
+      {
+        "number": 408,
+        "score": 0.99
+      },
+      {
+        "number": 289,
+        "score": 0.01
+      },
+      {
+        "number": 365,
+        "score": 0.04
+      },
+      {
+        "number": 406,
+        "score": 0.04
+      },
+      {
+        "number": 364,
+        "score": 0.04
+      },
+      {
+        "number": 291,
+        "score": 0.01
+      },
+      {
+        "number": 357,
+        "score": 0.02
+      },
+      {
+        "number": 110,
+        "score": 0.01
+      },
+      {
+        "number": 463,
+        "score": 0.02
+      },
+      {
+        "number": 358,
+        "score": 0.01
+      },
+      {
+        "number": 438,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1446.9473684210527,
+    "inputTokens": 7979,
+    "cost": 0.000167559,
+    "seconds": 0.37,
+    "hitSplit": true
+  },
+  {
+    "id": "bovary-en-new-20",
+    "question": "What were the first words Charles read aloud from the letter you had left, after you took the poison?",
+    "expected": "\"Accuse no one.\"",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 408,
+        "score": 0.03
+      },
+      {
+        "number": 369,
+        "score": 0.02
+      },
+      {
+        "number": 260,
+        "score": 0.01
+      },
+      {
+        "number": 424,
+        "score": 0.02
+      },
+      {
+        "number": 290,
+        "score": 0.01
+      },
+      {
+        "number": 429,
+        "score": 0.99
+      },
+      {
+        "number": 283,
+        "score": 0.02
+      },
+      {
+        "number": 390,
+        "score": 0.01
+      },
+      {
+        "number": 393,
+        "score": 0.01
+      },
+      {
+        "number": 423,
+        "score": 0.01
+      },
+      {
+        "number": 428,
+        "score": 0.03
+      },
+      {
+        "number": 427,
+        "score": 0.08
+      },
+      {
+        "number": 431,
+        "score": 0.04
+      },
+      {
+        "number": 284,
+        "score": 0.02
+      },
+      {
+        "number": 430,
+        "score": 0.03
+      },
+      {
+        "number": 287,
+        "score": 0.02
+      },
+      {
+        "number": 254,
+        "score": 0.02
+      },
+      {
+        "number": 255,
+        "score": 0.02
+      },
+      {
+        "number": 426,
+        "score": 0.05
+      }
+    ],
+    "lettersPerPassage": 1532.421052631579,
+    "inputTokens": 8412,
+    "cost": 0.000176652,
+    "seconds": 0.43,
+    "hitSplit": true
+  }
+]

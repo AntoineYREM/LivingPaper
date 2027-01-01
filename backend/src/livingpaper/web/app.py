@@ -31,6 +31,8 @@ from livingpaper.application.model_choices import SettingsModelChoices
 from livingpaper.application.passage_retriever import PassageRetriever
 from livingpaper.application.platform_offer import LibraryOfferBooks, OfferService
 from livingpaper.application.prompts import PromptFileError
+from livingpaper.application.reranking import openrouter_key
+from livingpaper.application.settings import SettingsFileError
 from livingpaper.application.settings_service import SettingsService
 from livingpaper.application.students import StudentService
 from livingpaper.application.summaries import SummaryService
@@ -49,6 +51,7 @@ from livingpaper.infrastructure.langchain_models import (
 from livingpaper.infrastructure.langfuse_tracing import LangfuseTracing, read_langfuse_options
 from livingpaper.infrastructure.model_catalog import OpenAiCompatibleModelCatalog
 from livingpaper.infrastructure.openai_moderation import OpenAiModeration
+from livingpaper.infrastructure.openrouter_decisions import OpenRouterReranker
 from livingpaper.infrastructure.smtp_mail import SmtpMailer, read_smtp_options
 from livingpaper.persistence.analysis_checkpoints import SqliteAnalysisSteps, open_checkpointer
 from livingpaper.persistence.book_address_migration import migrate_book_addresses
@@ -280,11 +283,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             chat_settings = settings_now
         retriever = PassageRetriever(
-            passages, settings_now, app.state.embedding_models, app.state.chat_models, app.state.prompts, rag_options
+            passages,
+            settings_now,
+            app.state.embedding_models,
+            app.state.chat_models,
+            app.state.prompts,
+            rag_options,
+            app.state.reranker,
         )
         return CharacterChat(chat_settings, app.state.chat_models, app.state.prompts, retriever, rag_options, tracing)
 
     app.state.make_character_chat = character_chat
+    # RAG_RERANK=jev: uses the OpenRouter provider of the settings page; without one, the passages are those of the search.
+    app.state.reranker = OpenRouterReranker(lambda: _openrouter_key(app))
+    app.state.rerank = rag_options.rerank
     app.state.moderator = OpenAiModeration(lambda: _openai_key(app))
     app.state.class_store = SqlClassStore(open_sessions(app.state.database))
     app.state.classes = ClassService(app.state.class_store, app.state.platform_offer, app.state.budgets, _AppClock(app))
@@ -500,6 +512,13 @@ def _openai_key(app: FastAPI) -> str | None:
     from livingpaper.web.pages.chat import openai_moderation_key_of
 
     return openai_moderation_key_of(app)
+
+
+def _openrouter_key(app: FastAPI) -> str | None:
+    try:
+        return openrouter_key(app.state.llm_settings.repository.load())
+    except SettingsFileError:
+        return None
 
 
 def _load_examples(catalog: JsonExampleCatalog) -> None:

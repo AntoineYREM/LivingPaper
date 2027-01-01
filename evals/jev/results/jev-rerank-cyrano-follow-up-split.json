@@ -1,0 +1,895 @@
+[
+  {
+    "id": "cyrano-again-01",
+    "question": "I mean the hall where the play was being performed that night, with the crowd waiting for the actor. What was that theatre called?",
+    "expected": "The Hotel de Bourgogne (the Burgundy Hotel).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 2,
+    "found": [
+      {
+        "number": 21,
+        "score": 0.01
+      },
+      {
+        "number": 18,
+        "score": 0.04
+      },
+      {
+        "number": 10,
+        "score": 0.04
+      },
+      {
+        "number": 4,
+        "score": 0.21
+      },
+      {
+        "number": 19,
+        "score": 0.04
+      },
+      {
+        "number": 3,
+        "score": 0.19
+      },
+      {
+        "number": 2,
+        "score": 0.98
+      },
+      {
+        "number": 68,
+        "score": 0.03
+      },
+      {
+        "number": 20,
+        "score": 0.05
+      },
+      {
+        "number": 17,
+        "score": 0.04
+      },
+      {
+        "number": 1,
+        "score": 0.06
+      },
+      {
+        "number": 33,
+        "score": 0.05
+      },
+      {
+        "number": 34,
+        "score": 0.03
+      },
+      {
+        "number": 14,
+        "score": 0.06
+      },
+      {
+        "number": 9,
+        "score": 0.06
+      },
+      {
+        "number": 15,
+        "score": 0.07
+      }
+    ],
+    "lettersPerPassage": 1497.4375,
+    "inputTokens": 8460,
+    "cost": 0.00017766,
+    "seconds": 0.38,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        21,
+        2,
+        3,
+        1
+      ],
+      "jev": [
+        2,
+        4
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-02",
+    "question": "I mean at the theatre, before you showed yourself: a marquis said you would not come, and your friend the pastry-cook bet that you would. What did he put up as his stake?",
+    "expected": "A fowl a la Ragueneau, wagered that Cyrano would come.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 9,
+        "score": 0.05
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      },
+      {
+        "number": 10,
+        "score": 0.06
+      },
+      {
+        "number": 15,
+        "score": 0.11
+      },
+      {
+        "number": 68,
+        "score": 0.03
+      },
+      {
+        "number": 37,
+        "score": 0.02
+      },
+      {
+        "number": 141,
+        "score": 0.01
+      },
+      {
+        "number": 34,
+        "score": 0.02
+      },
+      {
+        "number": 137,
+        "score": 0.01
+      },
+      {
+        "number": 4,
+        "score": 0.01
+      },
+      {
+        "number": 13,
+        "score": 0.03
+      },
+      {
+        "number": 21,
+        "score": 0.01
+      },
+      {
+        "number": 17,
+        "score": 0.03
+      },
+      {
+        "number": 14,
+        "score": 0.02
+      },
+      {
+        "number": 20,
+        "score": 0.02
+      },
+      {
+        "number": 3,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1443.375,
+    "inputTokens": 8050,
+    "cost": 0.00016905,
+    "seconds": 0.38,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        9,
+        15,
+        13,
+        21
+      ],
+      "jev": [
+        15,
+        9
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-03",
+    "question": "I mean in the theatre, after you chased the actor off the stage: the crowd was shouting and you told them to be quiet. To whom did you throw down your defiance?",
+    "expected": "The whole pit collectively, whose names he offered to write down.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 13,
+        "score": 0.03
+      },
+      {
+        "number": 48,
+        "score": 0.02
+      },
+      {
+        "number": 47,
+        "score": 0.02
+      },
+      {
+        "number": 25,
+        "score": 0.03
+      },
+      {
+        "number": 26,
+        "score": 0.04
+      },
+      {
+        "number": 17,
+        "score": 0.21
+      },
+      {
+        "number": 18,
+        "score": 0.98
+      },
+      {
+        "number": 115,
+        "score": 0.02
+      },
+      {
+        "number": 24,
+        "score": 0.03
+      },
+      {
+        "number": 14,
+        "score": 0.03
+      },
+      {
+        "number": 21,
+        "score": 0.04
+      },
+      {
+        "number": 19,
+        "score": 0.19
+      },
+      {
+        "number": 15,
+        "score": 0.02
+      },
+      {
+        "number": 20,
+        "score": 0.13
+      },
+      {
+        "number": 22,
+        "score": 0.04
+      },
+      {
+        "number": 141,
+        "score": 0.01
+      },
+      {
+        "number": 33,
+        "score": 0.03
+      },
+      {
+        "number": 16,
+        "score": 0.12
+      }
+    ],
+    "lettersPerPassage": 1446.6666666666667,
+    "inputTokens": 9141,
+    "cost": 0.000191961,
+    "seconds": 0.41,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        13,
+        18,
+        21,
+        19
+      ],
+      "jev": [
+        18,
+        19
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-05",
+    "question": "I mean the meeting the duenna came to arrange after the play, because Roxane wished to speak with you alone. Where did you tell her to go, and when?",
+    "expected": "Ragueneau's pastry-house (in the Rue Saint-Honore), at seven.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 9,
+        "score": 0.03
+      },
+      {
+        "number": 48,
+        "score": 0.03
+      },
+      {
+        "number": 47,
+        "score": 0.05
+      },
+      {
+        "number": 46,
+        "score": 0.19
+      },
+      {
+        "number": 131,
+        "score": 0.12
+      },
+      {
+        "number": 70,
+        "score": 0.06
+      },
+      {
+        "number": 49,
+        "score": 0.16
+      },
+      {
+        "number": 33,
+        "score": 0.16
+      },
+      {
+        "number": 34,
+        "score": 0.02
+      },
+      {
+        "number": 35,
+        "score": 0.06
+      },
+      {
+        "number": 75,
+        "score": 0.06
+      },
+      {
+        "number": 74,
+        "score": 0.11
+      },
+      {
+        "number": 50,
+        "score": 0.1
+      },
+      {
+        "number": 73,
+        "score": 0.1
+      },
+      {
+        "number": 71,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1499.8,
+    "inputTokens": 8058,
+    "cost": 0.000169218,
+    "seconds": 0.4,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        9,
+        47,
+        48,
+        75
+      ],
+      "jev": [
+        46,
+        33
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-12",
+    "question": "I mean the night Christian courted Roxane under her window. A man came along the street in the dark: what sort of man was he, and whose house did he want?",
+    "expected": "A Capuchin friar with a lantern, looking for the house of Madame Madeleine Robin (Roxane).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 76,
+        "score": 0.04
+      },
+      {
+        "number": 82,
+        "score": 0.99
+      },
+      {
+        "number": 12,
+        "score": 0.01
+      },
+      {
+        "number": 79,
+        "score": 0.01
+      },
+      {
+        "number": 4,
+        "score": 0.01
+      },
+      {
+        "number": 136,
+        "score": 0.02
+      },
+      {
+        "number": 81,
+        "score": 0.02
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 117,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.02
+      },
+      {
+        "number": 86,
+        "score": 0.09
+      },
+      {
+        "number": 87,
+        "score": 0.05
+      }
+    ],
+    "lettersPerPassage": 1489.4166666666667,
+    "inputTokens": 6305,
+    "cost": 0.000132405,
+    "seconds": 0.35,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        76,
+        81,
+        79,
+        86
+      ],
+      "jev": [
+        82,
+        86
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-13",
+    "question": "I mean when De Guiche came masked to Roxane's door while she was being married inside, and you stopped him with a wild story. Where did you claim to have come from?",
+    "expected": "That he had just fallen from the sky (from the moon) and travelled among the planets.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 2,
+    "found": [
+      {
+        "number": 93,
+        "score": 0.05
+      },
+      {
+        "number": 90,
+        "score": 0.6
+      },
+      {
+        "number": 92,
+        "score": 0.45
+      },
+      {
+        "number": 88,
+        "score": 0.99
+      },
+      {
+        "number": 91,
+        "score": 0.11
+      },
+      {
+        "number": 89,
+        "score": 0.69
+      },
+      {
+        "number": 116,
+        "score": 0.01
+      },
+      {
+        "number": 87,
+        "score": 0.21
+      },
+      {
+        "number": 72,
+        "score": 0.02
+      },
+      {
+        "number": 47,
+        "score": 0.02
+      },
+      {
+        "number": 12,
+        "score": 0.01
+      },
+      {
+        "number": 108,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1495.3846153846155,
+    "inputTokens": 6875,
+    "cost": 0.000144375,
+    "seconds": 0.35,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        93,
+        87,
+        72,
+        12
+      ],
+      "jev": [
+        88,
+        90
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-16",
+    "question": "I mean during the siege, when the cadets were starving and Roxane arrived through the enemy lines, then offered everyone a meal. Where had the provisions been hidden?",
+    "expected": "In her carriage, driven by a coachman the cadets were glad to recognize (Ragueneau).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 4,
+    "found": [
+      {
+        "number": 112,
+        "score": 0.75
+      },
+      {
+        "number": 98,
+        "score": 0.02
+      },
+      {
+        "number": 72,
+        "score": 0.01
+      },
+      {
+        "number": 111,
+        "score": 0.82
+      },
+      {
+        "number": 70,
+        "score": 0.01
+      },
+      {
+        "number": 71,
+        "score": 0.02
+      },
+      {
+        "number": 102,
+        "score": 0.02
+      },
+      {
+        "number": 110,
+        "score": 0.73
+      },
+      {
+        "number": 103,
+        "score": 0.05
+      },
+      {
+        "number": 113,
+        "score": 0.81
+      },
+      {
+        "number": 123,
+        "score": 0.07
+      },
+      {
+        "number": 94,
+        "score": 0.05
+      },
+      {
+        "number": 107,
+        "score": 0.08
+      },
+      {
+        "number": 116,
+        "score": 0.07
+      },
+      {
+        "number": 114,
+        "score": 0.44
+      },
+      {
+        "number": 49,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1454.25,
+    "inputTokens": 8010,
+    "cost": 0.00016821,
+    "seconds": 0.37,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        112,
+        111,
+        123,
+        113
+      ],
+      "jev": [
+        111,
+        113
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-17",
+    "question": "I mean at the siege, in her private talk with Christian after she crossed the enemy lines: she said she had come to be forgiven. What was her fault, in her own eyes?",
+    "expected": "For having at first loved him only for his face; she now loved him only for his soul.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 107,
+        "score": 0.07
+      },
+      {
+        "number": 116,
+        "score": 0.07
+      },
+      {
+        "number": 108,
+        "score": 0.04
+      },
+      {
+        "number": 105,
+        "score": 0.02
+      },
+      {
+        "number": 82,
+        "score": 0.01
+      },
+      {
+        "number": 110,
+        "score": 0.01
+      },
+      {
+        "number": 118,
+        "score": 0.42
+      },
+      {
+        "number": 117,
+        "score": 0.99
+      },
+      {
+        "number": 71,
+        "score": 0.02
+      },
+      {
+        "number": 123,
+        "score": 0.02
+      },
+      {
+        "number": 104,
+        "score": 0.01
+      },
+      {
+        "number": 135,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1447.25,
+    "inputTokens": 6176,
+    "cost": 0.000129696,
+    "seconds": 0.42,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        107,
+        116,
+        117,
+        105
+      ],
+      "jev": [
+        117,
+        118
+      ]
+    }
+  },
+  {
+    "id": "cyrano-again-18",
+    "question": "I mean at the very end of the battle, when the Spaniards attacked and you rallied the cadets: something was planted to wave over them. What was it?",
+    "expected": "The lance bearing Roxane's lace handkerchief.",
+    "hitApp": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 103,
+        "score": 0.02
+      },
+      {
+        "number": 102,
+        "score": 0.03
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 104,
+        "score": 0.02
+      },
+      {
+        "number": 101,
+        "score": 0.01
+      },
+      {
+        "number": 71,
+        "score": 0.01
+      },
+      {
+        "number": 96,
+        "score": 0.02
+      },
+      {
+        "number": 97,
+        "score": 0.01
+      },
+      {
+        "number": 99,
+        "score": 0.01
+      },
+      {
+        "number": 100,
+        "score": 0.01
+      },
+      {
+        "number": 124,
+        "score": 0.99
+      },
+      {
+        "number": 123,
+        "score": 0.12
+      },
+      {
+        "number": 111,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1498.7692307692307,
+    "inputTokens": 6555,
+    "cost": 0.000137655,
+    "seconds": 0.36,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        103,
+        124,
+        123,
+        104
+      ],
+      "jev": [
+        102,
+        124
+      ]
+    }
+  }
+]

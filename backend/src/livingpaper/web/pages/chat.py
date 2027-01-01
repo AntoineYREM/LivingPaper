@@ -559,6 +559,23 @@ def _store_bill(request: Request, bill: ChatBill, conversation: list[ChatMessage
     _store_usage(budgets, now, day, vid, ip_hash, "reply", bill.chat_model_id, bill.reply, settings, class_id)
     _store_usage(budgets, now, day, vid, ip_hash, "search", bill.chat_model_id, bill.search, settings, class_id)
     _store_usage(budgets, now, day, vid, ip_hash, "embedding", bill.embedding_model_id, bill.embedding, settings, class_id)
+    if bill.rerank.input_tokens:
+        # Its provider says what the call cost: the model is not one of the settings.
+        budgets.add_line(
+            CostLine(
+                at=now,
+                day=day,
+                visitor_id=vid,
+                ip_hash=ip_hash,
+                kind="rerank",
+                model_id=bill.rerank_model_id,
+                input_tokens=bill.rerank.input_tokens,
+                cached_input_tokens=0,
+                output_tokens=0,
+                cost=bill.rerank_cost,
+                class_id=class_id,
+            )
+        )
 
 
 def _store_usage(

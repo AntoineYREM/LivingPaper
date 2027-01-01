@@ -1,0 +1,446 @@
+[
+  {
+    "id": "bovary-en-again-03",
+    "question": "I mean the supper at the marquis's castle, before the dancing, at the table full of flowers and crystal. What was there for dessert that you had never known before?",
+    "expected": "Pomegranates (never seen) and pineapples (never tasted).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 68,
+        "score": 0.06
+      },
+      {
+        "number": 74,
+        "score": 0.15
+      },
+      {
+        "number": 80,
+        "score": 0.01
+      },
+      {
+        "number": 385,
+        "score": 0.01
+      },
+      {
+        "number": 223,
+        "score": 0.01
+      },
+      {
+        "number": 40,
+        "score": 0.01
+      },
+      {
+        "number": 77,
+        "score": 0.02
+      },
+      {
+        "number": 283,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 69,
+        "score": 0.94
+      },
+      {
+        "number": 41,
+        "score": 0.02
+      },
+      {
+        "number": 84,
+        "score": 0.01
+      },
+      {
+        "number": 73,
+        "score": 0.07
+      },
+      {
+        "number": 366,
+        "score": 0.01
+      },
+      {
+        "number": 327,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1560.1333333333334,
+    "inputTokens": 6741,
+    "cost": 0.000141561,
+    "seconds": 0.38,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        68,
+        74,
+        69,
+        77
+      ],
+      "jev": [
+        69,
+        74
+      ]
+    }
+  },
+  {
+    "id": "bovary-en-again-04",
+    "question": "I mean in your first village with Charles, when you looked out of your window and heard someone complaining about his stalled career. What was his job, and where did he wish to set up?",
+    "expected": "The hairdresser, who dreamed of a shop in a big town such as Rouen, overlooking the harbour near the theatre.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 62,
+        "score": 0.02
+      },
+      {
+        "number": 48,
+        "score": 0.02
+      },
+      {
+        "number": 63,
+        "score": 0.02
+      },
+      {
+        "number": 47,
+        "score": 0.01
+      },
+      {
+        "number": 14,
+        "score": 0.05
+      },
+      {
+        "number": 124,
+        "score": 0.03
+      },
+      {
+        "number": 60,
+        "score": 0.02
+      },
+      {
+        "number": 45,
+        "score": 0.03
+      },
+      {
+        "number": 46,
+        "score": 0.02
+      },
+      {
+        "number": 123,
+        "score": 0.48
+      },
+      {
+        "number": 16,
+        "score": 0.02
+      },
+      {
+        "number": 6,
+        "score": 0.12
+      },
+      {
+        "number": 17,
+        "score": 0.02
+      },
+      {
+        "number": 8,
+        "score": 0.02
+      },
+      {
+        "number": 9,
+        "score": 0.01
+      },
+      {
+        "number": 23,
+        "score": 0.01
+      },
+      {
+        "number": 35,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.02
+      },
+      {
+        "number": 18,
+        "score": 0.01
+      },
+      {
+        "number": 59,
+        "score": 0.04
+      }
+    ],
+    "lettersPerPassage": 1528.9,
+    "inputTokens": 8452,
+    "cost": 0.000177492,
+    "seconds": 0.55,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        62,
+        16,
+        6,
+        17
+      ],
+      "jev": [
+        123,
+        6
+      ]
+    }
+  },
+  {
+    "id": "bovary-en-again-08",
+    "question": "I mean one of those evenings when you were nervous and feverish, and you boasted to your husband about something you could swallow. What was it?",
+    "expected": "Drink a large glass of brandy; she drank it to the last drop.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 8,
+        "score": 0.02
+      },
+      {
+        "number": 13,
+        "score": 0.02
+      },
+      {
+        "number": 7,
+        "score": 0.01
+      },
+      {
+        "number": 58,
+        "score": 0.04
+      },
+      {
+        "number": 87,
+        "score": 0.04
+      },
+      {
+        "number": 95,
+        "score": 0.17
+      },
+      {
+        "number": 6,
+        "score": 0.01
+      },
+      {
+        "number": 428,
+        "score": 0.29
+      },
+      {
+        "number": 288,
+        "score": 0.03
+      },
+      {
+        "number": 427,
+        "score": 0.43
+      },
+      {
+        "number": 436,
+        "score": 0.12
+      },
+      {
+        "number": 79,
+        "score": 0.08
+      },
+      {
+        "number": 59,
+        "score": 0.04
+      },
+      {
+        "number": 88,
+        "score": 0.04
+      },
+      {
+        "number": 42,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1510.8,
+    "inputTokens": 6357,
+    "cost": 0.000133497,
+    "seconds": 0.36,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        8,
+        436,
+        95,
+        79
+      ],
+      "jev": [
+        427,
+        428
+      ]
+    }
+  },
+  {
+    "id": "bovary-en-again-09",
+    "question": "I mean the day of the speeches and prizes in Yonville, when people wanted somewhere to sit: which man kept going to the church and getting in everyone's way?",
+    "expected": "Lestiboudois.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 193,
+        "score": 0.95
+      },
+      {
+        "number": 102,
+        "score": 0.13
+      },
+      {
+        "number": 99,
+        "score": 0.02
+      },
+      {
+        "number": 100,
+        "score": 0.02
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 188,
+        "score": 0.03
+      },
+      {
+        "number": 470,
+        "score": 0.02
+      },
+      {
+        "number": 101,
+        "score": 0.01
+      },
+      {
+        "number": 97,
+        "score": 0.01
+      },
+      {
+        "number": 190,
+        "score": 0.03
+      },
+      {
+        "number": 195,
+        "score": 0.04
+      },
+      {
+        "number": 177,
+        "score": 0.02
+      },
+      {
+        "number": 110,
+        "score": 0.03
+      },
+      {
+        "number": 129,
+        "score": 0.03
+      },
+      {
+        "number": 465,
+        "score": 0.01
+      },
+      {
+        "number": 108,
+        "score": 0.02
+      },
+      {
+        "number": 452,
+        "score": 0.01
+      },
+      {
+        "number": 109,
+        "score": 0.01
+      },
+      {
+        "number": 451,
+        "score": 0.02
+      },
+      {
+        "number": 376,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1492.9,
+    "inputTokens": 8484,
+    "cost": 0.000178164,
+    "seconds": 1.08,
+    "hitSplit": false,
+    "chosen": {
+      "app": [
+        193,
+        195,
+        177,
+        110
+      ],
+      "jev": [
+        193,
+        195
+      ]
+    }
+  }
+]

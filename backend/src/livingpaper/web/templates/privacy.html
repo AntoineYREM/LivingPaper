@@ -24,6 +24,7 @@
     <li class="contents__item"><p>{{ t("privacy.alert") }}</p></li>
     <li class="contents__item"><p>{{ t("privacy.provider") }}</p></li>
     <li class="contents__item"><p>{{ t("privacy.moderation") }}</p></li>
+    {% if request.app.state.rerank %}<li class="contents__item"><p>{{ t("privacy.rerank") }}</p></li>{% endif %}
     <li class="contents__item"><p>{{ t("privacy.cookies") }}</p></li>
     <li class="contents__item"><p>{{ t("privacy.minors") }}</p></li>
     <li class="contents__item"><p>{{ t("privacy.ask") }}</p></li>

@@ -1,0 +1,2402 @@
+[
+  {
+    "id": "alice-fact-01",
+    "question": "As you fell down the well, you took a jar from one of the shelves. What was written on it, and what was inside?",
+    "expected": "The jar was labelled ORANGE MARMALADE, and it was empty.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 3,
+        "score": 1
+      },
+      {
+        "number": 58,
+        "score": 0.01
+      },
+      {
+        "number": 4,
+        "score": 0.02
+      },
+      {
+        "number": 5,
+        "score": 0.02
+      },
+      {
+        "number": 59,
+        "score": 0.01
+      },
+      {
+        "number": 7,
+        "score": 0.01
+      },
+      {
+        "number": 14,
+        "score": 0.01
+      },
+      {
+        "number": 10,
+        "score": 0.01
+      },
+      {
+        "number": 8,
+        "score": 0.01
+      },
+      {
+        "number": 9,
+        "score": 0.01
+      },
+      {
+        "number": 60,
+        "score": 0.01
+      },
+      {
+        "number": 100,
+        "score": 0.01
+      },
+      {
+        "number": 6,
+        "score": 0.01
+      },
+      {
+        "number": 29,
+        "score": 0.01
+      },
+      {
+        "number": 13,
+        "score": 0.01
+      },
+      {
+        "number": 61,
+        "score": 0.01
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 11,
+        "score": 0.01
+      },
+      {
+        "number": 38,
+        "score": 0.01
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1519.25,
+    "inputTokens": 8757,
+    "cost": 0.000183897,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        3,
+        58,
+        4,
+        5
+      ],
+      "jev": [
+        3,
+        4
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-02",
+    "question": "After drinking from the little bottle you were the right size for the garden door. What had you forgotten?",
+    "expected": "The little golden key, left on the glass table, which she could then no longer reach.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 8,
+        "score": 0.99
+      },
+      {
+        "number": 6,
+        "score": 0.17
+      },
+      {
+        "number": 7,
+        "score": 0.06
+      },
+      {
+        "number": 9,
+        "score": 0.36
+      },
+      {
+        "number": 10,
+        "score": 0.06
+      },
+      {
+        "number": 26,
+        "score": 0.02
+      },
+      {
+        "number": 25,
+        "score": 0.02
+      },
+      {
+        "number": 61,
+        "score": 0.04
+      },
+      {
+        "number": 14,
+        "score": 0.11
+      },
+      {
+        "number": 27,
+        "score": 0.02
+      },
+      {
+        "number": 13,
+        "score": 0.02
+      },
+      {
+        "number": 28,
+        "score": 0.01
+      },
+      {
+        "number": 42,
+        "score": 0.01
+      },
+      {
+        "number": 24,
+        "score": 0.02
+      },
+      {
+        "number": 11,
+        "score": 0.09
+      },
+      {
+        "number": 31,
+        "score": 0.02
+      },
+      {
+        "number": 29,
+        "score": 0.01
+      },
+      {
+        "number": 56,
+        "score": 0.01
+      },
+      {
+        "number": 38,
+        "score": 0.01
+      },
+      {
+        "number": 55,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1528.35,
+    "inputTokens": 8701,
+    "cost": 0.000182721,
+    "seconds": 0.35,
+    "chosen": {
+      "app": [
+        8,
+        6,
+        7,
+        9
+      ],
+      "jev": [
+        8,
+        9
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-03",
+    "question": "What made you shrink so quickly just before you fell into the water?",
+    "expected": "The fan she was holding (the White Rabbit's fan).",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 14,
+        "score": 0.99
+      },
+      {
+        "number": 8,
+        "score": 0.05
+      },
+      {
+        "number": 13,
+        "score": 0.98
+      },
+      {
+        "number": 3,
+        "score": 0.01
+      },
+      {
+        "number": 7,
+        "score": 0.02
+      },
+      {
+        "number": 26,
+        "score": 0.02
+      },
+      {
+        "number": 10,
+        "score": 0.04
+      },
+      {
+        "number": 4,
+        "score": 0.01
+      },
+      {
+        "number": 9,
+        "score": 0.03
+      },
+      {
+        "number": 12,
+        "score": 0.18
+      },
+      {
+        "number": 11,
+        "score": 0.09
+      },
+      {
+        "number": 6,
+        "score": 0.02
+      },
+      {
+        "number": 80,
+        "score": 0.01
+      },
+      {
+        "number": 58,
+        "score": 0.01
+      },
+      {
+        "number": 38,
+        "score": 0.03
+      },
+      {
+        "number": 31,
+        "score": 0.02
+      },
+      {
+        "number": 42,
+        "score": 0.02
+      },
+      {
+        "number": 2,
+        "score": 0.01
+      },
+      {
+        "number": 24,
+        "score": 0.03
+      },
+      {
+        "number": 28,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1516.7,
+    "inputTokens": 8533,
+    "cost": 0.000179193,
+    "seconds": 0.35,
+    "chosen": {
+      "app": [
+        14,
+        8,
+        13,
+        3
+      ],
+      "jev": [
+        14,
+        13
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-04",
+    "question": "You were all wet after the pool. What did the Dodo propose to get you dry?",
+    "expected": "A Caucus-race.",
+    "hitApp": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 20,
+        "score": 0.31
+      },
+      {
+        "number": 19,
+        "score": 0.99
+      },
+      {
+        "number": 18,
+        "score": 0.07
+      },
+      {
+        "number": 17,
+        "score": 0.11
+      },
+      {
+        "number": 21,
+        "score": 0.13
+      },
+      {
+        "number": 16,
+        "score": 0.01
+      },
+      {
+        "number": 15,
+        "score": 0.02
+      },
+      {
+        "number": 22,
+        "score": 0.02
+      },
+      {
+        "number": 23,
+        "score": 0.01
+      },
+      {
+        "number": 59,
+        "score": 0.02
+      },
+      {
+        "number": 46,
+        "score": 0.01
+      },
+      {
+        "number": 14,
+        "score": 0.02
+      },
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 13,
+        "score": 0.01
+      },
+      {
+        "number": 7,
+        "score": 0.01
+      },
+      {
+        "number": 36,
+        "score": 0.01
+      },
+      {
+        "number": 58,
+        "score": 0.01
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 79,
+        "score": 0.01
+      },
+      {
+        "number": 80,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1521.8,
+    "inputTokens": 8921,
+    "cost": 0.000187341,
+    "seconds": 0.35,
+    "chosen": {
+      "app": [
+        20,
+        19,
+        18,
+        17
+      ],
+      "jev": [
+        19,
+        20
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-05",
+    "question": "When the White Rabbit called out to you angrily, who did he take you for, and what did he tell you to fetch?",
+    "expected": "He took her for Mary Ann, his housemaid, and told her to fetch him a pair of gloves and a fan.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 24,
+        "score": 0.99
+      },
+      {
+        "number": 11,
+        "score": 0.03
+      },
+      {
+        "number": 30,
+        "score": 0.02
+      },
+      {
+        "number": 28,
+        "score": 0.18
+      },
+      {
+        "number": 95,
+        "score": 0.01
+      },
+      {
+        "number": 31,
+        "score": 0.02
+      },
+      {
+        "number": 25,
+        "score": 0.39
+      },
+      {
+        "number": 102,
+        "score": 0.01
+      },
+      {
+        "number": 29,
+        "score": 0.02
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 103,
+        "score": 0.01
+      },
+      {
+        "number": 101,
+        "score": 0.01
+      },
+      {
+        "number": 99,
+        "score": 0.01
+      },
+      {
+        "number": 65,
+        "score": 0.01
+      },
+      {
+        "number": 104,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.01
+      },
+      {
+        "number": 27,
+        "score": 0.01
+      },
+      {
+        "number": 94,
+        "score": 0.01
+      },
+      {
+        "number": 97,
+        "score": 0.01
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1420.6,
+    "inputTokens": 8227,
+    "cost": 0.000172767,
+    "seconds": 0.48,
+    "chosen": {
+      "app": [
+        24,
+        11,
+        30,
+        28
+      ],
+      "jev": [
+        24,
+        25
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-06",
+    "question": "While you were stuck in the Rabbit's house, who was to be sent down the chimney?",
+    "expected": "Bill.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 30,
+        "score": 0.99
+      },
+      {
+        "number": 29,
+        "score": 0.98
+      },
+      {
+        "number": 24,
+        "score": 0.08
+      },
+      {
+        "number": 31,
+        "score": 0.19
+      },
+      {
+        "number": 28,
+        "score": 0.04
+      },
+      {
+        "number": 11,
+        "score": 0.01
+      },
+      {
+        "number": 94,
+        "score": 0.01
+      },
+      {
+        "number": 95,
+        "score": 0.01
+      },
+      {
+        "number": 93,
+        "score": 0.01
+      },
+      {
+        "number": 25,
+        "score": 0.02
+      },
+      {
+        "number": 26,
+        "score": 0.03
+      },
+      {
+        "number": 23,
+        "score": 0.01
+      },
+      {
+        "number": 65,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.01
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 12,
+        "score": 0.01
+      },
+      {
+        "number": 91,
+        "score": 0.01
+      },
+      {
+        "number": 67,
+        "score": 0.01
+      },
+      {
+        "number": 103,
+        "score": 0.01
+      },
+      {
+        "number": 6,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1513.2,
+    "inputTokens": 8659,
+    "cost": 0.000181839,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        30,
+        29,
+        24,
+        31
+      ],
+      "jev": [
+        30,
+        29
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-07",
+    "question": "What was the Caterpillar smoking, and what was the first thing it asked you?",
+    "expected": "A long hookah; it asked her \"Who are you?\".",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 34,
+        "score": 0.99
+      },
+      {
+        "number": 35,
+        "score": 0.48
+      },
+      {
+        "number": 37,
+        "score": 0.13
+      },
+      {
+        "number": 33,
+        "score": 0.19
+      },
+      {
+        "number": 36,
+        "score": 0.05
+      },
+      {
+        "number": 32,
+        "score": 0.02
+      },
+      {
+        "number": 38,
+        "score": 0.04
+      },
+      {
+        "number": 57,
+        "score": 0.01
+      },
+      {
+        "number": 52,
+        "score": 0.02
+      },
+      {
+        "number": 84,
+        "score": 0.03
+      },
+      {
+        "number": 53,
+        "score": 0.02
+      },
+      {
+        "number": 54,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.02
+      },
+      {
+        "number": 51,
+        "score": 0.02
+      },
+      {
+        "number": 31,
+        "score": 0.02
+      },
+      {
+        "number": 45,
+        "score": 0.01
+      },
+      {
+        "number": 5,
+        "score": 0.02
+      },
+      {
+        "number": 55,
+        "score": 0.02
+      },
+      {
+        "number": 40,
+        "score": 0.01
+      },
+      {
+        "number": 91,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1550.6,
+    "inputTokens": 9084,
+    "cost": 0.000190764,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        34,
+        35,
+        37,
+        33
+      ],
+      "jev": [
+        34,
+        35
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-08",
+    "question": "Why did the Pigeon take you for a serpent, and what did you answer that you were?",
+    "expected": "Because of her very long neck (it also asked about eggs); she answered that she was a little girl.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 40,
+        "score": 0.99
+      },
+      {
+        "number": 41,
+        "score": 0.51
+      },
+      {
+        "number": 39,
+        "score": 0.43
+      },
+      {
+        "number": 42,
+        "score": 0.02
+      },
+      {
+        "number": 35,
+        "score": 0.01
+      },
+      {
+        "number": 49,
+        "score": 0.01
+      },
+      {
+        "number": 79,
+        "score": 0.01
+      },
+      {
+        "number": 93,
+        "score": 0.01
+      },
+      {
+        "number": 24,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.01
+      },
+      {
+        "number": 86,
+        "score": 0.01
+      },
+      {
+        "number": 85,
+        "score": 0.01
+      },
+      {
+        "number": 69,
+        "score": 0.01
+      },
+      {
+        "number": 71,
+        "score": 0.01
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 34,
+        "score": 0.01
+      },
+      {
+        "number": 84,
+        "score": 0.01
+      },
+      {
+        "number": 36,
+        "score": 0.01
+      },
+      {
+        "number": 25,
+        "score": 0.01
+      },
+      {
+        "number": 28,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1505.9,
+    "inputTokens": 8718,
+    "cost": 0.000183078,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        40,
+        41,
+        39,
+        42
+      ],
+      "jev": [
+        40,
+        41
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-09",
+    "question": "In the Duchess's kitchen, what was there certainly too much of, and in what?",
+    "expected": "Too much pepper, in the soup.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 45,
+        "score": 0.99
+      },
+      {
+        "number": 46,
+        "score": 0.09
+      },
+      {
+        "number": 48,
+        "score": 0.03
+      },
+      {
+        "number": 47,
+        "score": 0.08
+      },
+      {
+        "number": 43,
+        "score": 0.04
+      },
+      {
+        "number": 44,
+        "score": 0.02
+      },
+      {
+        "number": 94,
+        "score": 0.04
+      },
+      {
+        "number": 73,
+        "score": 0.01
+      },
+      {
+        "number": 74,
+        "score": 0.02
+      },
+      {
+        "number": 49,
+        "score": 0.03
+      },
+      {
+        "number": 71,
+        "score": 0.13
+      },
+      {
+        "number": 9,
+        "score": 0.02
+      },
+      {
+        "number": 72,
+        "score": 0.02
+      },
+      {
+        "number": 95,
+        "score": 0.02
+      },
+      {
+        "number": 53,
+        "score": 0.01
+      },
+      {
+        "number": 10,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 70,
+        "score": 0.01
+      },
+      {
+        "number": 61,
+        "score": 0.02
+      },
+      {
+        "number": 55,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1473.3,
+    "inputTokens": 8441,
+    "cost": 0.000177261,
+    "seconds": 0.37,
+    "chosen": {
+      "app": [
+        45,
+        46,
+        48,
+        47
+      ],
+      "jev": [
+        45,
+        71
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-10",
+    "question": "Who did the Cheshire Cat say lived in the two directions it pointed to?",
+    "expected": "A Hatter in one direction and a March Hare in the other, both mad.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 50,
+        "score": 0.99
+      },
+      {
+        "number": 51,
+        "score": 0.17
+      },
+      {
+        "number": 52,
+        "score": 0.06
+      },
+      {
+        "number": 69,
+        "score": 0.02
+      },
+      {
+        "number": 68,
+        "score": 0.02
+      },
+      {
+        "number": 54,
+        "score": 0.02
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      },
+      {
+        "number": 55,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.01
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 57,
+        "score": 0.01
+      },
+      {
+        "number": 38,
+        "score": 0.01
+      },
+      {
+        "number": 56,
+        "score": 0.02
+      },
+      {
+        "number": 53,
+        "score": 0.02
+      },
+      {
+        "number": 45,
+        "score": 0.02
+      },
+      {
+        "number": 71,
+        "score": 0.02
+      },
+      {
+        "number": 37,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.01
+      },
+      {
+        "number": 34,
+        "score": 0.02
+      },
+      {
+        "number": 35,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1514.1,
+    "inputTokens": 8839,
+    "cost": 0.000185619,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        50,
+        51,
+        52,
+        69
+      ],
+      "jev": [
+        50,
+        51
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-11",
+    "question": "What was strange about the watch at the tea party?",
+    "expected": "It told the day of the month, not what o'clock it was.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 55,
+        "score": 0.99
+      },
+      {
+        "number": 56,
+        "score": 0.17
+      },
+      {
+        "number": 53,
+        "score": 0.02
+      },
+      {
+        "number": 8,
+        "score": 0.01
+      },
+      {
+        "number": 57,
+        "score": 0.13
+      },
+      {
+        "number": 6,
+        "score": 0.01
+      },
+      {
+        "number": 61,
+        "score": 0.01
+      },
+      {
+        "number": 10,
+        "score": 0.01
+      },
+      {
+        "number": 7,
+        "score": 0.01
+      },
+      {
+        "number": 54,
+        "score": 0.68
+      },
+      {
+        "number": 2,
+        "score": 0.02
+      },
+      {
+        "number": 52,
+        "score": 0.02
+      },
+      {
+        "number": 25,
+        "score": 0.01
+      },
+      {
+        "number": 9,
+        "score": 0.01
+      },
+      {
+        "number": 51,
+        "score": 0.01
+      },
+      {
+        "number": 60,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.02
+      },
+      {
+        "number": 63,
+        "score": 0.01
+      },
+      {
+        "number": 29,
+        "score": 0.01
+      },
+      {
+        "number": 86,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1495.8,
+    "inputTokens": 8670,
+    "cost": 0.00018207,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        55,
+        56,
+        53,
+        8
+      ],
+      "jev": [
+        55,
+        54
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-12",
+    "question": "When you walked away from the tea party, what were the others doing with the Dormouse?",
+    "expected": "They were trying to put the Dormouse into the teapot.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 60,
+        "score": 0.99
+      },
+      {
+        "number": 57,
+        "score": 0.02
+      },
+      {
+        "number": 53,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.03
+      },
+      {
+        "number": 52,
+        "score": 0.02
+      },
+      {
+        "number": 59,
+        "score": 0.03
+      },
+      {
+        "number": 54,
+        "score": 0.01
+      },
+      {
+        "number": 94,
+        "score": 0.02
+      },
+      {
+        "number": 55,
+        "score": 0.02
+      },
+      {
+        "number": 93,
+        "score": 0.01
+      },
+      {
+        "number": 51,
+        "score": 0.01
+      },
+      {
+        "number": 92,
+        "score": 0.01
+      },
+      {
+        "number": 91,
+        "score": 0.01
+      },
+      {
+        "number": 56,
+        "score": 0.01
+      },
+      {
+        "number": 20,
+        "score": 0.01
+      },
+      {
+        "number": 50,
+        "score": 0.01
+      },
+      {
+        "number": 29,
+        "score": 0.01
+      },
+      {
+        "number": 6,
+        "score": 0.01
+      },
+      {
+        "number": 24,
+        "score": 0.01
+      },
+      {
+        "number": 25,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1503.1,
+    "inputTokens": 8944,
+    "cost": 0.000187824,
+    "seconds": 0.39,
+    "chosen": {
+      "app": [
+        60,
+        57,
+        53,
+        58
+      ],
+      "jev": [
+        60,
+        58
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-13",
+    "question": "In the Queen's game of croquet, what were used as balls and as mallets?",
+    "expected": "Live hedgehogs as balls and live flamingoes as mallets.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 68,
+        "score": 0.03
+      },
+      {
+        "number": 67,
+        "score": 0.09
+      },
+      {
+        "number": 66,
+        "score": 1
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      },
+      {
+        "number": 69,
+        "score": 0.28
+      },
+      {
+        "number": 90,
+        "score": 0.01
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.01
+      },
+      {
+        "number": 65,
+        "score": 0.01
+      },
+      {
+        "number": 89,
+        "score": 0.01
+      },
+      {
+        "number": 76,
+        "score": 0.01
+      },
+      {
+        "number": 91,
+        "score": 0.01
+      },
+      {
+        "number": 100,
+        "score": 0.01
+      },
+      {
+        "number": 47,
+        "score": 0.01
+      },
+      {
+        "number": 94,
+        "score": 0.01
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 74,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.01
+      },
+      {
+        "number": 88,
+        "score": 0.01
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1468.5,
+    "inputTokens": 8456,
+    "cost": 0.000177576,
+    "seconds": 0.42,
+    "chosen": {
+      "app": [
+        68,
+        67,
+        66,
+        43
+      ],
+      "jev": [
+        66,
+        69
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-14",
+    "question": "When the Duchess took your arm again, what did you suppose had made her so savage in the kitchen?",
+    "expected": "The pepper.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 45,
+        "score": 0.1
+      },
+      {
+        "number": 48,
+        "score": 0.02
+      },
+      {
+        "number": 46,
+        "score": 0.03
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      },
+      {
+        "number": 47,
+        "score": 0.03
+      },
+      {
+        "number": 44,
+        "score": 0.01
+      },
+      {
+        "number": 49,
+        "score": 0.01
+      },
+      {
+        "number": 74,
+        "score": 0.06
+      },
+      {
+        "number": 72,
+        "score": 0.03
+      },
+      {
+        "number": 71,
+        "score": 0.99
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      },
+      {
+        "number": 29,
+        "score": 0.01
+      },
+      {
+        "number": 73,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.01
+      },
+      {
+        "number": 24,
+        "score": 0.02
+      },
+      {
+        "number": 11,
+        "score": 0.02
+      },
+      {
+        "number": 68,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.01
+      },
+      {
+        "number": 94,
+        "score": 0.02
+      },
+      {
+        "number": 69,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1481.05,
+    "inputTokens": 8493,
+    "cost": 0.000178353,
+    "seconds": 0.37,
+    "chosen": {
+      "app": [
+        45,
+        48,
+        46,
+        43
+      ],
+      "jev": [
+        71,
+        45
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-15",
+    "question": "Whom did the Queen order to take you to the Mock Turtle, and what was that creature doing when you found it?",
+    "expected": "The Gryphon, which was lying fast asleep in the sun.",
+    "hitApp": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 75,
+        "score": 0.06
+      },
+      {
+        "number": 76,
+        "score": 1
+      },
+      {
+        "number": 71,
+        "score": 0.01
+      },
+      {
+        "number": 79,
+        "score": 0.02
+      },
+      {
+        "number": 80,
+        "score": 0.02
+      },
+      {
+        "number": 77,
+        "score": 0.06
+      },
+      {
+        "number": 84,
+        "score": 0.02
+      },
+      {
+        "number": 86,
+        "score": 0.01
+      },
+      {
+        "number": 83,
+        "score": 0.01
+      },
+      {
+        "number": 81,
+        "score": 0.01
+      },
+      {
+        "number": 87,
+        "score": 0.02
+      },
+      {
+        "number": 82,
+        "score": 0.02
+      },
+      {
+        "number": 85,
+        "score": 0.01
+      },
+      {
+        "number": 78,
+        "score": 0.01
+      },
+      {
+        "number": 69,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.01
+      },
+      {
+        "number": 103,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.01
+      },
+      {
+        "number": 104,
+        "score": 0.01
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1455.85,
+    "inputTokens": 8550,
+    "cost": 0.00017955,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        75,
+        76,
+        71,
+        79
+      ],
+      "jev": [
+        76,
+        75
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-16",
+    "question": "In the dance that the Mock Turtle and the Gryphon described, what do you throw as far out to sea as you can?",
+    "expected": "The lobsters.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 81,
+        "score": 0.99
+      },
+      {
+        "number": 82,
+        "score": 0.22
+      },
+      {
+        "number": 80,
+        "score": 0.13
+      },
+      {
+        "number": 83,
+        "score": 0.09
+      },
+      {
+        "number": 78,
+        "score": 0.01
+      },
+      {
+        "number": 79,
+        "score": 0.01
+      },
+      {
+        "number": 87,
+        "score": 0.01
+      },
+      {
+        "number": 76,
+        "score": 0.01
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 86,
+        "score": 0.01
+      },
+      {
+        "number": 84,
+        "score": 0.02
+      },
+      {
+        "number": 85,
+        "score": 0.01
+      },
+      {
+        "number": 77,
+        "score": 0.02
+      },
+      {
+        "number": 46,
+        "score": 0.01
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      },
+      {
+        "number": 71,
+        "score": 0.01
+      },
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 57,
+        "score": 0.01
+      },
+      {
+        "number": 47,
+        "score": 0.01
+      },
+      {
+        "number": 14,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1478.8,
+    "inputTokens": 8810,
+    "cost": 0.00018501,
+    "seconds": 0.39,
+    "chosen": {
+      "app": [
+        81,
+        82,
+        80,
+        83
+      ],
+      "jev": [
+        81,
+        82
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-17",
+    "question": "What did the Mock Turtle say about the verses you were reciting about the Owl and the Panther?",
+    "expected": "That it was useless to repeat them without explaining them: by far the most confusing thing he had ever heard.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 86,
+        "score": 0.99
+      },
+      {
+        "number": 85,
+        "score": 0.15
+      },
+      {
+        "number": 80,
+        "score": 0.02
+      },
+      {
+        "number": 87,
+        "score": 0.04
+      },
+      {
+        "number": 84,
+        "score": 0.02
+      },
+      {
+        "number": 78,
+        "score": 0.01
+      },
+      {
+        "number": 82,
+        "score": 0.01
+      },
+      {
+        "number": 79,
+        "score": 0.01
+      },
+      {
+        "number": 81,
+        "score": 0.01
+      },
+      {
+        "number": 83,
+        "score": 0.01
+      },
+      {
+        "number": 77,
+        "score": 0.01
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 76,
+        "score": 0.01
+      },
+      {
+        "number": 57,
+        "score": 0.01
+      },
+      {
+        "number": 104,
+        "score": 0.01
+      },
+      {
+        "number": 40,
+        "score": 0.01
+      },
+      {
+        "number": 22,
+        "score": 0.01
+      },
+      {
+        "number": 36,
+        "score": 0.01
+      },
+      {
+        "number": 21,
+        "score": 0.01
+      },
+      {
+        "number": 100,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1459.65,
+    "inputTokens": 8889,
+    "cost": 0.000186669,
+    "seconds": 0.35,
+    "chosen": {
+      "app": [
+        86,
+        85,
+        80,
+        87
+      ],
+      "jev": [
+        86,
+        85
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-18",
+    "question": "At the trial, what happened to the Hatter when the Queen asked for the list of the singers at the last concert?",
+    "expected": "He trembled so much that he shook both his shoes off.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 91,
+        "score": 0.06
+      },
+      {
+        "number": 94,
+        "score": 0.24
+      },
+      {
+        "number": 92,
+        "score": 0.99
+      },
+      {
+        "number": 90,
+        "score": 0.02
+      },
+      {
+        "number": 57,
+        "score": 0.05
+      },
+      {
+        "number": 93,
+        "score": 0.04
+      },
+      {
+        "number": 56,
+        "score": 0.05
+      },
+      {
+        "number": 100,
+        "score": 0.01
+      },
+      {
+        "number": 89,
+        "score": 0.01
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 104,
+        "score": 0.01
+      },
+      {
+        "number": 65,
+        "score": 0.01
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.01
+      },
+      {
+        "number": 88,
+        "score": 0.01
+      },
+      {
+        "number": 76,
+        "score": 0.01
+      },
+      {
+        "number": 55,
+        "score": 0.01
+      },
+      {
+        "number": 103,
+        "score": 0.01
+      },
+      {
+        "number": 53,
+        "score": 0.01
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1437.55,
+    "inputTokens": 8472,
+    "cost": 0.000177912,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        91,
+        94,
+        92,
+        90
+      ],
+      "jev": [
+        92,
+        94
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-19",
+    "question": "Which rule did the King read to make you leave the court, and what did you say about it?",
+    "expected": "Rule Forty-two, that all persons more than a mile high must leave the court; she said it was not a regular rule, he had just invented it.",
+    "hitApp": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 99,
+        "score": 0.01
+      },
+      {
+        "number": 97,
+        "score": 1
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 101,
+        "score": 0.02
+      },
+      {
+        "number": 94,
+        "score": 0.01
+      },
+      {
+        "number": 69,
+        "score": 0.01
+      },
+      {
+        "number": 100,
+        "score": 0.01
+      },
+      {
+        "number": 91,
+        "score": 0.01
+      },
+      {
+        "number": 93,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.01
+      },
+      {
+        "number": 96,
+        "score": 0.06
+      },
+      {
+        "number": 92,
+        "score": 0.01
+      },
+      {
+        "number": 95,
+        "score": 0.01
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 68,
+        "score": 0.01
+      },
+      {
+        "number": 90,
+        "score": 0.01
+      },
+      {
+        "number": 89,
+        "score": 0.01
+      },
+      {
+        "number": 65,
+        "score": 0.01
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 67,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1462.95,
+    "inputTokens": 8500,
+    "cost": 0.0001785,
+    "seconds": 0.37,
+    "chosen": {
+      "app": [
+        99,
+        97,
+        98,
+        101
+      ],
+      "jev": [
+        97,
+        96
+      ]
+    }
+  },
+  {
+    "id": "alice-fact-20",
+    "question": "Who woke you at the end, and what did that person tell you to go and do?",
+    "expected": "Her sister, who told her to run in to her tea because it was getting late.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 102,
+        "score": 0.99
+      },
+      {
+        "number": 57,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.02
+      },
+      {
+        "number": 60,
+        "score": 0.02
+      },
+      {
+        "number": 11,
+        "score": 0.02
+      },
+      {
+        "number": 34,
+        "score": 0.01
+      },
+      {
+        "number": 44,
+        "score": 0.01
+      },
+      {
+        "number": 77,
+        "score": 0.01
+      },
+      {
+        "number": 30,
+        "score": 0.01
+      },
+      {
+        "number": 26,
+        "score": 0.01
+      },
+      {
+        "number": 43,
+        "score": 0.01
+      },
+      {
+        "number": 35,
+        "score": 0.01
+      },
+      {
+        "number": 38,
+        "score": 0.01
+      },
+      {
+        "number": 99,
+        "score": 0.01
+      },
+      {
+        "number": 28,
+        "score": 0.02
+      },
+      {
+        "number": 37,
+        "score": 0.01
+      },
+      {
+        "number": 32,
+        "score": 0.01
+      },
+      {
+        "number": 29,
+        "score": 0.01
+      },
+      {
+        "number": 42,
+        "score": 0.02
+      },
+      {
+        "number": 2,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1491.85,
+    "inputTokens": 8691,
+    "cost": 0.000182511,
+    "seconds": 0.36,
+    "chosen": {
+      "app": [
+        102,
+        57,
+        58,
+        60
+      ],
+      "jev": [
+        102,
+        57
+      ]
+    }
+  }
+]

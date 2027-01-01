@@ -1,0 +1,2402 @@
+[
+  {
+    "id": "cyrano-fact-01",
+    "question": "In which theatre did the evening begin, the one where you stopped Montfleury?",
+    "expected": "The Hotel de Bourgogne (the Burgundy Hotel).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 16,
+        "score": 0.15
+      },
+      {
+        "number": 15,
+        "score": 0.18
+      },
+      {
+        "number": 21,
+        "score": 0.05
+      },
+      {
+        "number": 28,
+        "score": 0.17
+      },
+      {
+        "number": 10,
+        "score": 0.18
+      },
+      {
+        "number": 20,
+        "score": 0.17
+      },
+      {
+        "number": 18,
+        "score": 0.13
+      },
+      {
+        "number": 19,
+        "score": 0.2
+      },
+      {
+        "number": 17,
+        "score": 0.28
+      },
+      {
+        "number": 77,
+        "score": 0.06
+      },
+      {
+        "number": 68,
+        "score": 0.07
+      },
+      {
+        "number": 9,
+        "score": 0.14
+      },
+      {
+        "number": 3,
+        "score": 0.31
+      },
+      {
+        "number": 22,
+        "score": 0.06
+      },
+      {
+        "number": 35,
+        "score": 0.13
+      },
+      {
+        "number": 48,
+        "score": 0.19
+      },
+      {
+        "number": 33,
+        "score": 0.24
+      },
+      {
+        "number": 4,
+        "score": 0.56
+      },
+      {
+        "number": 34,
+        "score": 0.1
+      },
+      {
+        "number": 13,
+        "score": 0.27
+      }
+    ],
+    "lettersPerPassage": 1493.7,
+    "inputTokens": 10241,
+    "cost": 0.000215061,
+    "seconds": 0.62,
+    "chosen": {
+      "app": [
+        16,
+        15,
+        21,
+        28
+      ],
+      "jev": [
+        4,
+        3
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-02",
+    "question": "Before you appeared, what did Ragueneau wager against the marquis who said you would not come?",
+    "expected": "A fowl a la Ragueneau, wagered that Cyrano would come.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 50,
+        "score": 0.02
+      },
+      {
+        "number": 68,
+        "score": 0.02
+      },
+      {
+        "number": 9,
+        "score": 0.04
+      },
+      {
+        "number": 15,
+        "score": 0.14
+      },
+      {
+        "number": 43,
+        "score": 0.02
+      },
+      {
+        "number": 10,
+        "score": 0.08
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 41,
+        "score": 0.02
+      },
+      {
+        "number": 52,
+        "score": 0.01
+      },
+      {
+        "number": 45,
+        "score": 0.01
+      },
+      {
+        "number": 111,
+        "score": 0.02
+      },
+      {
+        "number": 40,
+        "score": 0.03
+      },
+      {
+        "number": 137,
+        "score": 0.02
+      },
+      {
+        "number": 112,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.01
+      },
+      {
+        "number": 141,
+        "score": 0.01
+      },
+      {
+        "number": 11,
+        "score": 0.98
+      },
+      {
+        "number": 37,
+        "score": 0.02
+      },
+      {
+        "number": 85,
+        "score": 0.02
+      },
+      {
+        "number": 140,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1454.55,
+    "inputTokens": 10015,
+    "cost": 0.000210315,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        50,
+        68,
+        9,
+        15
+      ],
+      "jev": [
+        11,
+        15
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-03",
+    "question": "When the pit grew noisy and you ordered silence, whom did you challenge?",
+    "expected": "The whole pit collectively, whose names he offered to write down.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 62,
+        "score": 0.02
+      },
+      {
+        "number": 16,
+        "score": 0.07
+      },
+      {
+        "number": 61,
+        "score": 0.02
+      },
+      {
+        "number": 17,
+        "score": 0.15
+      },
+      {
+        "number": 18,
+        "score": 0.99
+      },
+      {
+        "number": 104,
+        "score": 0.02
+      },
+      {
+        "number": 113,
+        "score": 0.02
+      },
+      {
+        "number": 95,
+        "score": 0.02
+      },
+      {
+        "number": 94,
+        "score": 0.03
+      },
+      {
+        "number": 101,
+        "score": 0.02
+      },
+      {
+        "number": 60,
+        "score": 0.03
+      },
+      {
+        "number": 97,
+        "score": 0.02
+      },
+      {
+        "number": 19,
+        "score": 0.17
+      },
+      {
+        "number": 15,
+        "score": 0.02
+      },
+      {
+        "number": 102,
+        "score": 0.02
+      },
+      {
+        "number": 140,
+        "score": 0.01
+      },
+      {
+        "number": 116,
+        "score": 0.02
+      },
+      {
+        "number": 98,
+        "score": 0.02
+      },
+      {
+        "number": 115,
+        "score": 0.02
+      },
+      {
+        "number": 74,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1490.6,
+    "inputTokens": 9936,
+    "cost": 0.000208656,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        62,
+        16,
+        61,
+        17
+      ],
+      "jev": [
+        18,
+        19
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-04",
+    "question": "What did you say you would compose while fencing with the Viscount?",
+    "expected": "A ballade, made up on the spot.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 25,
+        "score": 0.96
+      },
+      {
+        "number": 24,
+        "score": 0.07
+      },
+      {
+        "number": 27,
+        "score": 0.3
+      },
+      {
+        "number": 54,
+        "score": 0.06
+      },
+      {
+        "number": 26,
+        "score": 0.71
+      },
+      {
+        "number": 13,
+        "score": 0.05
+      },
+      {
+        "number": 23,
+        "score": 0.07
+      },
+      {
+        "number": 115,
+        "score": 0.04
+      },
+      {
+        "number": 68,
+        "score": 0.03
+      },
+      {
+        "number": 14,
+        "score": 0.05
+      },
+      {
+        "number": 43,
+        "score": 0.06
+      },
+      {
+        "number": 99,
+        "score": 0.03
+      },
+      {
+        "number": 42,
+        "score": 0.05
+      },
+      {
+        "number": 47,
+        "score": 0.09
+      },
+      {
+        "number": 58,
+        "score": 0.05
+      },
+      {
+        "number": 35,
+        "score": 0.03
+      },
+      {
+        "number": 39,
+        "score": 0.03
+      },
+      {
+        "number": 50,
+        "score": 0.05
+      },
+      {
+        "number": 93,
+        "score": 0.06
+      },
+      {
+        "number": 98,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1496.05,
+    "inputTokens": 10065,
+    "cost": 0.000211365,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        25,
+        24,
+        27,
+        54
+      ],
+      "jev": [
+        25,
+        26
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-05",
+    "question": "When the duenna asked where Roxane could see you in secret, which place did you name, and at what hour?",
+    "expected": "Ragueneau's pastry-house (in the Rue Saint-Honore), at seven.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 47,
+        "score": 0.01
+      },
+      {
+        "number": 48,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      },
+      {
+        "number": 32,
+        "score": 0.99
+      },
+      {
+        "number": 49,
+        "score": 0.14
+      },
+      {
+        "number": 50,
+        "score": 0.02
+      },
+      {
+        "number": 73,
+        "score": 0.02
+      },
+      {
+        "number": 74,
+        "score": 0.02
+      },
+      {
+        "number": 75,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.01
+      },
+      {
+        "number": 68,
+        "score": 0.01
+      },
+      {
+        "number": 116,
+        "score": 0.01
+      },
+      {
+        "number": 12,
+        "score": 0.01
+      },
+      {
+        "number": 71,
+        "score": 0.01
+      },
+      {
+        "number": 72,
+        "score": 0.02
+      },
+      {
+        "number": 46,
+        "score": 0.04
+      },
+      {
+        "number": 66,
+        "score": 0.02
+      },
+      {
+        "number": 34,
+        "score": 0.01
+      },
+      {
+        "number": 136,
+        "score": 0.01
+      },
+      {
+        "number": 131,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1498.95,
+    "inputTokens": 10288,
+    "cost": 0.000216048,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        47,
+        48,
+        70,
+        32
+      ],
+      "jev": [
+        32,
+        49
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-06",
+    "question": "What was Lise, Ragueneau's wife, doing with the verses of the poets who came to the shop?",
+    "expected": "She turned them into paper bags to wrap the pastries.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 2,
+    "found": [
+      {
+        "number": 39,
+        "score": 0.76
+      },
+      {
+        "number": 40,
+        "score": 0.1
+      },
+      {
+        "number": 37,
+        "score": 0.06
+      },
+      {
+        "number": 45,
+        "score": 0.06
+      },
+      {
+        "number": 38,
+        "score": 0.93
+      },
+      {
+        "number": 36,
+        "score": 0.02
+      },
+      {
+        "number": 43,
+        "score": 0.04
+      },
+      {
+        "number": 9,
+        "score": 0.03
+      },
+      {
+        "number": 41,
+        "score": 0.05
+      },
+      {
+        "number": 42,
+        "score": 0.05
+      },
+      {
+        "number": 52,
+        "score": 0.02
+      },
+      {
+        "number": 44,
+        "score": 0.04
+      },
+      {
+        "number": 35,
+        "score": 0.03
+      },
+      {
+        "number": 46,
+        "score": 0.1
+      },
+      {
+        "number": 68,
+        "score": 0.04
+      },
+      {
+        "number": 111,
+        "score": 0.03
+      },
+      {
+        "number": 67,
+        "score": 0.07
+      },
+      {
+        "number": 69,
+        "score": 0.03
+      },
+      {
+        "number": 66,
+        "score": 0.08
+      },
+      {
+        "number": 12,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1496.85,
+    "inputTokens": 10059,
+    "cost": 0.000211239,
+    "seconds": 0.41,
+    "chosen": {
+      "app": [
+        39,
+        40,
+        37,
+        45
+      ],
+      "jev": [
+        38,
+        39
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-07",
+    "question": "How did you get rid of Roxane's duenna to be alone with Roxane in the pastry shop?",
+    "expected": "He filled paper bags with cream cakes and sent her to eat them in the street, not to come back before the last crumb.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 48,
+        "score": 0.04
+      },
+      {
+        "number": 47,
+        "score": 0.08
+      },
+      {
+        "number": 46,
+        "score": 0.99
+      },
+      {
+        "number": 49,
+        "score": 0.32
+      },
+      {
+        "number": 75,
+        "score": 0.03
+      },
+      {
+        "number": 50,
+        "score": 0.03
+      },
+      {
+        "number": 70,
+        "score": 0.05
+      },
+      {
+        "number": 73,
+        "score": 0.03
+      },
+      {
+        "number": 66,
+        "score": 0.04
+      },
+      {
+        "number": 67,
+        "score": 0.04
+      },
+      {
+        "number": 12,
+        "score": 0.02
+      },
+      {
+        "number": 68,
+        "score": 0.04
+      },
+      {
+        "number": 72,
+        "score": 0.02
+      },
+      {
+        "number": 131,
+        "score": 0.02
+      },
+      {
+        "number": 74,
+        "score": 0.02
+      },
+      {
+        "number": 9,
+        "score": 0.02
+      },
+      {
+        "number": 11,
+        "score": 0.03
+      },
+      {
+        "number": 32,
+        "score": 0.1
+      },
+      {
+        "number": 71,
+        "score": 0.02
+      },
+      {
+        "number": 114,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1496.65,
+    "inputTokens": 10300,
+    "cost": 0.0002163,
+    "seconds": 0.41,
+    "chosen": {
+      "app": [
+        48,
+        47,
+        46,
+        49
+      ],
+      "jev": [
+        46,
+        49
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-08",
+    "question": "Who sent Monsieur de Guiche to express admiration for your exploit?",
+    "expected": "The Marshal of Gassion.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 53,
+        "score": 0.99
+      },
+      {
+        "number": 72,
+        "score": 0.04
+      },
+      {
+        "number": 52,
+        "score": 0.03
+      },
+      {
+        "number": 93,
+        "score": 0.06
+      },
+      {
+        "number": 55,
+        "score": 0.05
+      },
+      {
+        "number": 115,
+        "score": 0.03
+      },
+      {
+        "number": 73,
+        "score": 0.04
+      },
+      {
+        "number": 13,
+        "score": 0.03
+      },
+      {
+        "number": 101,
+        "score": 0.05
+      },
+      {
+        "number": 123,
+        "score": 0.03
+      },
+      {
+        "number": 102,
+        "score": 0.04
+      },
+      {
+        "number": 114,
+        "score": 0.04
+      },
+      {
+        "number": 54,
+        "score": 0.04
+      },
+      {
+        "number": 70,
+        "score": 0.06
+      },
+      {
+        "number": 103,
+        "score": 0.05
+      },
+      {
+        "number": 108,
+        "score": 0.03
+      },
+      {
+        "number": 51,
+        "score": 0.03
+      },
+      {
+        "number": 56,
+        "score": 0.08
+      },
+      {
+        "number": 71,
+        "score": 0.05
+      },
+      {
+        "number": 116,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1476.85,
+    "inputTokens": 10011,
+    "cost": 0.000210231,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        53,
+        72,
+        52,
+        93
+      ],
+      "jev": [
+        53,
+        56
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-09",
+    "question": "What did Carbon answer when Christian asked what to do with Southerners who swagger?",
+    "expected": "To give them proof that one may be a Northerner and yet brave.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 60,
+        "score": 0.97
+      },
+      {
+        "number": 62,
+        "score": 0.04
+      },
+      {
+        "number": 61,
+        "score": 0.04
+      },
+      {
+        "number": 104,
+        "score": 0.02
+      },
+      {
+        "number": 121,
+        "score": 0.02
+      },
+      {
+        "number": 110,
+        "score": 0.01
+      },
+      {
+        "number": 122,
+        "score": 0.02
+      },
+      {
+        "number": 118,
+        "score": 0.01
+      },
+      {
+        "number": 111,
+        "score": 0.01
+      },
+      {
+        "number": 82,
+        "score": 0.01
+      },
+      {
+        "number": 117,
+        "score": 0.01
+      },
+      {
+        "number": 63,
+        "score": 0.02
+      },
+      {
+        "number": 101,
+        "score": 0.02
+      },
+      {
+        "number": 119,
+        "score": 0.02
+      },
+      {
+        "number": 64,
+        "score": 0.01
+      },
+      {
+        "number": 109,
+        "score": 0.01
+      },
+      {
+        "number": 76,
+        "score": 0.02
+      },
+      {
+        "number": 75,
+        "score": 0.01
+      },
+      {
+        "number": 113,
+        "score": 0.01
+      },
+      {
+        "number": 108,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1467.4,
+    "inputTokens": 10065,
+    "cost": 0.000211365,
+    "seconds": 0.46,
+    "chosen": {
+      "app": [
+        60,
+        62,
+        61,
+        104
+      ],
+      "jev": [
+        60,
+        62
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-10",
+    "question": "Where were Roxane and her duenna about to go when you came to serenade her, and what was to be discussed there?",
+    "expected": "Opposite, to Clomire's house, to hear a discourse on the Tender Passion.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 67,
+        "score": 0.98
+      },
+      {
+        "number": 68,
+        "score": 0.18
+      },
+      {
+        "number": 32,
+        "score": 0.06
+      },
+      {
+        "number": 47,
+        "score": 0.05
+      },
+      {
+        "number": 48,
+        "score": 0.05
+      },
+      {
+        "number": 46,
+        "score": 0.09
+      },
+      {
+        "number": 75,
+        "score": 0.17
+      },
+      {
+        "number": 49,
+        "score": 0.1
+      },
+      {
+        "number": 12,
+        "score": 0.03
+      },
+      {
+        "number": 70,
+        "score": 0.08
+      },
+      {
+        "number": 73,
+        "score": 0.74
+      },
+      {
+        "number": 50,
+        "score": 0.11
+      },
+      {
+        "number": 66,
+        "score": 0.26
+      },
+      {
+        "number": 131,
+        "score": 0.04
+      },
+      {
+        "number": 8,
+        "score": 0.03
+      },
+      {
+        "number": 11,
+        "score": 0.03
+      },
+      {
+        "number": 130,
+        "score": 0.03
+      },
+      {
+        "number": 33,
+        "score": 0.04
+      },
+      {
+        "number": 111,
+        "score": 0.03
+      },
+      {
+        "number": 132,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1498.5,
+    "inputTokens": 10370,
+    "cost": 0.00021777,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        67,
+        68,
+        32,
+        47
+      ],
+      "jev": [
+        67,
+        73
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-11",
+    "question": "When Christian tried to speak to Roxane on his own, what did Roxane complain he gave her instead of cream?",
+    "expected": "Gruel: he could only say that he loved her, without varying it.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 75,
+        "score": 0.99
+      },
+      {
+        "number": 118,
+        "score": 0.03
+      },
+      {
+        "number": 120,
+        "score": 0.03
+      },
+      {
+        "number": 74,
+        "score": 0.06
+      },
+      {
+        "number": 80,
+        "score": 0.04
+      },
+      {
+        "number": 76,
+        "score": 0.14
+      },
+      {
+        "number": 63,
+        "score": 0.03
+      },
+      {
+        "number": 122,
+        "score": 0.02
+      },
+      {
+        "number": 49,
+        "score": 0.04
+      },
+      {
+        "number": 117,
+        "score": 0.04
+      },
+      {
+        "number": 82,
+        "score": 0.03
+      },
+      {
+        "number": 79,
+        "score": 0.04
+      },
+      {
+        "number": 119,
+        "score": 0.04
+      },
+      {
+        "number": 116,
+        "score": 0.03
+      },
+      {
+        "number": 64,
+        "score": 0.02
+      },
+      {
+        "number": 113,
+        "score": 0.02
+      },
+      {
+        "number": 81,
+        "score": 0.03
+      },
+      {
+        "number": 9,
+        "score": 0.02
+      },
+      {
+        "number": 65,
+        "score": 0.03
+      },
+      {
+        "number": 77,
+        "score": 0.05
+      }
+    ],
+    "lettersPerPassage": 1497.6,
+    "inputTokens": 10394,
+    "cost": 0.000218274,
+    "seconds": 0.47,
+    "chosen": {
+      "app": [
+        75,
+        118,
+        120,
+        74
+      ],
+      "jev": [
+        75,
+        76
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-12",
+    "question": "While Roxane was on her balcony, who came by looking at every door, and whom was he seeking?",
+    "expected": "A Capuchin friar with a lantern, looking for the house of Madame Madeleine Robin (Roxane).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 12,
+        "score": 0.01
+      },
+      {
+        "number": 131,
+        "score": 0.01
+      },
+      {
+        "number": 11,
+        "score": 0.01
+      },
+      {
+        "number": 4,
+        "score": 0.01
+      },
+      {
+        "number": 47,
+        "score": 0.02
+      },
+      {
+        "number": 8,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.06
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.03
+      },
+      {
+        "number": 128,
+        "score": 0.01
+      },
+      {
+        "number": 68,
+        "score": 0.04
+      },
+      {
+        "number": 81,
+        "score": 0.05
+      },
+      {
+        "number": 82,
+        "score": 0.99
+      },
+      {
+        "number": 5,
+        "score": 0.03
+      },
+      {
+        "number": 76,
+        "score": 0.03
+      },
+      {
+        "number": 49,
+        "score": 0.02
+      },
+      {
+        "number": 32,
+        "score": 0.01
+      },
+      {
+        "number": 127,
+        "score": 0.02
+      },
+      {
+        "number": 85,
+        "score": 0.65
+      },
+      {
+        "number": 109,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1498.55,
+    "inputTokens": 10242,
+    "cost": 0.000215082,
+    "seconds": 0.37,
+    "chosen": {
+      "app": [
+        12,
+        131,
+        11,
+        4
+      ],
+      "jev": [
+        82,
+        85
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-13",
+    "question": "To hold De Guiche back in front of Roxane's house, what did you pretend had happened to you?",
+    "expected": "That he had just fallen from the sky (from the moon) and travelled among the planets.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 72,
+        "score": 0.05
+      },
+      {
+        "number": 93,
+        "score": 0.22
+      },
+      {
+        "number": 73,
+        "score": 0.05
+      },
+      {
+        "number": 70,
+        "score": 0.05
+      },
+      {
+        "number": 87,
+        "score": 0.52
+      },
+      {
+        "number": 108,
+        "score": 0.04
+      },
+      {
+        "number": 116,
+        "score": 0.04
+      },
+      {
+        "number": 92,
+        "score": 0.85
+      },
+      {
+        "number": 71,
+        "score": 0.04
+      },
+      {
+        "number": 109,
+        "score": 0.04
+      },
+      {
+        "number": 47,
+        "score": 0.03
+      },
+      {
+        "number": 12,
+        "score": 0.02
+      },
+      {
+        "number": 123,
+        "score": 0.03
+      },
+      {
+        "number": 113,
+        "score": 0.03
+      },
+      {
+        "number": 90,
+        "score": 0.91
+      },
+      {
+        "number": 115,
+        "score": 0.07
+      },
+      {
+        "number": 127,
+        "score": 0.02
+      },
+      {
+        "number": 114,
+        "score": 0.04
+      },
+      {
+        "number": 131,
+        "score": 0.02
+      },
+      {
+        "number": 91,
+        "score": 0.57
+      }
+    ],
+    "lettersPerPassage": 1492.6,
+    "inputTokens": 10143,
+    "cost": 0.000213003,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        72,
+        93,
+        73,
+        70
+      ],
+      "jev": [
+        90,
+        92
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-14",
+    "question": "At the siege of Arras, what did Le Bret reproach you for risking your life for?",
+    "expected": "For the sake of a letter (he crossed the enemy lines to send letters).",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 96,
+        "score": 0.99
+      },
+      {
+        "number": 102,
+        "score": 0.03
+      },
+      {
+        "number": 95,
+        "score": 0.76
+      },
+      {
+        "number": 98,
+        "score": 0.04
+      },
+      {
+        "number": 94,
+        "score": 0.15
+      },
+      {
+        "number": 100,
+        "score": 0.04
+      },
+      {
+        "number": 97,
+        "score": 0.06
+      },
+      {
+        "number": 104,
+        "score": 0.03
+      },
+      {
+        "number": 103,
+        "score": 0.04
+      },
+      {
+        "number": 101,
+        "score": 0.04
+      },
+      {
+        "number": 99,
+        "score": 0.04
+      },
+      {
+        "number": 128,
+        "score": 0.03
+      },
+      {
+        "number": 70,
+        "score": 0.04
+      },
+      {
+        "number": 71,
+        "score": 0.03
+      },
+      {
+        "number": 58,
+        "score": 0.02
+      },
+      {
+        "number": 129,
+        "score": 0.03
+      },
+      {
+        "number": 59,
+        "score": 0.05
+      },
+      {
+        "number": 68,
+        "score": 0.02
+      },
+      {
+        "number": 141,
+        "score": 0.02
+      },
+      {
+        "number": 30,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1448.9,
+    "inputTokens": 9491,
+    "cost": 0.000199311,
+    "seconds": 0.4,
+    "chosen": {
+      "app": [
+        96,
+        102,
+        95,
+        98
+      ],
+      "jev": [
+        96,
+        95
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-15",
+    "question": "What did De Guiche do with the white scarf you brought back to him?",
+    "expected": "He climbed the rampart and waved it three times, as a signal to a false Spanish spy he used.",
+    "hitApp": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 102,
+        "score": 0.15
+      },
+      {
+        "number": 103,
+        "score": 0.98
+      },
+      {
+        "number": 114,
+        "score": 0.03
+      },
+      {
+        "number": 113,
+        "score": 0.02
+      },
+      {
+        "number": 127,
+        "score": 0.03
+      },
+      {
+        "number": 13,
+        "score": 0.02
+      },
+      {
+        "number": 72,
+        "score": 0.03
+      },
+      {
+        "number": 93,
+        "score": 0.03
+      },
+      {
+        "number": 87,
+        "score": 0.02
+      },
+      {
+        "number": 101,
+        "score": 0.09
+      },
+      {
+        "number": 71,
+        "score": 0.03
+      },
+      {
+        "number": 59,
+        "score": 0.03
+      },
+      {
+        "number": 109,
+        "score": 0.02
+      },
+      {
+        "number": 73,
+        "score": 0.03
+      },
+      {
+        "number": 128,
+        "score": 0.04
+      },
+      {
+        "number": 56,
+        "score": 0.03
+      },
+      {
+        "number": 90,
+        "score": 0.03
+      },
+      {
+        "number": 123,
+        "score": 0.03
+      },
+      {
+        "number": 116,
+        "score": 0.02
+      },
+      {
+        "number": 104,
+        "score": 0.07
+      }
+    ],
+    "lettersPerPassage": 1491.7,
+    "inputTokens": 9965,
+    "cost": 0.000209265,
+    "seconds": 0.43,
+    "chosen": {
+      "app": [
+        102,
+        103,
+        114,
+        113
+      ],
+      "jev": [
+        103,
+        102
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-16",
+    "question": "At Arras, where was the food that Roxane asked to have served?",
+    "expected": "In her carriage, driven by a coachman the cadets were glad to recognize (Ragueneau).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 112,
+        "score": 0.53
+      },
+      {
+        "number": 71,
+        "score": 0.04
+      },
+      {
+        "number": 8,
+        "score": 0.02
+      },
+      {
+        "number": 94,
+        "score": 0.05
+      },
+      {
+        "number": 9,
+        "score": 0.03
+      },
+      {
+        "number": 111,
+        "score": 0.87
+      },
+      {
+        "number": 70,
+        "score": 0.04
+      },
+      {
+        "number": 73,
+        "score": 0.03
+      },
+      {
+        "number": 49,
+        "score": 0.03
+      },
+      {
+        "number": 98,
+        "score": 0.05
+      },
+      {
+        "number": 12,
+        "score": 0.03
+      },
+      {
+        "number": 72,
+        "score": 0.04
+      },
+      {
+        "number": 48,
+        "score": 0.04
+      },
+      {
+        "number": 11,
+        "score": 0.03
+      },
+      {
+        "number": 135,
+        "score": 0.04
+      },
+      {
+        "number": 4,
+        "score": 0.02
+      },
+      {
+        "number": 97,
+        "score": 0.05
+      },
+      {
+        "number": 113,
+        "score": 0.19
+      },
+      {
+        "number": 47,
+        "score": 0.05
+      },
+      {
+        "number": 110,
+        "score": 0.97
+      }
+    ],
+    "lettersPerPassage": 1458.35,
+    "inputTokens": 10055,
+    "cost": 0.000211155,
+    "seconds": 0.43,
+    "chosen": {
+      "app": [
+        112,
+        71,
+        8,
+        94
+      ],
+      "jev": [
+        110,
+        111
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-17",
+    "question": "At the camp, for what did Roxane come to ask Christian's pardon?",
+    "expected": "For having at first loved him only for his face; she now loved him only for his soul.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 116,
+        "score": 0.33
+      },
+      {
+        "number": 118,
+        "score": 0.45
+      },
+      {
+        "number": 75,
+        "score": 0.02
+      },
+      {
+        "number": 74,
+        "score": 0.03
+      },
+      {
+        "number": 121,
+        "score": 0.06
+      },
+      {
+        "number": 122,
+        "score": 0.07
+      },
+      {
+        "number": 82,
+        "score": 0.03
+      },
+      {
+        "number": 113,
+        "score": 0.03
+      },
+      {
+        "number": 105,
+        "score": 0.05
+      },
+      {
+        "number": 117,
+        "score": 0.98
+      },
+      {
+        "number": 71,
+        "score": 0.04
+      },
+      {
+        "number": 123,
+        "score": 0.05
+      },
+      {
+        "number": 65,
+        "score": 0.03
+      },
+      {
+        "number": 49,
+        "score": 0.03
+      },
+      {
+        "number": 85,
+        "score": 0.03
+      },
+      {
+        "number": 120,
+        "score": 0.11
+      },
+      {
+        "number": 73,
+        "score": 0.03
+      },
+      {
+        "number": 63,
+        "score": 0.03
+      },
+      {
+        "number": 81,
+        "score": 0.02
+      },
+      {
+        "number": 76,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1495.75,
+    "inputTokens": 10366,
+    "cost": 0.000217686,
+    "seconds": 0.48,
+    "chosen": {
+      "app": [
+        116,
+        118,
+        75,
+        74
+      ],
+      "jev": [
+        117,
+        118
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-18",
+    "question": "In the last fight at Arras, what did you stick in the ground as a flag?",
+    "expected": "The lance bearing Roxane's lace handkerchief.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 103,
+        "score": 0.03
+      },
+      {
+        "number": 102,
+        "score": 0.04
+      },
+      {
+        "number": 98,
+        "score": 0.02
+      },
+      {
+        "number": 97,
+        "score": 0.03
+      },
+      {
+        "number": 99,
+        "score": 0.02
+      },
+      {
+        "number": 104,
+        "score": 0.04
+      },
+      {
+        "number": 100,
+        "score": 0.03
+      },
+      {
+        "number": 94,
+        "score": 0.04
+      },
+      {
+        "number": 95,
+        "score": 0.03
+      },
+      {
+        "number": 96,
+        "score": 0.04
+      },
+      {
+        "number": 101,
+        "score": 0.06
+      },
+      {
+        "number": 124,
+        "score": 0.98
+      },
+      {
+        "number": 71,
+        "score": 0.03
+      },
+      {
+        "number": 70,
+        "score": 0.03
+      },
+      {
+        "number": 141,
+        "score": 0.04
+      },
+      {
+        "number": 50,
+        "score": 0.06
+      },
+      {
+        "number": 73,
+        "score": 0.04
+      },
+      {
+        "number": 110,
+        "score": 0.42
+      },
+      {
+        "number": 123,
+        "score": 0.22
+      },
+      {
+        "number": 115,
+        "score": 0.06
+      }
+    ],
+    "lettersPerPassage": 1425.6,
+    "inputTokens": 9395,
+    "cost": 0.000197295,
+    "seconds": 0.37,
+    "chosen": {
+      "app": [
+        103,
+        102,
+        98,
+        97
+      ],
+      "jev": [
+        124,
+        110
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-19",
+    "question": "Fifteen years later, as Roxane sat at her embroidery in the convent park, what surprised her when the hour struck?",
+    "expected": "That Cyrano was late for his visit, for the first time.",
+    "hitApp": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 131,
+        "score": 0.96
+      },
+      {
+        "number": 132,
+        "score": 0.65
+      },
+      {
+        "number": 127,
+        "score": 0.07
+      },
+      {
+        "number": 81,
+        "score": 0.03
+      },
+      {
+        "number": 137,
+        "score": 0.16
+      },
+      {
+        "number": 128,
+        "score": 0.28
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 75,
+        "score": 0.02
+      },
+      {
+        "number": 133,
+        "score": 0.09
+      },
+      {
+        "number": 122,
+        "score": 0.02
+      },
+      {
+        "number": 134,
+        "score": 0.1
+      },
+      {
+        "number": 130,
+        "score": 0.07
+      },
+      {
+        "number": 47,
+        "score": 0.03
+      },
+      {
+        "number": 129,
+        "score": 0.04
+      },
+      {
+        "number": 135,
+        "score": 0.1
+      },
+      {
+        "number": 140,
+        "score": 0.03
+      },
+      {
+        "number": 66,
+        "score": 0.03
+      },
+      {
+        "number": 120,
+        "score": 0.02
+      },
+      {
+        "number": 117,
+        "score": 0.02
+      },
+      {
+        "number": 116,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1501.9,
+    "inputTokens": 10206,
+    "cost": 0.000214326,
+    "seconds": 0.38,
+    "chosen": {
+      "app": [
+        131,
+        132,
+        127,
+        81
+      ],
+      "jev": [
+        131,
+        132
+      ]
+    }
+  },
+  {
+    "id": "cyrano-fact-20",
+    "question": "Near the end, what did Ragueneau say Moliere had taken from you, and what did you answer?",
+    "expected": "A whole scene, which he had seen played in Scapin; Cyrano answered that Moliere did well.",
+    "hitApp": {
+      "1": false,
+      "2": true,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 141,
+        "score": 0.02
+      },
+      {
+        "number": 138,
+        "score": 0.98
+      },
+      {
+        "number": 139,
+        "score": 0.25
+      },
+      {
+        "number": 137,
+        "score": 0.71
+      },
+      {
+        "number": 140,
+        "score": 0.03
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 69,
+        "score": 0.01
+      },
+      {
+        "number": 68,
+        "score": 0.02
+      },
+      {
+        "number": 9,
+        "score": 0.03
+      },
+      {
+        "number": 43,
+        "score": 0.02
+      },
+      {
+        "number": 85,
+        "score": 0.02
+      },
+      {
+        "number": 66,
+        "score": 0.03
+      },
+      {
+        "number": 45,
+        "score": 0.02
+      },
+      {
+        "number": 40,
+        "score": 0.02
+      },
+      {
+        "number": 41,
+        "score": 0.02
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      },
+      {
+        "number": 111,
+        "score": 0.02
+      },
+      {
+        "number": 112,
+        "score": 0.01
+      },
+      {
+        "number": 10,
+        "score": 0.02
+      },
+      {
+        "number": 39,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1452.2,
+    "inputTokens": 9996,
+    "cost": 0.000209916,
+    "seconds": 0.43,
+    "chosen": {
+      "app": [
+        141,
+        138,
+        139,
+        137
+      ],
+      "jev": [
+        138,
+        137
+      ]
+    }
+  }
+]

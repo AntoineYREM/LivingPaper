@@ -4,6 +4,7 @@ API. Faked in tests, which never call a real provider."""
 import threading
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
 
@@ -83,12 +84,16 @@ class UsageMeter:
 
 
 class ChatBill:
-    """The tokens of one visitor message: the reply, the search query, and the embeddings of the passages."""
+    """The tokens of one visitor message: the reply, the search query, the embeddings and the sorting of the passages."""
 
     def __init__(self) -> None:
         self.reply = UsageMeter()
         self.search = UsageMeter()
         self.embedding = UsageMeter()
+        # The second sort of the passages (RAG_RERANK): its provider says what it cost.
+        self.rerank = UsageMeter()
+        self.rerank_cost = Decimal(0)
+        self.rerank_model_id = ""
         self.chat_model_id = ""
         self.embedding_model_id = ""
 

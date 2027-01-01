@@ -201,6 +201,15 @@ in the interface.
 In the `recent` mode, a passage found by both searches is given once, and the next one of the last message takes its place.
 The first message of a conversation, and a setting of 1 passage, need one search: that of the user's message alone.
 
+### A second sort with Jev (`RAG_RERANK=jev`)
+
+Off by default ([decision 0015](../decisions/0015-second-sort-of-the-passages-with-jev.md)). The search returns more passages (20
+for one query, 10 for each of two) and the decision model `typesafe/jev-1.16` is asked about each one, with the prompt
+`chat.rerank` and the last four messages. **2 passages** are given: the two best of the only search, or the best of each, never
+twice the same. It is called through OpenRouter's Decisions API with the key of a provider connected at the OpenRouter address.
+Without such a key, or when the call fails, the passages are those of the search alone, with no notice. In platform mode, the cost
+the provider reports is a line of the budgets (`rerank`) and the privacy page says that the messages are sent.
+
 ### Failures
 
 | Failure | Behavior |

@@ -1,0 +1,99 @@
+[
+  {
+    "id": "alice-again-14",
+    "question": "I mean during the croquet game, when the Duchess walked close beside you and kept finding morals. What did you think had put her in such a temper back at her house?",
+    "expected": "The pepper.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 47,
+        "score": 0.08
+      },
+      {
+        "number": 74,
+        "score": 0.04
+      },
+      {
+        "number": 72,
+        "score": 0.08
+      },
+      {
+        "number": 71,
+        "score": 0.99
+      },
+      {
+        "number": 46,
+        "score": 0.1
+      },
+      {
+        "number": 45,
+        "score": 0.17
+      },
+      {
+        "number": 48,
+        "score": 0.02
+      },
+      {
+        "number": 49,
+        "score": 0.01
+      },
+      {
+        "number": 44,
+        "score": 0.01
+      },
+      {
+        "number": 70,
+        "score": 0.02
+      },
+      {
+        "number": 67,
+        "score": 0.02
+      },
+      {
+        "number": 43,
+        "score": 0.02
+      },
+      {
+        "number": 68,
+        "score": 0.01
+      },
+      {
+        "number": 66,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1468.857142857143,
+    "inputTokens": 6133,
+    "cost": 0.000128793,
+    "seconds": 0.31,
+    "hitSplit": true,
+    "chosen": {
+      "app": [
+        47,
+        74,
+        72,
+        67
+      ],
+      "jev": [
+        71,
+        46
+      ]
+    }
+  }
+]

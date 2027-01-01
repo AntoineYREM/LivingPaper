@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `RAG_RERANK=jev` (off by default): the decision model Jev sorts the passages found, and the character gets 2 instead of 4. On
+  134 questions about the examples, the right passage is given more often and replies are graded higher, with a shorter prompt
+  (see the README and decision record 0015).
+
 ### Changed
 
 - New look, the illustrated edition (PAPER-168): one strong serif (Vollkorn) on white paper, pages in the ink of a palette, and

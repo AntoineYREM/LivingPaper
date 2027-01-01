@@ -723,6 +723,7 @@
   "privacy.alert": "A kill switch alert (the message, the reason, the conversation) is kept with its conversation and deleted with it. The admin reads it; the teacher reads it for their class.",
   "privacy.provider": "A chat message is sent to the AI provider chosen by the admin to get the reply. The admin can read every conversation; a teacher reads those of their classes.",
   "privacy.moderation": "Each visitor or student message is judged by OpenAI moderation before the character answers. A seriously harmful message closes the conversation and stores an alert.",
+  "privacy.rerank": "To choose the passages of the book to give the character, the last messages are also sent to Jev, a model of TypeSafe, through OpenRouter.",
   "privacy.cookies": "The cookies are the session, the visitor id and the language. They are needed for the site to work. There is no tracking and no advertising. When Turnstile is configured, it checks that a visitor is not a robot.",
   "privacy.minors": "Students are often minors. Their name is only a first name and an initial. No e-mail is asked of them. Creating a class needs the teacher to tick that the students were informed.",
   "privacy.ask": "A teacher can ask for access or deletion of a student's data. A visitor can ask with the date of their conversation. The admin deletes a public conversation on request.",

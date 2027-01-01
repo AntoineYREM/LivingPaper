@@ -60,7 +60,8 @@ How the Python version is built, compared with the .NET one: `docs/python-backen
   platform mode a visitor conversation is stored (visitor id, book, character, messages, dates) and the admin can read and
   delete it; a line under the chat says so. For a book indexed
   with the chosen model for vectorization, the passages that answer the message replace the story, with fallbacks and a short
-  notice (see `docs/specs/rag.md`). `RAG_QUERY_MODE=tool` gives the chat model a tool to search the passages itself.
+  notice (see `docs/specs/rag.md`). `RAG_QUERY_MODE=tool` gives the chat model a tool to search the passages itself. `RAG_RERANK=jev`
+  (off by default) lets the decision model Jev sort the passages found, and 2 are given (decision record 0015).
 - UI in **French and English** with a visible language switch (JSON translation files; English is the source and the fallback).
   The offered languages come from the configuration (`en,fr` by default; `en` alone hides the switch).
 

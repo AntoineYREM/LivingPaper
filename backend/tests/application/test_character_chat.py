@@ -5,6 +5,7 @@ tool mode lets the model decide when to search."""
 import asyncio
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from decimal import Decimal
 
 import pytest
 from langchain_core.runnables import RunnableConfig
@@ -24,9 +25,10 @@ from livingpaper.application.passages import (
     text_to_vectorize,
 )
 from livingpaper.application.prompts import PromptFileError
+from livingpaper.application.reranking import RerankError
 from livingpaper.domain.book import Book, BookId, BookStatus, Character
 from tests.analysis_fakes import EMBEDDING, ChosenModel, FakeEmbeddings, KeyedPrompts, MemoryPassageIndex, vector_of
-from tests.chat_fakes import ChatModels
+from tests.chat_fakes import ChatModels, FakeReranker
 
 EMMA = Character(1, "Emma", "The wife of Charles.", "I am Emma. I dream of Paris.")
 PASSAGES = [
@@ -54,13 +56,16 @@ class Bench:
         self.index = MemoryPassageIndex()
         self.prompts = KeyedPrompts()
         self.options = RagOptions(mode=mode, passages=2)
+        self.reranker: FakeReranker | None = None
         self.key = BookKey(BookShelf.LIBRARY, str(self.book.id))
         if indexed:
             self.index.save_passages(self.key, PASSAGES)
             self.index.save_vectors(self.key, "bge-m3", [vector_of(text_to_vectorize(passage)) for passage in PASSAGES])
 
     def chat(self) -> CharacterChat:
-        retriever = PassageRetriever(self.index, self.settings, self.embeddings, self.models, self.prompts, self.options)
+        retriever = PassageRetriever(
+            self.index, self.settings, self.embeddings, self.models, self.prompts, self.options, self.reranker
+        )
         return CharacterChat(self.settings, self.models, self.prompts, retriever, self.options)
 
     def run(self, conversation: list[ChatMessage] | None = None) -> tuple[list[ChatEvent], ChatFailure | None]:
@@ -391,3 +396,83 @@ def test_a_character_knows_the_words_the_page_opened_with() -> None:
 
     assert "I have too many dresses.\nWhat have you seen?" in told
     assert "chat.opening" not in silent
+
+
+# ---- RAG_RERANK=jev: a decision model sorts the passages found ----
+
+
+def reranked(scores: dict[str, float]) -> tuple[Bench, FakeReranker]:
+    bench = Bench()
+    bench.options = RagOptions(passages=3, rerank=True)
+    reranker = FakeReranker()
+    reranker.scores = scores
+    bench.reranker = reranker
+    return bench, reranker
+
+
+def test_the_two_passages_the_reranker_likes_best_are_given_for_a_first_message() -> None:
+    bench, reranker = reranked({"Rodolphe wrote a letter.": 0.9, "Emma married Charles.": 0.8})
+
+    assert bench.run() == (text("Hello", ", reader."), None)
+
+    system = bench.models.system()
+    assert "Rodolphe wrote a letter." in system and "Emma married Charles." in system
+    assert "The ball at La Vaubyessard." not in system
+    conversation, passages, instructions = reranker.calls[0]
+    assert conversation == hello() and len(passages) == 3
+    assert instructions[1].startswith("[chat.rerank]") and "passageId=p1" in instructions[1]
+    assert "characterName=Emma" in instructions[1]
+
+
+def test_in_a_conversation_the_reranker_keeps_one_passage_of_each_search_never_twice() -> None:
+    bench, reranker = reranked({"Rodolphe wrote a letter.": 0.9, "Emma married Charles.": 0.8})
+
+    bench.run(hello("Who are you?", "I am Emma."))
+
+    system = bench.models.system()
+    assert "Rodolphe wrote a letter." in system and "Emma married Charles." in system
+    assert "The ball at La Vaubyessard." not in system
+    assert len(reranker.calls) == 1 and len(reranker.calls[0][1]) == 3
+
+
+def test_only_the_last_four_messages_go_to_the_reranker() -> None:
+    bench, reranker = reranked({})
+    conversation = hello("one", "two", "three", "four", "five", "six")
+
+    bench.run(conversation)
+
+    assert reranker.calls[0][0] == conversation[-4:]
+
+
+@pytest.mark.parametrize("why", ["failure", "not ready", "not asked"])
+def test_without_the_reranker_the_passages_are_those_of_the_search(why: str) -> None:
+    plain = Bench()
+    plain.options = RagOptions(passages=3)
+    plain.run(hello("Who are you?", "I am Emma."))
+    bench, reranker = reranked({"Rodolphe wrote a letter.": 0.9})
+    if why == "failure":
+        reranker.failure = RerankError("down")
+    elif why == "not ready":
+        reranker.available = False
+    else:
+        bench.options = RagOptions(passages=3)
+
+    events, failure = bench.run(hello("Who are you?", "I am Emma."))
+
+    assert failure is None and events == text("Hello", ", reader.")
+    assert bench.models.system() == plain.models.system()
+    assert len(reranker.calls) == (1 if why == "failure" else 0)
+
+
+def test_a_bill_counts_the_cost_the_reranker_reports() -> None:
+    bench, _ = reranked({})
+    bill = ChatBill()
+
+    async def read() -> None:
+        async for _ in bench.chat().reply(bench.book, EMMA, hello(), bill=bill):
+            pass
+
+    asyncio.run(read())
+
+    assert (bill.rerank.input_tokens, bill.rerank_cost) == (800, Decimal("0.0002"))
+    assert bill.rerank_model_id == "typesafe/jev-1.16"

@@ -30,7 +30,7 @@ from livingpaper.application.chat_models import (
 )
 from livingpaper.application.chat_options import ChatNotice, QueryMode, RagOptions
 from livingpaper.application.conversation import ConversationLimits
-from livingpaper.application.passage_retriever import QUERY_LETTERS, PassageRetriever, Retrieval, SearchableBook
+from livingpaper.application.passage_retriever import QUERY_LETTERS, Asked, PassageRetriever, Retrieval, SearchableBook
 from livingpaper.application.passages import BookKey, BookShelf, FoundPassage, text_to_vectorize
 from livingpaper.application.prompts import PromptFileError, PromptKeys, PromptProvider, PromptVariables
 from livingpaper.application.settings import SettingsFileError
@@ -244,7 +244,8 @@ class CharacterChat:
         if decision.text is not None:
             get_stream_writer()(ChatEvent("text", decision.text))
             return {"answered": True}
-        passages = await retriever.search(searchable, [clip(decision.query or "", QUERY_LETTERS)], bill=state.get("bill"))
+        asked = Asked(state["book"].title, state["character"].name, state["conversation"])
+        passages = await retriever.search(searchable, [clip(decision.query or "", QUERY_LETTERS)], state.get("bill"), asked)
         return self._found(Retrieval(passages, []) if passages else Retrieval(None, [ChatNotice.SEARCH_FAILED]))
 
     async def _answer(self, state: _State) -> dict[str, Any]:

@@ -1,8 +1,10 @@
 """A chat model that plays the provider in a conversation: it streams a reply, may be given the tool, and writes search queries."""
 
 from collections.abc import AsyncIterator
+from decimal import Decimal
 
 from livingpaper.application.chat_models import ChatMessage, SearchTool, ToolReply, UsageMeter
+from livingpaper.application.reranking import Ranking
 from livingpaper.domain.providers import LlmProvider
 
 
@@ -59,3 +61,22 @@ class ChatModels:
     def system(self) -> str:
         """The system prompt of the last reply streamed."""
         return self.streamed[-1][0].content
+
+
+class FakeReranker:
+    """Plays Jev: the score of a passage is the one given for its text, 0 for the others."""
+
+    def __init__(self) -> None:
+        self.scores: dict[str, float] = {}
+        self.available = True
+        self.failure: Exception | None = None
+        self.calls: list[tuple[list[ChatMessage], list[str], list[str]]] = []
+
+    def ready(self) -> bool:
+        return self.available
+
+    async def rank(self, conversation: list[ChatMessage], passages: list[str], instructions: list[str]) -> Ranking:
+        self.calls.append((list(conversation), list(passages), list(instructions)))
+        if self.failure is not None:
+            raise self.failure
+        return Ranking([self.scores.get(text, 0.0) for text in passages], "typesafe/jev-1.16", 800, Decimal("0.0002"))

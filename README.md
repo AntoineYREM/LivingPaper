@@ -168,6 +168,30 @@ your last message and with the ones before it: it can then give details that a s
 With passages, the chat model needs a context of **at least 8,192 tokens**. Some local servers start with less: Ollama uses
 4,096 on a 4 GB graphics card, set `OLLAMA_CONTEXT_LENGTH=8192`.
 
+### A second sort of the passages, with Jev (optional)
+
+With `RAG_RERANK=jev`, a decision model, [Jev 1.16](https://openrouter.ai/typesafe/jev-1.16) of TypeSafe, reads 20 passages found
+by the search and says which ones answer your message. The character then gets **2 passages instead of 4**: one of each search
+during a conversation. It needs passages (above) and an OpenRouter provider in **Settings**; your last messages are sent to Jev.
+It is off by default, and if Jev cannot answer, the four passages of the search are given.
+
+**Data:** 134 factual questions on the three examples (Alice, Madame Bovary, Cyrano): 60 asked first in a conversation, 60 after
+a change of subject, 14 follow-ups. Measured on 29 December 2026; characters played by DeepSeek V4.1 Flash, replies graded from
+1 to 5 by Claude Haiku 5.5.
+
+| Questions | Right passage given: 4 passages → 2 with Jev | Grade | Right replies (4 or 5) |
+|---|---|---|---|
+| First of a conversation (60) | 47 → **58** | 4.32 → **4.78** | 48 → **58** |
+| Change of subject (60) | 46 → **52** | 4.37 → 4.57 | 51 → **56** |
+| Follow-ups (14) | 4 → **7** | 3.93 → 4.00 | 9 → 11 |
+
+The prompt is about **900 tokens shorter** (2,800 instead of 3,700). Jev costs about **0.17 USD for 1,000 messages** (with the 50 %
+discount shown that day) and adds about 0.4 s. It saves money only with a chat model above about **0.24 USD per million input
+tokens**; with a cheaper one, it buys better replies.
+
+One try a question and one judge: the gain in grade is beyond chance for first questions only. Jev sorts what the search finds,
+it does not search. Method and every reply: [evals/jev/](evals/jev/README.md).
+
 ## Platform mode
 
 The default is **personal mode**: one person, no sign-in, conversations not stored. For an online site, set `MODE=platform`,

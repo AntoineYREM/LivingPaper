@@ -20,3 +20,4 @@ to this list. A decision is never rewritten: a later note replaces it and says s
 | [0012](0012-providers-and-their-models.md) | A provider is connected once; the models kept from it serve the three uses | Accepted |
 | [0013](0013-move-to-python.md) | The server is written in Python (FastAPI, Jinja2, LangChain, LangGraph) | Accepted |
 | [0014](0014-personal-and-platform-modes.md) | Two modes: personal without sign-in (default), platform with accounts | Accepted |
+| [0015](0015-second-sort-of-the-passages-with-jev.md) | A decision model can sort the passages found, and fewer are given (optional) | Accepted |

@@ -23,6 +23,8 @@ class PromptVariables:
     STUDENT_NAME = "studentName"
     # What the page shows as the first words of the character (chat.opening).
     OPENING = "opening"
+    # The name under which a passage is given to the model that sorts them (chat.rerank).
+    PASSAGE_ID = "passageId"
 
 
 class PromptKeys:
@@ -47,6 +49,8 @@ class PromptKeys:
     SEARCH_QUERY = "chat.searchQuery"
     # With RAG_QUERY_MODE=tool: the description of the tool "search the passages" given to the chat model, and the section of the
     # chat prompt that takes the place of chat.story while the model decides whether to search (PAPER-124).
+    # With RAG_RERANK=jev: the question asked about each passage found (decision record 0015).
+    RERANK = "chat.rerank"
     SEARCH_TOOL = "chat.searchTool"
     TOOL_STORY = "chat.toolStory"
     # Added after the story when the page opened the conversation with words of the character (PAPER-170).
@@ -76,6 +80,7 @@ _VARIABLES: dict[str, tuple[str, ...]] = {
     PromptKeys.CHAT_STORY: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.STORY_SUMMARY),
     PromptKeys.CHAT_PASSAGES: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.PLOT_SUMMARY, _V.PASSAGES),
     PromptKeys.SEARCH_QUERY: (_V.BOOK_TITLE, _V.CHARACTER_NAME),
+    PromptKeys.RERANK: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.PASSAGE_ID),
     PromptKeys.SEARCH_TOOL: (_V.BOOK_TITLE, _V.CHARACTER_NAME),
     PromptKeys.TOOL_STORY: (_V.BOOK_TITLE, _V.CHARACTER_NAME, _V.PLOT_SUMMARY),
     PromptKeys.CHAT_OPENING: (_V.CHARACTER_NAME, _V.OPENING),

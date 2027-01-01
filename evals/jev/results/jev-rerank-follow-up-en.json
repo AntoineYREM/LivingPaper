@@ -1,0 +1,434 @@
+[
+  {
+    "id": "bovary-en-again-03",
+    "question": "I mean the supper at the marquis's castle, before the dancing, at the table full of flowers and crystal. What was there for dessert that you had never known before?",
+    "expected": "Pomegranates (never seen) and pineapples (never tasted).",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": true
+    },
+    "hitJev": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "hitJev10": {
+      "1": true,
+      "2": true,
+      "4": true
+    },
+    "inPool": true,
+    "rankJev": 1,
+    "found": [
+      {
+        "number": 68,
+        "score": 0.06
+      },
+      {
+        "number": 74,
+        "score": 0.23
+      },
+      {
+        "number": 80,
+        "score": 0.01
+      },
+      {
+        "number": 385,
+        "score": 0.01
+      },
+      {
+        "number": 223,
+        "score": 0.01
+      },
+      {
+        "number": 69,
+        "score": 0.86
+      },
+      {
+        "number": 77,
+        "score": 0.02
+      },
+      {
+        "number": 40,
+        "score": 0.02
+      },
+      {
+        "number": 41,
+        "score": 0.01
+      },
+      {
+        "number": 84,
+        "score": 0.01
+      },
+      {
+        "number": 73,
+        "score": 0.12
+      },
+      {
+        "number": 366,
+        "score": 0.01
+      },
+      {
+        "number": 327,
+        "score": 0.01
+      },
+      {
+        "number": 368,
+        "score": 0.01
+      },
+      {
+        "number": 86,
+        "score": 0.01
+      },
+      {
+        "number": 57,
+        "score": 0.01
+      },
+      {
+        "number": 350,
+        "score": 0.01
+      },
+      {
+        "number": 76,
+        "score": 0.02
+      },
+      {
+        "number": 66,
+        "score": 0.01
+      },
+      {
+        "number": 83,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1525.4,
+    "inputTokens": 8534,
+    "cost": 0.000179214,
+    "seconds": 0.36
+  },
+  {
+    "id": "bovary-en-again-04",
+    "question": "I mean in your first village with Charles, when you looked out of your window and heard someone complaining about his stalled career. What was his job, and where did he wish to set up?",
+    "expected": "The hairdresser, who dreamed of a shop in a big town such as Rouen, overlooking the harbour near the theatre.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 62,
+        "score": 0.02
+      },
+      {
+        "number": 48,
+        "score": 0.02
+      },
+      {
+        "number": 63,
+        "score": 0.02
+      },
+      {
+        "number": 47,
+        "score": 0.02
+      },
+      {
+        "number": 14,
+        "score": 0.04
+      },
+      {
+        "number": 16,
+        "score": 0.01
+      },
+      {
+        "number": 6,
+        "score": 0.29
+      },
+      {
+        "number": 17,
+        "score": 0.02
+      },
+      {
+        "number": 8,
+        "score": 0.02
+      },
+      {
+        "number": 9,
+        "score": 0.01
+      },
+      {
+        "number": 23,
+        "score": 0.02
+      },
+      {
+        "number": 35,
+        "score": 0.01
+      },
+      {
+        "number": 58,
+        "score": 0.02
+      },
+      {
+        "number": 18,
+        "score": 0.01
+      },
+      {
+        "number": 59,
+        "score": 0.02
+      },
+      {
+        "number": 470,
+        "score": 0.11
+      },
+      {
+        "number": 471,
+        "score": 0.02
+      },
+      {
+        "number": 12,
+        "score": 0.02
+      },
+      {
+        "number": 30,
+        "score": 0.02
+      },
+      {
+        "number": 15,
+        "score": 0.02
+      }
+    ],
+    "lettersPerPassage": 1539.7,
+    "inputTokens": 8552,
+    "cost": 0.000179592,
+    "seconds": 0.4
+  },
+  {
+    "id": "bovary-en-again-08",
+    "question": "I mean one of those evenings when you were nervous and feverish, and you boasted to your husband about something you could swallow. What was it?",
+    "expected": "Drink a large glass of brandy; she drank it to the last drop.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 8,
+        "score": 0.01
+      },
+      {
+        "number": 13,
+        "score": 0.01
+      },
+      {
+        "number": 7,
+        "score": 0.02
+      },
+      {
+        "number": 58,
+        "score": 0.05
+      },
+      {
+        "number": 87,
+        "score": 0.05
+      },
+      {
+        "number": 436,
+        "score": 0.07
+      },
+      {
+        "number": 95,
+        "score": 0.12
+      },
+      {
+        "number": 79,
+        "score": 0.15
+      },
+      {
+        "number": 428,
+        "score": 0.16
+      },
+      {
+        "number": 59,
+        "score": 0.04
+      },
+      {
+        "number": 88,
+        "score": 0.05
+      },
+      {
+        "number": 42,
+        "score": 0.01
+      },
+      {
+        "number": 285,
+        "score": 0.09
+      },
+      {
+        "number": 227,
+        "score": 0.02
+      },
+      {
+        "number": 94,
+        "score": 0.05
+      },
+      {
+        "number": 427,
+        "score": 0.2
+      },
+      {
+        "number": 78,
+        "score": 0.06
+      },
+      {
+        "number": 426,
+        "score": 0.54
+      },
+      {
+        "number": 60,
+        "score": 0.02
+      },
+      {
+        "number": 366,
+        "score": 0.03
+      }
+    ],
+    "lettersPerPassage": 1539.9,
+    "inputTokens": 8512,
+    "cost": 0.000178752,
+    "seconds": 0.33
+  },
+  {
+    "id": "bovary-en-again-09",
+    "question": "I mean the day of the speeches and prizes in Yonville, when people wanted somewhere to sit: which man kept going to the church and getting in everyone's way?",
+    "expected": "Lestiboudois.",
+    "hitApp": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "hitJev10": {
+      "1": false,
+      "2": false,
+      "4": false
+    },
+    "inPool": false,
+    "rankJev": null,
+    "found": [
+      {
+        "number": 193,
+        "score": 0.97
+      },
+      {
+        "number": 102,
+        "score": 0.17
+      },
+      {
+        "number": 99,
+        "score": 0.02
+      },
+      {
+        "number": 100,
+        "score": 0.02
+      },
+      {
+        "number": 98,
+        "score": 0.01
+      },
+      {
+        "number": 195,
+        "score": 0.03
+      },
+      {
+        "number": 177,
+        "score": 0.03
+      },
+      {
+        "number": 110,
+        "score": 0.02
+      },
+      {
+        "number": 129,
+        "score": 0.02
+      },
+      {
+        "number": 465,
+        "score": 0.01
+      },
+      {
+        "number": 108,
+        "score": 0.02
+      },
+      {
+        "number": 452,
+        "score": 0.01
+      },
+      {
+        "number": 109,
+        "score": 0.01
+      },
+      {
+        "number": 451,
+        "score": 0.02
+      },
+      {
+        "number": 376,
+        "score": 0.02
+      },
+      {
+        "number": 353,
+        "score": 0.01
+      },
+      {
+        "number": 442,
+        "score": 0.02
+      },
+      {
+        "number": 124,
+        "score": 0.01
+      },
+      {
+        "number": 414,
+        "score": 0.02
+      },
+      {
+        "number": 317,
+        "score": 0.01
+      }
+    ],
+    "lettersPerPassage": 1463.0,
+    "inputTokens": 8354,
+    "cost": 0.000175434,
+    "seconds": 0.36
+  }
+]

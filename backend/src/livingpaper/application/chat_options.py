@@ -7,6 +7,7 @@ from enum import StrEnum
 
 QUERY_MODE_VARIABLE = "RAG_QUERY_MODE"
 PASSAGES_VARIABLE = "RAG_PASSAGES"
+RERANK_VARIABLE = "RAG_RERANK"
 MAX_PASSAGES = 10
 
 
@@ -38,13 +39,15 @@ class RagOptions:
 
     mode: QueryMode = QueryMode.RECENT
     passages: int = 4
+    # RAG_RERANK=jev: a decision model sorts the passages found and fewer are given (docs/specs/rag.md).
+    rerank: bool = False
     rewrite_timeout: float = 30.0
     # For the vector of the query and the search together.
     search_timeout: float = 30.0
 
 
 class RagOptionsError(ValueError):
-    """A value of RAG_QUERY_MODE or RAG_PASSAGES that cannot be used: the application stops at start, naming the variable."""
+    """A value of RAG_QUERY_MODE, RAG_PASSAGES or RAG_RERANK that cannot be used: the application stops at start, naming the variable."""
 
 
 def read_rag_options(environment: Mapping[str, str]) -> RagOptions:
@@ -61,4 +64,7 @@ def read_rag_options(environment: Mapping[str, str]) -> RagOptions:
         passages = int(text)
     else:
         raise RagOptionsError(f"{PASSAGES_VARIABLE} must be a whole number from 1 to {MAX_PASSAGES}.")
-    return replace(defaults, mode=mode, passages=passages)
+    rerank = (environment.get(RERANK_VARIABLE) or "").strip().lower()
+    if rerank not in ("", "jev"):
+        raise RagOptionsError(f"{RERANK_VARIABLE} must be jev or empty.")
+    return replace(defaults, mode=mode, passages=passages, rerank=rerank == "jev")

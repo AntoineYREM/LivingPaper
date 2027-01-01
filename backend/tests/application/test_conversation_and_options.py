@@ -41,6 +41,7 @@ def test_the_search_settings_have_measured_defaults_and_are_read_from_the_enviro
     assert read_rag_options({}) == RagOptions(QueryMode.RECENT, 4)
     assert read_rag_options({"RAG_QUERY_MODE": " Tool ", "RAG_PASSAGES": "10"}) == RagOptions(QueryMode.TOOL, 10)
     assert read_rag_options({"RAG_QUERY_MODE": "", "RAG_PASSAGES": " "}) == RagOptions()
+    assert not RagOptions().rerank and read_rag_options({"RAG_RERANK": " Jev "}).rerank
 
 
 @pytest.mark.parametrize(
@@ -49,6 +50,7 @@ def test_the_search_settings_have_measured_defaults_and_are_read_from_the_enviro
         ({"RAG_QUERY_MODE": "agent"}, "RAG_QUERY_MODE"),
         ({"RAG_PASSAGES": "0"}, "RAG_PASSAGES"),
         ({"RAG_PASSAGES": "４"}, "RAG_PASSAGES"),
+        ({"RAG_RERANK": "yes"}, "RAG_RERANK"),
     ],
 )
 def test_a_setting_that_cannot_be_used_names_its_variable(environment: dict[str, str], name: str) -> None:

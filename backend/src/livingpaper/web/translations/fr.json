@@ -723,6 +723,7 @@
   "privacy.alert": "Une alerte du coupe-circuit (le message, la raison, la conversation) est gardée avec sa conversation et supprimée avec elle. L’admin la lit ; l’enseignant la lit pour sa classe.",
   "privacy.provider": "Un message de discussion est envoyé au fournisseur d’IA choisi par l’admin pour obtenir la réponse. L’admin peut lire chaque conversation ; un enseignant lit celles de ses classes.",
   "privacy.moderation": "Chaque message d’un visiteur ou d’un élève est jugé par la modération d’OpenAI avant que le personnage réponde. Un message gravement nuisible ferme la conversation et enregistre une alerte.",
+  "privacy.rerank": "Pour choisir les passages du livre donnés au personnage, les derniers messages sont aussi envoyés à Jev, un modèle de TypeSafe, via OpenRouter.",
   "privacy.cookies": "Les cookies sont la session, l’identifiant visiteur et la langue. Ils sont nécessaires au fonctionnement du site. Il n’y a ni suivi ni publicité. Quand Turnstile est configuré, il vérifie qu’un visiteur n’est pas un robot.",
   "privacy.minors": "Les élèves sont souvent mineurs. Leur nom n’est qu’un prénom et une initiale. Aucun e-mail ne leur est demandé. Créer une classe exige que l’enseignant coche que les élèves ont été informés.",
   "privacy.ask": "Un enseignant peut demander l’accès ou la suppression des données d’un élève. Un visiteur peut demander avec la date de sa conversation. L’admin supprime une conversation publique sur demande.",
