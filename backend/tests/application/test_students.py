@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from livingpaper.application.classes import Classroom, MemoryClassStore
 from livingpaper.application.conversations import ConversationService, MemoryConversationStore
-from livingpaper.application.students import JoinOutcome, MemoryStudentStore, StudentService
+from livingpaper.application.students import JoinOutcome, MemoryStudentStore, Student, StudentService
 from livingpaper.domain.students import fold_name
 
 
@@ -251,3 +251,21 @@ def test_a_list_of_names_creates_everyone_or_nobody() -> None:
     assert nobody == ()
     assert too_many == "full"
     assert not isinstance(created, str) and [item.name for item in created] == ["Paul D.", "Lea B."]
+
+
+class WholeRowIsNotWritten(MemoryStudentStore):
+    def replace(self, student: Student) -> None:
+        raise AssertionError("Writing the whole student could bring back a code the teacher changed at the same moment.")
+
+
+def test_a_message_writes_its_date_and_never_the_code_of_the_student() -> None:
+    students, _classes, clock, _conversations = _service()
+    store = WholeRowIsNotWritten()
+    students.store = store
+    assert store.try_add(Student("s" * 32, "c" * 32, "Julie M.", "julie m.", "1234", clock.now(), None), 40)
+
+    students.note_message("s" * 32)
+
+    saved = store.get("s" * 32)
+    assert saved is not None and saved.code == "1234"
+    assert saved.last_message_at == clock.now()

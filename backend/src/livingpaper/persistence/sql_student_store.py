@@ -82,6 +82,13 @@ class SqlStudentStore:
             except IntegrityError:
                 session.rollback()
 
+    def note_message(self, student_id: str, at: datetime) -> None:
+        with self._sessions() as session:
+            session.execute(
+                text("UPDATE student SET last_message_at = :at WHERE id = :id"), {"at": store_date(at), "id": student_id}
+            )
+            session.commit()
+
     def delete(self, student_id: str) -> None:
         with self._sessions() as session:
             session.execute(text("DELETE FROM student_session WHERE student_id = :id"), {"id": student_id})

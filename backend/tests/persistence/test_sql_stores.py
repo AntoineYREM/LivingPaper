@@ -72,6 +72,16 @@ def test_a_teacher_a_class_and_a_student_are_read_back(engine: Engine) -> None:
     assert len(teachers.list_requests()) == 1
 
 
+def test_noting_a_message_changes_only_its_date(engine: Engine) -> None:
+    students = _with_julie(engine)
+
+    students.note_message(JULIE.id, NOW)
+
+    julie = students.get(JULIE.id)
+    assert julie is not None and _near(julie.last_message_at, NOW)
+    assert replace(julie, last_message_at=None, created_at=JULIE.created_at) == replace(JULIE, last_message_at=None)
+
+
 def test_five_failures_lock_the_sign_in(engine: Engine) -> None:
     migrate(engine)
     store = SqlTeacherStore(open_sessions(engine))

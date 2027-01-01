@@ -45,6 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - An IPv6 network (/64) counts as one address in the limits and the budgets by address.
   - The sign-in page no longer lets someone find the e-mail of the admin, and a new invitation ends the sessions of
     the teacher.
+  - A message sent while the teacher gives a new code no longer brings the old code back.
 - Review of platform mode (PAPER-141):
   - On SQL Server, dates with microseconds were refused, so most writes (sign-in, messages, classes) failed. The stores are
     now tested on SQL Server in the CI, not only the migrations.

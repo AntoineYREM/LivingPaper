@@ -91,6 +91,9 @@ class StudentStore(Protocol):
 
     def replace(self, student: Student) -> None: ...
 
+    def note_message(self, student_id: str, at: datetime) -> None:
+        """Writes the date alone: the name and the code may be changed by the teacher at the same moment."""
+
     def delete(self, student_id: str) -> None: ...
 
     def silent_since(self, cutoff: datetime) -> tuple[Student, ...]:
@@ -155,6 +158,12 @@ class MemoryStudentStore:
             if clash:
                 return
             self._students[student.id] = student
+
+    def note_message(self, student_id: str, at: datetime) -> None:
+        with self._gate:
+            current = self._students.get(student_id)
+            if current is not None:
+                self._students[student_id] = replace(current, last_message_at=at)
 
     def delete(self, student_id: str) -> None:
         with self._gate:
@@ -368,10 +377,7 @@ class StudentService:
         return True
 
     def note_message(self, student_id: str) -> None:
-        student = self.store.get(student_id)
-        if student is None:
-            return
-        self.store.replace(replace(student, last_message_at=self.clock.now()))
+        self.store.note_message(student_id, self.clock.now())
 
     def end_class_sessions(self, class_id: str) -> None:
         self.store.delete_sessions_of_class(class_id)
