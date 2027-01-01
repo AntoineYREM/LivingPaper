@@ -11,14 +11,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from livingpaper.application.chat_models import ChatMessage, UsageMeter
+from livingpaper.application.chat_models import ChatFailureKind, ChatMessage, ChatProviderError, UsageMeter
+from livingpaper.application.mail import MailError, OutgoingMail
 from livingpaper.web.csrf import HEADER_NAME
 from tests.chat_fakes import ChatModels
 from tests.mail_fakes import RecordingMailer
 from tests.moderation_fakes import BlockingModerator
 from tests.web.conftest import AppFactory
 from tests.web.pages_helpers import text_of
-from tests.web.platform_helpers import FrozenClock, make_admin, platform_app, sign_in, started, token_of
+from tests.web.platform_helpers import ADMIN_EMAIL, FrozenClock, make_admin, platform_app, sign_in, started, token_of
 from tests.web.teacher_helpers import (
     TEACHER_EMAIL,
     approve,
@@ -586,3 +587,24 @@ def test_the_pages_show_the_hour_of_paris(platform: tuple[TestClient, FastAPI, s
 
     assert "15 June 2026, 14:00" in page.text
     assert "12:00:00" not in page.text
+
+
+class AdminMailIsDown(RecordingMailer):
+    def send(self, mail: OutgoingMail) -> None:
+        if mail.to == ADMIN_EMAIL:
+            raise MailError("The mailbox of the admin is full.")
+        super().send(mail)
+
+
+def test_a_teacher_is_warned_even_when_the_mail_to_the_admin_fails(
+    platform: tuple[TestClient, FastAPI, str, RecordingMailer], clock: FrozenClock
+) -> None:
+    client, app, secret, mailer = platform
+    class_id, code, book = _class_ready(client, app, secret, clock, mailer)
+    down = AdminMailIsDown()
+    attach_mail(app, down)
+    app.state.moderator = BlockingModerator()
+
+    _student_chat(client, app, class_id, code, book, HARM)
+
+    assert [mail.to for mail in down.sent] == [TEACHER_EMAIL]

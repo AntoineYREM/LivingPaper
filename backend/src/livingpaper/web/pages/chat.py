@@ -285,19 +285,28 @@ def alerts_of(request: Request) -> AlertService:
 
 
 def _mail_alert(request: Request) -> None:
-    """The alert e-mail holds no message text. A mail failure never stops the chat."""
+    """The alert e-mail holds no message text. A mail failure never stops the chat, nor the e-mail to the other person."""
+    for warn in (_warn_admin, _warn_teacher):
+        try:
+            warn(request)
+        except Exception:
+            logger.warning("An alert e-mail could not be sent.")
+
+
+def _warn_admin(request: Request) -> None:
     admin = request.app.state.admin_store.get()
-    try:
-        if admin is not None:
-            request.app.state.mail.send_kill_switch_alert(to=admin.email, language="en", recipient="admin")
-        student = getattr(request.state, "student", None)
-        if student is not None:
-            classroom = request.app.state.classes.store.get(student.class_id)
-            teacher = None if classroom is None else request.app.state.teachers.get_account(classroom.teacher_id)
-            if teacher is not None:
-                request.app.state.mail.send_kill_switch_alert(to=teacher.email, language=teacher.language, recipient="teacher")
-    except Exception:
-        logger.info("An e-mail could not be sent.")
+    if admin is not None:
+        request.app.state.mail.send_kill_switch_alert(to=admin.email, language="en", recipient="admin")
+
+
+def _warn_teacher(request: Request) -> None:
+    student = getattr(request.state, "student", None)
+    if student is None:
+        return
+    classroom = request.app.state.classes.store.get(student.class_id)
+    teacher = None if classroom is None else request.app.state.teachers.get_account(classroom.teacher_id)
+    if teacher is not None:
+        request.app.state.mail.send_kill_switch_alert(to=teacher.email, language=teacher.language, recipient="teacher")
 
 
 def openai_moderation_key_of(app: object) -> str | None:
