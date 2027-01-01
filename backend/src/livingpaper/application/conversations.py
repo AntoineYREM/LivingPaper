@@ -256,14 +256,12 @@ class ConversationService:
     def history_or_client(
         self, conversation_id: str | None, owner_id: str, client_messages: Sequence[ChatMessage]
     ) -> list[ChatMessage] | None:
-        """The history given to the model: the stored one of the owner plus the new message, or the messages of the client
-        for a new conversation. None when the id names a conversation of someone else. A retry of an unanswered message
-        does not repeat it."""
-        if conversation_id is None:
-            return list(client_messages)
-        found = self.store.get(conversation_id)
+        """The history given to the model: the stored one of the owner plus the new message. For a new conversation, the messages
+        the browser says the visitor wrote, without any reply: the character never said those here. None when the id names a
+        conversation of someone else. A retry of an unanswered message does not repeat it."""
+        found = None if conversation_id is None else self.store.get(conversation_id)
         if found is None:
-            return list(client_messages)
+            return [message for message in client_messages if message.role == "user"]
         if found.visitor_id != owner_id:
             return None
         if not client_messages:
